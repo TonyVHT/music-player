@@ -1,0 +1,85 @@
+# Non-Functional Requirements (NFR)
+
+This document specifies MusicFlow's quality attributes grouped according to **ISO/IEC 25010** with verifiable **fit criteria** (Robertson & Robertson, *Mastering the Requirements Process*).
+
+---
+
+## Performance Benchmark Protocol
+
+All performance measurements (`NFR-01`, `NFR-02`, `NFR-03`, `NFR-11`) must follow this standardized test protocol:
+
+- **Fixed Test Corpus:** **5,000 MP3 files** covering CBR and VBR from 32 to 320 kbps, varied durations, and embedded artwork, licensed for redistribution. A manifest records file paths, sizes, durations, and SHA-256 hashes.
+- **Precondition:** The library is already indexed; initial library scan time is measured separately and excluded from cold-start time.
+- **Reference Hardware:**
+  - **Android:** Samsung Galaxy A13 (`SM-A135F`, 4 GB RAM variant) running Android 13.
+  - **iOS:** iPhone SE (3rd generation) running iOS 16.
+  - Before capturing the first baseline, the test report must record exact OS version/build, free storage, app version, Flutter version, and audio engine version. These remain fixed for comparison. If reference hardware is unavailable, update this document before establishing a baseline.
+- **Test Conditions:**
+  - Latencies and memory are measured in **release** mode; frame timings are measured in **profile** mode.
+  - Battery > 50%, power-saving mode off, display at 60 Hz, no other apps playing audio.
+  - Audio latencies use the built-in speaker/output; Bluetooth is functionally verified separately.
+  - Equalizer tests run both with EQ **off** and EQ **on (Rock preset)**; both states must pass.
+
+---
+
+## Quality Attributes Catalog
+
+### 1. Performance Efficiency
+
+| ID | Quality Attribute | Requirement | Fit Criterion (Verification) |
+| :--- | :--- | :--- | :--- |
+| **NFR-01** | Playback Start Latency | A track begins audible playback in **≤ 1 second** from tap. | 20 distinct track selections from the fixed corpus with engine ready. Measure tap-to-first-audible-output for all 20; **every** trial must be ≤ 1 s. |
+| **NFR-02** | Cold Start Time | The home screen renders in **≤ 2 seconds** on a cold launch. | Mean of 10 cold launches on reference hardware (library pre-indexed). |
+| **NFR-03** | Scrolling Smoothness & Memory Ceiling | Scrolling a **5,000-track** list maintains a **16.67 ms** frame budget, **< 1% janky frames**, and **≤ 200 MiB** peak process RSS memory. | Three 60-second runs with a fixed automated scroll gesture while audio plays. In *profile* mode, record UI/raster frames > 16.67 ms via Flutter DevTools. In *release* mode, measure peak process RSS (including native engine memory) during the same runs. Every run must pass. |
+| **NFR-11** | Equalizer Latency, Parity & Clipping Protection | A band adjustment becomes audible in **≤ 200 ms** without clicks or dropouts. Digital frequency response between Android and iOS differs by **≤ 0.5 dB across 20 Hz – 20 kHz** for identical settings. | 20 band-change latency measurements; all must be ≤ 200 ms. Compare PCM output of an identical 48 kHz / −30 dBFS sweep (limiter inactive) across both platforms. Verify all built-in presets and audible transitions. Separately test near-0 dBFS signals: no sample peak may exceed **−1 dBFS** with EQ enabled. |
+
+---
+
+### 2. Compatibility
+
+| ID | Quality Attribute | Requirement | Fit Criterion (Verification) |
+| :--- | :--- | :--- | :--- |
+| **NFR-04** | OS & Screen Compatibility | Runs on **Android 8.0 (API 26)+** and **iOS 16.0+** with zero layout overflows on screens from **4.7" to 6.9"**. | Functional and UI verification on boundary OS versions and screen sizes. |
+| **NFR-05** | Audio Format & Tag Support | Plays CBR and VBR MP3 files from **32 to 320 kbps**. Parses ID3v1, ID3v2.3, and ID3v2.4 tags encoded in ISO-8859-1, UTF-16, and UTF-8. | Test suite of MP3 fixtures containing accents, `ñ`, and non-Latin scripts. |
+
+---
+
+### 3. Reliability
+
+| ID | Quality Attribute | Requirement | Fit Criterion (Verification) |
+| :--- | :--- | :--- | :--- |
+| **NFR-06** | Data & File Integrity | Original MP3 files are never modified, and the local database survives unexpected process termination without corruption. | Force-kill stress tests during DB writes and SHA-256 hash comparison of source MP3 files before and after app usage. |
+
+---
+
+### 4. Usability & Accessibility
+
+| ID | Quality Attribute | Requirement | Fit Criterion (Verification) |
+| :--- | :--- | :--- | :--- |
+| **NFR-07** | Accessibility | Respects system safe areas, enforces minimum touch targets of **48×48 dp** (Android) and **44×44 pt** (iOS), maintains **≥ 4.5:1** contrast ratio, and works with **TalkBack** and **VoiceOver** (including equalizer band sliders). | Android Accessibility Scanner, iOS Accessibility Inspector, and full manual screen-reader walkthrough. |
+
+---
+
+### 5. Security & Privacy
+
+| ID | Quality Attribute | Requirement | Fit Criterion (Verification) |
+| :--- | :--- | :--- | :--- |
+| **NFR-08** | Offline Privacy | Operates 100% offline and transmits no audio, metadata, or usage analytics. | Full verification in airplane mode and network traffic inspection. |
+| **NFR-09** | Least-Privilege Permissions | Requests only the minimum permissions needed to read local audio and play in the background. The published Android release manifest must **not** include the `INTERNET` permission. | Inspection of the merged release `AndroidManifest.xml` and `Info.plist`. |
+
+---
+
+### 6. Maintainability
+
+| ID | Quality Attribute | Requirement | Fit Criterion (Verification) |
+| :--- | :--- | :--- | :--- |
+| **NFR-10** | Code Quality & Test Coverage | `flutter analyze` exits with **0 errors and 0 warnings**, and business logic achieves **≥ 80% unit test coverage**. | Automated CI gate required before merging into the main branch. |
+
+---
+
+### 7. Legal Compliance & Release Readiness
+
+| ID | Quality Attribute | Requirement | Fit Criterion (Verification) |
+| :--- | :--- | :--- | :--- |
+| **NFR-12** | Open-Source License Compliance | First-party code is published under **GPL-3.0-or-later**. All dependencies—including native binaries and their subcomponents—are open source and compatible with GPLv3 distribution. Every release publishes its corresponding source code and preserves third-party notices. | CI dependency/license inventory, audit of packaged native artifacts, and release source archive check per [release-and-licensing.md](./release-and-licensing.md). |
+| **NFR-13** | Android Play Store Release Compliance | Signed release AAB complies with current Google Play policies, includes `arm64-v8a`, and supports **16 KB memory page sizes** across all native libraries (Flutter, SQLite, `libmpv`). | Inspect AAB and generated APKs, execute on a 16 KB page-size environment, and pass all Play Console pre-release checks. (`minSdk` and `targetSdk` configured separately per [release-and-licensing.md](./release-and-licensing.md).) |

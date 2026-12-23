@@ -1,0 +1,54 @@
+# Release, Store Distribution & Open-Source Licensing
+
+This document specifies MusicFlow's licensing obligations, Google Play release checklist, iOS App Store status, and public repository standards.
+
+---
+
+## 1. Project License & Redistribution (`GPL-3.0-or-later`)
+
+First-party code is licensed under **GNU GPL v3 or later** (SPDX: `GPL-3.0-or-later`), retaining `Copyright (C) 2026 Tony Villegas Hurtado` while each contributor retains authorship of their contributions. The normative reference is the [official GPL-3.0-or-later text](https://spdx.org/licenses/GPL-3.0-or-later.html) (especially Sections 4, 5, and 6); this summary adds no extra restrictions.
+
+- Anyone may use, study, modify, redistribute, and sell the app without being required to modify it first.
+- Redistributing binaries—including unmodified copies or Google Play releases—requires providing recipients with the **corresponding source code** for that exact version under GPL terms, including modifications and build scripts. Linking only to an upstream repo does not cover downstream modifications.
+- Copyright notices, GPL license text, and dated modification notices must be preserved. The in-app **About** screen presents the notices required by `BR-11`. This does not impose advertising, fees, prior approval, or special store-listing credits.
+- Private modifications carry no publication obligation, and contributors are never forced to submit upstream pull requests.
+- Official releases will publish corresponding source code via versioned git tags and downloadable source archives. Contributions are accepted under `GPL-3.0-or-later`. Any future relicensing requires authorization from all affected copyright holders and components.
+
+*(Rationale: MIT also preserves authorship notices but permits proprietary redistribution of modified binaries; GPLv3 ensures redistributed versions remain open source — see [GPLv3](https://choosealicense.com/licenses/gpl-3.0/) vs. [MIT](https://choosealicense.com/licenses/mit/).)*
+
+---
+
+## 2. Google Play Release Checklist (Android)
+
+Google Play is the initial release channel. Before uploading any release build:
+
+1. **SDK Levels:** Keep `minSdk = 26` (Android 8.0). Configure `targetSdk` and `compileSdk` separately; as of December 2026, new apps and updates must target **API 36 or higher**. Verify the [current Google Play target API policy](https://support.google.com/googleplay/android-developer/answer/11926878) on every release.
+2. **Signed AAB & 16 KB Page Size:** Build a signed AAB including `arm64-v8a`. Verify [16 KB memory page-size compatibility](https://developer.android.com/guide/practices/page-sizes) for all native libraries (`Flutter`, `SQLite`, `libmpv`) and test installation and playback in a 16 KB environment (`NFR-13`).
+3. **Minimal Permissions:** Request `READ_MEDIA_AUDIO` on API 33+ and `READ_EXTERNAL_STORAGE` with `maxSdkVersion="32"` on API 26–32. Declare only the foreground playback service and permissions required by the target SDK. Never request broad storage access (`MANAGE_EXTERNAL_STORAGE`) or phone-state permissions (`READ_PHONE_STATE`). Verify background playback and denied-permission UX with notifications both allowed and denied.
+4. **Merged Manifest & Privacy Policy:** Inspect the final merged AAB manifest to ensure **`INTERNET` is absent** even if a dependency declares it (`NFR-09`). Complete Google Play's Data Safety form and publish an accurate privacy policy per [Google Play User Data policies](https://support.google.com/googleplay/android-developer/answer/10144311) confirming local-only audio access and zero data collection.
+5. **Corresponding Source Package:** Publish alongside each release the corresponding source archive, build instructions (with own signing key), dependency inventory, and legal texts. Link to it from both the Google Play listing and the in-app **About** screen (`BR-11`, `NFR-12`). Archive exact sources, patches, and build scripts for native libraries—linking to a moving upstream `latest` branch is insufficient.
+
+---
+
+## 3. iOS & App Store Distribution Note
+
+iOS remains a supported technical target with local import and playback (`UC-01`, `UC-15`). However, **App Store distribution is not assumed compatible with GPLv3** by default:
+
+- Before committing to an App Store release, evaluate whether Apple's App Store distribution terms allow compliance with GPLv3 and bundled LGPL library obligations.
+- If an exception or alternative license is required, explicit authorization must be obtained from all affected copyright holders. Changing first-party licensing does not remove LGPL obligations for `libmpv`.
+- Document the formal licensing decision before committing to App Store publication.
+
+---
+
+## 4. Public Repository Checklist
+
+The public repository must maintain:
+
+- `LICENSE` — Full text of GNU GPL v3 (with `README.md` and source headers specifying "v3 or later").
+- `README.md` — Screenshots, build instructions, and project status.
+- `CONTRIBUTING.md` — Bug reporting and contribution guidelines.
+- `THIRD_PARTY_LICENSES.md` — Complete third-party license notices.
+- `pubspec.lock` — Committed once the Flutter project is initialized, paired with a per-release inventory of Dart dependencies and native libraries with their licenses and sources.
+- Versioned git tags and downloadable corresponding source archives for every distributed binary, including build instructions.
+
+**Never commit** signing keys, credentials, or copyrighted audio files. All test MP3s must be self-authored or permissively licensed for redistribution.
