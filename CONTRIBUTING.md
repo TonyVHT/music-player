@@ -1,6 +1,6 @@
-# Contributing to MusicFlow
+# Contributing to MusicXFlow
 
-MusicFlow is in the specification stage. Documentation corrections, reproducible bug reports, and implementation proposals are welcome. Check the [specification index](docs/README.md) before starting a change.
+MusicXFlow is in the specification stage. Documentation corrections, reproducible bug reports, and implementation proposals are welcome. Check the [specification index](docs/README.md) before starting a change.
 
 ## Reporting problems
 
@@ -25,4 +25,4 @@ The audio engine prototype gates adoption of the engine. Repository setup, docum
 
 ## Licensing
 
-Submit only material you have the right to contribute. Contributions to MusicFlow are provided under `GPL-3.0-or-later`; copyright remains with the contributor. Preserve existing authorship and third-party notices. Do not add signing keys, credentials, or audio you cannot redistribute.
+Submit only material you have the right to contribute. Contributions to MusicXFlow are provided under `GPL-3.0-or-later`; copyright remains with the contributor. Preserve existing authorship and third-party notices. Do not add signing keys, credentials, or audio you cannot redistribute.

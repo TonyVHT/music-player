@@ -1,6 +1,6 @@
 # Audio Formats
 
-MusicFlow uses the decoders and container readers included in the pinned `mpv_audio_kit` native binaries. It does not add a second playback engine, download codecs, or transcode files to make them playable. The source files and imported copies retain their original bytes.
+MusicXFlow uses the decoders and container readers included in the pinned `mpv_audio_kit` native binaries. It does not add a second playback engine, download codecs, or transcode files to make them playable. The source files and imported copies retain their original bytes.
 
 The engine's bundled libmpv/FFmpeg build determines format availability. The [upstream build scripts](https://github.com/ales-drnz/libmpv-scripts) allow individual decoders to be enabled or removed, so the formats supported by a full FFmpeg installation are not proof of support in a packaged mobile binary. `SPIKE-01` records the actual decoder inventory and verifies files on Android and iOS before the release support list is published.
 

@@ -50,13 +50,13 @@ Each story describes a user outcome and the scenarios that verify it. All storie
 
 ### US-03: Import audio files from Files on iOS
 - **Use Case:** `UC-01` | **Rules:** `BR-05`, `BR-08`, `BR-14`, `BR-15`, `BR-16` | **NFRs:** `NFR-05`, `NFR-06`
-- **Story:** As a Listener on iOS, I want to import supported compressed and lossless audio files or folders from Files, so that my music remains available inside MusicFlow even if the originals are moved.
+- **Story:** As a Listener on iOS, I want to import supported compressed and lossless audio files or folders from Files, so that my music remains available inside MusicXFlow even if the originals are moved.
 - **Acceptance Criteria:**
   - **Given** the Listener selects audio files or folders from the native format matrix in the iOS document picker,
     **when** the import completes,
-    **then** MusicFlow stores byte-identical app-owned copies referenced by relative paths, validates their native codec/container support, and indexes completed imports without re-encoding (`NFR-05`, `NFR-06`).
+    **then** MusicXFlow stores byte-identical app-owned copies referenced by relative paths, validates their native codec/container support, and indexes completed imports without re-encoding (`NFR-05`, `NFR-06`).
   - **Given** an original file in Files is later moved or renamed,
-    **when** the Listener plays the imported track in MusicFlow,
+    **when** the Listener plays the imported track in MusicXFlow,
     **then** playback succeeds using the app's local copy.
   - **Given** the same file bytes were already imported under a different file name,
     **when** the Listener imports them again,
@@ -226,7 +226,7 @@ Each story describes a user outcome and the scenarios that verify it. All storie
 - **Story:** As a Listener, I want the app to remember my queue, current track, and playback position when I reopen it—always paused—so that I can resume right where I left off without unexpected sound.
 - **Acceptance Criteria:**
   - **Given** the Listener paused at `01:42` and the session snapshot was committed,
-    **when** the Listener reopens MusicFlow,
+    **when** the Listener reopens MusicXFlow,
     **then** the queue, track, and position (`01:42`) are restored in a **paused** state and playback never starts automatically.
   - **Given** playback terminates unexpectedly after a progress checkpoint,
     **when** the app reopens,
@@ -244,7 +244,7 @@ Each story describes a user outcome and the scenarios that verify it. All storie
     **then** audio continues uninterrupted and media controls appear in the notification shade and lock screen.
   - **Given** wired or Bluetooth media controls are used (play/pause, next, previous),
     **when** a hardware media button is pressed,
-    **then** MusicFlow executes the corresponding playback command.
+    **then** MusicXFlow executes the corresponding playback command.
 
 ### US-14: Handle audio focus loss, calls, and headset disconnection
 - **Use Case:** `UC-02` | **Rules:** `BR-17` | **NFRs:** `NFR-09`
@@ -258,7 +258,7 @@ Each story describes a user outcome and the scenarios that verify it. All storie
     **then** playback resumes from the same position **only if** it was playing beforehand, the system allows resumption, audio focus is regained, and no cancellation event occurred.
   - **Given** a call interrupted music that was playing over headphones,
     **when** the headphones are disconnected during the call and the call later ends,
-    **then** MusicFlow retains the track and position but remains **paused** until the Listener taps play.
+    **then** MusicXFlow retains the track and position but remains **paused** until the Listener taps play.
   - **Given** a manual pause or permanent audio focus loss occurs,
     **when** the interruption ends,
     **then** automatic resumption is canceled and playback waits for the Listener to tap play.
@@ -269,7 +269,7 @@ Each story describes a user outcome and the scenarios that verify it. All storie
 - **Acceptance Criteria:**
   - **Given** a queue is playing and the next track's file has been deleted from the phone or is corrupted,
     **when** that track's turn arrives,
-    **then** MusicFlow skips it, informs the Listener, and plays the next playable track.
+    **then** MusicXFlow skips it, informs the Listener, and plays the next playable track.
   - **Given** no playable tracks remain in the queue,
     **when** all remaining tracks fail to load,
     **then** playback stops cleanly and the app never crashes.
@@ -438,7 +438,7 @@ Each story describes a user outcome and the scenarios that verify it. All storie
   - **Given** the device is completely offline (airplane mode),
     **when** the Listener opens the About screen,
     **then** `Copyright (C) 2026 Tony Villegas Hurtado`, `GPL-3.0-or-later`, no-warranty notice, redistribution rights, full legal texts, and all third-party licenses (including `libmpv`) are readable offline (`BR-11`).
-  - **Given** a published release of MusicFlow,
+  - **Given** a published release of MusicXFlow,
     **when** comparing the About screen, Google Play listing, and repository release tag,
     **then** all links identify the exact same version and point to the downloadable corresponding source code with build instructions (excluding author signing keys).
   - **Given** the Listener taps an external link in the About screen,
@@ -449,12 +449,12 @@ Each story describes a user outcome and the scenarios that verify it. All storie
 
 ## Epic 7 — Language Settings
 
-### US-28: Use MusicFlow in English or Spanish
+### US-28: Use MusicXFlow in English or Spanish
 - **Use Case:** `UC-17` | **Rules:** `BR-05`, `BR-18` | **NFRs:** `NFR-04`, `NFR-07`, `NFR-14`
 - **Story:** As a Listener, I want to use the interface in English or Spanish and choose whether it follows my device language, so that controls and messages are understandable to me.
 - **Acceptance Criteria:**
   - **Given** first launch with a Spanish device preference such as `es-MX`,
-    **when** MusicFlow resolves System language,
+    **when** MusicXFlow resolves System language,
     **then** its interface is Spanish; an English preference selects English and unsupported preferences fall back to English.
   - **Given** System, English, and Spanish are available in language settings,
     **when** the Listener explicitly selects English or Spanish and restarts the app,

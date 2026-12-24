@@ -1,7 +1,7 @@
-# MusicFlow — Project Specification
+# MusicXFlow — Project Specification
 
-- **Product Name:** MusicFlow (Local Music Player)
-- **Package ID:** `com.tonyvht.musicflow`
+- **Product Name:** MusicXFlow (Local Music Player)
+- **Package ID:** `com.tonyvht.MusicXFlow`
 - **Target Platforms:** Android & iOS (initial store release on Google Play; App Store distribution conditional on license resolution — see [release-and-licensing.md](./release-and-licensing.md))
 - **Author:** Tony Villegas Hurtado
 - **License:** GNU GPL v3 or later (`GPL-3.0-or-later`, copyleft open source)
@@ -15,9 +15,9 @@
 
 ## Product Vision
 
-MusicFlow is an offline-first music player for audio files already stored on the user's phone. It requires no account, no internet connection, and transmits no telemetry or user data to any server. Users open the app, find their music neatly organized, play it reliably in the background, and shape the sound with a 10-band equalizer.
+MusicXFlow is an offline-first music player for audio files already stored on the user's phone. It requires no account, no internet connection, and transmits no telemetry or user data to any server. Users open the app, find their music neatly organized, play it reliably in the background, and shape the sound with a 10-band equalizer.
 
-MusicFlow is **open source**: anyone can inspect how it works, use the code, and propose improvements. Anyone who redistributes the app—modified or unmodified, including via Google Play—must comply with the GPL: provide the corresponding source code, preserve copyright and license notices, and document any modifications.
+MusicXFlow is **open source**: anyone can inspect how it works, use the code, and propose improvements. Anyone who redistributes the app—modified or unmodified, including via Google Play—must comply with the GPL: provide the corresponding source code, preserve copyright and license notices, and document any modifications.
 
 This specification describes the **release version** of the product. Everything in scope must be implemented and verified before publishing.
 

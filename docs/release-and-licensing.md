@@ -1,6 +1,6 @@
 # Release, Store Distribution & Open-Source Licensing
 
-This document specifies MusicFlow's licensing obligations, Google Play release checklist, iOS App Store status, and public repository standards.
+This document specifies MusicXFlow's licensing obligations, Google Play release checklist, iOS App Store status, and public repository standards.
 
 ---
 

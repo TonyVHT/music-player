@@ -1,8 +1,8 @@
-# MusicFlow
+# MusicXFlow
 
 An open-source, offline music player for local audio files, built for Android and iOS with Flutter.
 
-MusicFlow is in the specification stage. The Flutter app has not been initialized, and there is no installable release yet. The proposed audio engine must pass a prototype before it is adopted.
+MusicXFlow is in the specification stage. The Flutter app has not been initialized, and there is no installable release yet. The proposed audio engine must pass a prototype before it is adopted.
 
 ## Planned features
 
@@ -29,6 +29,6 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for bug reports, documentation changes, a
 
 Copyright (C) 2026 Tony Villegas Hurtado.
 
-MusicFlow is licensed under the GNU General Public License, version 3 or later (`GPL-3.0-or-later`). You may use, modify, and redistribute it under those terms. It comes without warranty. See [LICENSE](LICENSE).
+MusicXFlow is licensed under the GNU General Public License, version 3 or later (`GPL-3.0-or-later`). You may use, modify, and redistribute it under those terms. It comes without warranty. See [LICENSE](LICENSE).
 
 Third-party components retain their own licenses; see [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).

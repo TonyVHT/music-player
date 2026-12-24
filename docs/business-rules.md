@@ -1,6 +1,6 @@
 # Business Rules
 
-These rules define valid data and behavior across MusicFlow. Acceptance scenarios in [user-stories.md](user-stories.md) reference them by ID.
+These rules define valid data and behavior across MusicXFlow. Acceptance scenarios in [user-stories.md](user-stories.md) reference them by ID.
 
 ---
 
@@ -35,7 +35,7 @@ These rules define valid data and behavior across MusicFlow. Acceptance scenario
 
 #### BR-01 — No Account Required
 - **Category:** Fact
-- **Rule:** Using MusicFlow does not require creating an account or signing in.
+- **Rule:** Using MusicXFlow does not require creating an account or signing in.
 
 ---
 
