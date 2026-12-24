@@ -19,6 +19,7 @@ All performance measurements (`NFR-01`, `NFR-02`, `NFR-03`, `NFR-11`, and the ti
   - Battery > 50%, power-saving mode off, display at 60 Hz, no other apps playing audio.
   - Audio latencies use the built-in speaker/output; Bluetooth is functionally verified separately.
   - Equalizer tests run both with EQ **off** and EQ **on (Rock preset)**; both states must pass.
+  - Repeat startup, playback, and scrolling benchmarks with banners unavailable/offline and with a visible test banner in the approved consent state. Consent/ad/update network requests cannot extend the startup critical path.
 
 ---
 
@@ -65,8 +66,17 @@ All performance measurements (`NFR-01`, `NFR-02`, `NFR-03`, `NFR-11`, and the ti
 
 | ID | Quality Attribute | Requirement | Fit Criterion (Verification) |
 | :--- | :--- | :--- | :--- |
-| **NFR-08** | Offline Privacy | Operates 100% offline and transmits no audio, metadata, or usage analytics. | Full verification in airplane mode and network traffic inspection. |
-| **NFR-09** | Least-Privilege Permissions | Requests only the minimum permissions needed to read local audio and play in the background. The published Android release manifest must **not** include the `INTERNET` permission. | Inspection of the merged release `AndroidManifest.xml` and `Info.plist`. |
+| **NFR-08** | Offline Playback & Network Privacy | Local library, playback, EQ, playlists, favorites, and history work offline. Network use is limited to ads/consent, the JSON update feed, and explicit external links; local audio, tags, artwork, paths, library contents, and listening activity are never uploaded. SDK data use is disclosed under `BR-19`. | Exercise all local flows offline; inspect first-party payloads, SDK configuration, and traffic with consent granted/denied/unknown. Test offline and failed-service startup; SDK collection and hosting logs must match privacy disclosures. |
+| **NFR-09** | Least-Privilege Permissions | Requests only the minimum permissions needed to read local audio and play in the background. The Android release includes `INTERNET` for approved network features and `ACCESS_NETWORK_STATE` only when required by the approved SDK. Cleartext traffic is disabled; no phone-state, broad-storage, or installer permissions are allowed. | Inspection of the merged release `AndroidManifest.xml` and `Info.plist`. |
+
+---
+
+### Online Service Behavior
+
+| ID | Quality Attribute | Requirement | Fit Criterion (Verification) |
+| :--- | :--- | :--- | :--- |
+| **NFR-15** | Banner Availability & Isolation | Only approved foreground banner placements are supported. Consent and SDK failures cannot gate local playback, cover controls, interrupt audio, or create duplicate requests (`BR-19`, `BR-20`). | Test consent grant/denial/change/error, offline/no-fill, foreground/background, rotation, and 200% text scaling in both languages using test ads. Verify request eligibility, single initialization, banner disposal, and uninterrupted audio on devices. |
+| **NFR-16** | Update Check Reliability | A configured update query completes or fails within 10 s and accepts at most 64 KiB of decoded JSON. Compare build numbers numerically for the matching platform/channel/app; never install code (`BR-21`). | Fake-clock/client tests cover the 24-hour automatic interval, 60-second manual limit, deduplication, missing URL, malformed/oversized responses, invalid destinations, timeout/offline, equal/older/newer builds, and cached/error states. Verify no check blocks launch/playback and store navigation requires an explicit action. |
 
 ---
 
@@ -82,5 +92,5 @@ All performance measurements (`NFR-01`, `NFR-02`, `NFR-03`, `NFR-11`, and the ti
 
 | ID | Quality Attribute | Requirement | Fit Criterion (Verification) |
 | :--- | :--- | :--- | :--- |
-| **NFR-12** | Open-Source License Compliance | First-party code is published under **GPL-3.0-or-later**. All dependencies—including native binaries and their subcomponents—are open source and compatible with GPLv3 distribution. Every release publishes its corresponding source code and preserves third-party notices. | CI dependency/license inventory, audit of packaged native artifacts, and release source archive check per [release-and-licensing.md](./release-and-licensing.md). |
+| **NFR-12** | Open-Source License Compliance | First-party code is published under **GPL-3.0-or-later**. Every dependency, native binary, and subcomponent must have redistribution terms compatible with the application license. The proposed advertising SDK/native dependencies require a separate documented review; plugin source availability does not establish native SDK compatibility. Unresolved incompatibility blocks distribution without silently changing the project license. Every release publishes its corresponding source code and preserves third-party notices. | CI dependency/license inventory, audit of packaged native artifacts, and release source archive check per [release-and-licensing.md](./release-and-licensing.md). |
 | **NFR-13** | Android Play Store Release Compliance | Signed release AAB complies with current Google Play policies, includes `arm64-v8a`, and supports **16 KB memory page sizes** across all native libraries (Flutter, SQLite, `libmpv`). | Inspect AAB and generated APKs, execute on a 16 KB page-size environment, and pass all Play Console pre-release checks. (`minSdk` and `targetSdk` configured separately per [release-and-licensing.md](./release-and-licensing.md).) |

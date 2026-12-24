@@ -20,7 +20,7 @@ The matrix covers common local music formats to verify with the bundled engine. 
 
 M4A and Ogg identify containers, not one codec. Probe the contents to distinguish AAC from ALAC and Vorbis from Opus. An extension or MIME type helps discovery but does not establish whether a stream is valid or playable. Do not apply the MP3 bitrate range to lossless formats or treat lossy-codec sample format as the original recording's bit depth.
 
-Other local audio formats already exposed by the same bundled engine can be indexed and played after validation. Keep the published support list tied to the exact engine version and native artifacts; do not claim every format supported by upstream FFmpeg. Formats requiring an extra decoder, a custom codec build, DRM access, or conversion are outside this release scope.
+Other local audio formats already exposed by the same bundled engine can be indexed and played after validation. Keep the published support list tied to the exact engine version and native artifacts; do not claim every format supported by upstream FFmpeg. Formats requiring an extra decoder, a custom codec build, DRM access, or conversion are outside this release scope. Advertising and update metadata traffic described in [network-and-services.md](network-and-services.md) does not enable music streaming or remote music imports.
 
 ## Discovery and metadata
 

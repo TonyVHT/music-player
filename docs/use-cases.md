@@ -25,3 +25,6 @@ The Listener is the primary actor for these use cases. The table maps each goal 
 | **UC-15** | **Delete Imported Tracks on iOS** | Delete app-owned copies with reference cleanup and crash recovery; preserve data on access failures. | `BR-13`, `BR-16` | `NFR-06` | `US-06` |
 | **UC-16** | **Inspect Source Code and Licenses** | View copyright, GPLv3 terms, third-party licenses offline, and open the version's source repository link. | `BR-11` | `NFR-08`, `NFR-12` | `US-27` |
 | **UC-17** | **Choose Interface Language** | Follow device language or persist an English/Spanish choice without interrupting playback. | `BR-05`, `BR-18` | `NFR-04`, `NFR-07`, `NFR-14` | `US-28` |
+| **UC-18** | **Use the Player with Banners** | Display eligible foreground banners while keeping music and controls available. | `BR-19`, `BR-20` | `NFR-02`, `NFR-03`, `NFR-07`, `NFR-08`, `NFR-15` | `US-29` |
+| **UC-19** | **Manage Advertising Privacy Choices** | Obtain current consent eligibility and expose required privacy options without gating playback. | `BR-19`, `BR-20` | `NFR-08`, `NFR-09`, `NFR-12`, `NFR-15` | `US-30` |
+| **UC-20** | **Check for App Updates** | Query release metadata, inspect a newer build, and explicitly open its matching store listing. | `BR-19`, `BR-21` | `NFR-02`, `NFR-08`, `NFR-09`, `NFR-16` | `US-31` |

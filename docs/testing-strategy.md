@@ -13,7 +13,7 @@ Tests verify the behavior in [user-stories.md](user-stories.md), [business-rules
 | Schema or file lifecycle change | Migration, transaction, interrupted-operation, and recovery tests in addition to relevant application tests. |
 | Release | Both-platform functional tests, full benchmarks, accessibility walkthroughs in both languages, native artifact audit, and source/license checks. Google Play checks apply to Android distribution. |
 
-The commands below describe the checks to configure when the Flutter project exists. They cannot run against the current documentation-only repository.
+The Flutter scaffold exists. Configure the commands below as their corresponding generators and test suites are introduced; code generation and feature/device validation are not completed merely by creating the project.
 
 ```sh
 flutter pub get --enforce-lockfile
@@ -64,6 +64,16 @@ For each advertised combination, verify discovery/import, original/copy byte int
 Capture decoded source parameters, EQ-stage parameters, and negotiated device output separately. With EQ on, assert the app processes at 48 kHz; with EQ off, assert app settings do not force that rate or a 16-bit format. A phone outputting 48 kHz does not invalidate decoding a 192 kHz file, and it is not evidence of native-rate or bit-perfect hardware output. Validate bypass transitions for the timing/click limits in `NFR-11`.
 
 For layouts, record logical viewport size rather than diagonal alone. Test at least 320×568 and 430×932 logical pixels in portrait and swap width/height for landscape, at 100%, 150%, and 200% text scaling, in English and Spanish. Verify safe areas, scrolling, focus order, and TalkBack/VoiceOver interaction, including EQ sliders.
+
+## Advertising, Updates, and Provider Tests
+
+Use Riverpod overrides with fake consent/banner services, an HTTP client, a clock, and a URL opener. Verify independent state, disposal, single initialization, request deduplication, and stale callbacks. Startup must render without awaiting ads, consent requests, or the update endpoint.
+
+Test `BR-19` through `BR-21` with unknown/granted/denied/revoked consent; SDK errors; privacy options; offline/no-fill; screen disposal; background playback; and banners next to controls at all supported layouts/scales. Use test IDs exclusively. Real SDK/device checks must confirm that banners do not interrupt audio. Inspect first-party request data and SDK behavior against disclosures; local library information must never be sent.
+
+Parse the documented JSON through a fake client. Cover all required fields/types, unsupported schema, duplicate matching releases, platform/channel/ID mismatch, numerical build comparisons (including 9 versus 10), equal/older builds, invalid or redirected URLs, oversized bodies, invalid certificates, deadline/offline failures, manual throttling, 24-hour scheduling, clock rollback, cached timestamps, disabled checks, and missing configuration. Check that only explicit user action opens the allowlisted store destination and that no installer/download capability is invoked. Validate English/Spanish notices and modal ordering with consent.
+
+Before release, exercise the actual configured HTTPS feed with controlled published metadata and archive SDK/license/configuration evidence. A pending URL or provider license review cannot be reported as a completed integration.
 
 ## Audio and performance evidence
 

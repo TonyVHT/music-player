@@ -1,8 +1,8 @@
 # MusicXFlow
 
-An open-source, offline music player for local audio files, built for Android and iOS with Flutter.
+An open-source music player with offline local playback, built for Android and iOS with Flutter.
 
-MusicXFlow is in the specification stage. The Flutter app has not been initialized, and there is no installable release yet. The proposed audio engine must pass a prototype before it is adopted.
+MusicXFlow is in early development. The Flutter scaffold exists; release features and device validation are pending, and there is no installable release yet. The proposed audio engine must pass a prototype before it is adopted.
 
 ## Planned features
 
@@ -11,7 +11,12 @@ MusicXFlow is in the specification stage. The Flutter app has not been initializ
 - Background playback with lock-screen, headset, and Bluetooth controls.
 - A 10-band equalizer with built-in and custom presets.
 - English and Spanish interface.
-- No account, telemetry, or network access required by the app.
+- No account required; the local music library works without a connection.
+- Banner advertising with consent/privacy controls.
+- Optional automatic and manual update checks through a JSON feed; the endpoint is pending.
+- Riverpod for application state and dependency injection.
+
+Network access is used for ads, consent, and update metadata. Local audio and library data are not uploaded or used for ad targeting. Advertising SDK data use must be disclosed accurately; see [advertising and update requirements](docs/network-and-services.md).
 
 Google Play is the initial distribution target. iOS is a technical target; App Store distribution depends on resolving the licensing requirements described in [release and licensing](docs/release-and-licensing.md).
 
@@ -19,7 +24,7 @@ Google Play is the initial distribution target. iOS is a technical target; App S
 
 Start with the [project specification](docs/README.md). Development rules are in [coding standards](docs/coding-standards.md), and verification requirements are in [testing strategy](docs/testing-strategy.md).
 
-Build and installation commands will be added after the Flutter project and its toolchain have been validated. There are no application tests or builds to run at this stage.
+Build and installation instructions will be completed as the toolchain and platform builds are validated. Feature tests and release/device evidence remain pending.
 
 ## Contributing
 

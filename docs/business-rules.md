@@ -26,6 +26,9 @@ These rules define valid data and behavior across MusicXFlow. Acceptance scenari
 | **BR-16** | Constraint | Access & Reconciliation | Permission loss and incomplete scans never imply deletion. |
 | **BR-17** | Action Enabler | Playback & Queue Policies | Defined controls, shuffle order, failure handling, and session snapshots. |
 | **BR-18** | Constraint | Interface Languages | English and Spanish; persisted language preference and locale-independent data. |
+| **BR-19** | Constraint | Network Boundaries & Consent | Local music stays private; approved SDK requests follow consent and privacy settings. |
+| **BR-20** | Constraint | Banner Placements | Foreground banners only, without blocking controls or interrupting audio. |
+| **BR-21** | Action Enabler | JSON Update Notices | Bounded metadata checks and explicit store navigation; no self-installation. |
 
 ---
 
@@ -134,7 +137,7 @@ These rules define valid data and behavior across MusicXFlow. Acceptance scenari
 
 #### BR-15 — Safe Imports & Duplicates
 - **Category:** Constraint
-- **Rule:** Import local audio files readable by the bundled engine according to [audio-formats.md](audio-formats.md), leaving original files unchanged. Folder selection includes supported audio in readable descendants; do not follow symlinks outside the selection or revisit directories. Unsupported or unreadable entries are skipped with a summary. If a Files provider cannot supply a local copy while offline, report that file as unavailable without adding network access to the app.
+- **Rule:** Import local audio files readable by the bundled engine according to [audio-formats.md](audio-formats.md), leaving original files unchanged. Folder selection includes supported audio in readable descendants; do not follow symlinks outside the selection or revisit directories. Unsupported or unreadable entries are skipped with a summary. If a Files provider cannot supply a local copy while offline, report that file as unavailable without fetching the music through an app network service. Advertising and update traffic remain separate under `BR-19`.
   - Before copying, record a pending import in an app-owned journal. Stream into a temporary file, probe its container/codec with the engine without starting playback, validate local audio support, and compute byte size and SHA-256. Do not transcode or alter tags. An existing committed iOS copy with the same size and checksum is a duplicate: skip it and retain its original ID and references. Different encodings of the same performance are separate files, not byte-identical duplicates.
   - Rename the completed file into its final app-owned location on the same volume, then commit the library record and completion state in a database transaction. Only committed records appear in the library. Serialize duplicate detection and commit so concurrent selections cannot create duplicate copies.
   - On cancellation, insufficient space, invalid content, or I/O failure, remove that import's temporary files and keep earlier completed imports. Never overwrite an existing copy. Report imported, duplicate, skipped, and failed counts.
@@ -188,3 +191,25 @@ These rules define valid data and behavior across MusicXFlow. Acceptance scenari
   - Link to the corresponding source code for the installed version
   - Licenses of all bundled third-party components, including `libmpv`
   - Opening any external link requires an explicit Listener action via the system browser.
+
+---
+
+### Advertising & Updates
+
+#### BR-19 — Network Boundaries & Consent
+- **Category:** Constraint
+- **Rule:** Core music features work offline. Network access is limited to approved banner/consent SDK traffic, the release JSON query, and external links explicitly opened by the Listener. Do not upload audio, music metadata, artwork, paths, library contents, or listening activity, or use them for ad targeting. Disclose actual SDK data collection and hosting logs; do not describe the complete app as having zero network/data collection.
+  - Refresh consent through the SDK on foreground launch, show required forms, and request ads only when its current eligibility permits. Provide required privacy options; serialize callbacks and re-check eligibility after changes. Unknown/error states without SDK-established eligibility show no ad and never prevent music use.
+  - First-party code remains GPL-3.0-or-later. Proposed ad/native/consent dependencies require separate license review; unresolved compatibility blocks their distribution. Follow [network-and-services.md](network-and-services.md).
+
+#### BR-20 — Banner Placements
+- **Category:** Constraint
+- **Rule:** Only foreground banners are in scope. Reserve accessible space separate from playback controls, navigation, sliders, and dialogs. Banners do not pause, duck, replace, or interrupt audio. No interstitial, app-open, rewarded, or audio/video-ad placements are allowed.
+  - Dispose screen-owned banners, suppress background requests/refreshes, and handle offline, no-fill, and failure without blocking dialogs. Use test ad units during development and tests. Privacy forms and update notices cannot overlap. SDK initialization and ad requests are deduplicated and respect current eligibility (`BR-19`).
+
+#### BR-21 — JSON Update Notices
+- **Category:** Action Enabler
+- **Rule:** Query a configured HTTPS JSON feed for the matching platform, distribution channel, and exact application ID using the contract in [network-and-services.md](network-and-services.md#feed-contract). The endpoint is pending; no configured URL means no request.
+  - Automatic checks default on, can be disabled, and run at most once per 24 hours after foreground launch; manual checks have a 60-second attempt limit. Deduplicate requests, enforce a 10-second deadline and 64 KiB decoded response limit, validate types/destinations, and compare integer build numbers. The feed cannot change code, consent, ad configuration, or feature flags.
+  - Newer builds produce a dismissible localized notice after required consent UI settles. Equal/older matching builds show no update; failures and missing channels remain distinguishable from up-to-date. Cached results retain their timestamp. Network failure never blocks playback.
+  - Update opens only the approved matching store listing after explicit user action. No APK download, installer permission, mandatory update gate, or self-updating path is included. Configuration and license prerequisites remain release checks.

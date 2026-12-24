@@ -6,7 +6,8 @@ These rules apply to first-party Dart, native platform code, tests, scripts, and
 
 - Write code, identifiers, file names, comments, doc comments, test descriptions, log messages, and developer documentation in English. Preserve proper names, copyright notices, user content, and original third-party notices.
 - Use `UpperCamelCase` for Dart types, `lowerCamelCase` for members and constants, and `lowercase_with_underscores` for Dart files and directories.
-- Prefer names that describe behavior or domain concepts. Use `Track`, `Playlist`, and `EqualizerPreset` consistently. Avoid generic names such as `Manager` when a specific responsibility is available.
+- Use descriptive English names for variables, parameters, fields, functions, and types. Prefer `selectedTrack`, `playbackPosition`, `canRequestAds`, and `latestBuildNumber` over `data`, `value`, `flag`, `temp`, or unexplained abbreviations. Boolean names state a condition (`isPlaying`, `hasUpdate`, `canRequestAds`); collection names describe their contents (`queuedTracks`). Include units where ambiguous (`timeoutSeconds`, `positionMilliseconds`).
+- Use `Track`, `Playlist`, and `EqualizerPreset` consistently. Avoid generic class names such as `Manager` when a specific responsibility is available. Short conventional names are acceptable only in a small scope where their meaning is evident; do not expand names into redundant sentences.
 - Put user-facing text in localization resources. English source strings and Spanish translations belong in `app_en.arb` and `app_es.arb`; resource keys and translator descriptions use English. Spanish strings and multilingual test fixtures are expected data, not exceptions to the code language rule.
 
 ## Formatting and analysis
@@ -49,10 +50,20 @@ Support English (`en`) and Spanish (`es`) under `BR-18`. Follow [Flutter's local
 
 Honor safe areas, system text scaling, focus order, and semantic labels. Provide localized loading, empty-results, denied-access, and recoverable-error states. Display user names and metadata as provided; do not translate them.
 
+## Code Review and Code Smells
+
+Review changed code for duplicated business rules, functions/classes with mixed responsibilities, deeply nested branches, long parameter lists, unexplained literals, mutable global state, hidden service lookups, unnecessary abstractions, and unreachable or unused code. Extract named policies/constants and smaller responsibilities when they clarify behavior; do not create abstractions solely to remove similar-looking lines.
+
+Keep network and SDK side effects out of widget `build()` methods. Make asynchronous ownership and failures explicit. Empty error handlers, swallowed exceptions, discarded futures, and callbacks that outlive their owner require correction. Review descriptive names as part of readability, including variable names and measurement units.
+
+The analyzer and lints automate part of this review; passing analysis does not prove the absence of code smells. Record a reason and focused follow-up for a necessary exception. Avoid arbitrary class/function line limits; use responsibility and testability to decide when to split.
+
 ## Comments, logging, and tests
 
-Use comments to explain decisions or constraints that the code cannot express. Document public interfaces, failure behavior, units, and resource ownership with `///` comments. Remove obsolete comments and commented-out code. A `TODO` must identify a concrete follow-up; use an issue reference when one exists.
+Write comments and doc comments in English. Explain a non-obvious reason, platform constraint, invariant, workaround, or resource contract; do not narrate statements or repeat a descriptive variable/function name. Prefer clearer names or a smaller function when they remove the need for an explanatory comment.
 
-Logs stay local. Do not log full paths, song metadata, audio content, or credentials by default. Use operation names and typed error codes. Detailed diagnostics must be opt-in and redacted before sharing.
+Document public interfaces, failure behavior, units, and resource ownership with concise `///` comments. Keep comments accurate when behavior changes. Remove commented-out code, obsolete notes, decorative headings, tool-generated boilerplate, and speculative comments with no concrete purpose. A `TODO` identifies a specific remaining task and an issue reference when available; it must not hide an unfinished acceptance criterion.
+
+First-party diagnostic logs stay local; advertising SDK transmissions are separately documented in [network-and-services.md](network-and-services.md). Do not log full paths, song metadata, audio content, or credentials by default. Use operation names and typed error codes. Detailed diagnostics must be opt-in and redacted before sharing.
 
 Test observable behavior, including errors and boundaries. Use fake engines and repositories for deterministic tests; reserve real devices for platform, audio, and performance checks. See the [testing strategy](testing-strategy.md) for coverage scope and required evidence.

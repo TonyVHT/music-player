@@ -25,10 +25,18 @@ Google Play is the initial release channel. Before uploading any release build:
 1. **SDK Levels:** Keep `minSdk = 26` (Android 8.0). Configure `targetSdk` and `compileSdk` separately; as of December 2026, new apps and updates must target **API 36 or higher**. Verify the [current Google Play target API policy](https://support.google.com/googleplay/android-developer/answer/11926878) on every release.
 2. **Signed AAB & 16 KB Page Size:** Build a signed AAB including `arm64-v8a`. Verify [16 KB memory page-size compatibility](https://developer.android.com/guide/practices/page-sizes) for all native libraries (`Flutter`, `SQLite`, `libmpv`) and test installation and playback in a 16 KB environment (`NFR-13`).
 3. **Minimal Permissions:** Request `READ_MEDIA_AUDIO` on API 33+ and `READ_EXTERNAL_STORAGE` with `maxSdkVersion="32"` on API 26–32. Declare only the foreground playback service and permissions required by the target SDK. Never request broad storage access (`MANAGE_EXTERNAL_STORAGE`) or phone-state permissions (`READ_PHONE_STATE`). Verify background playback and denied-permission UX with notifications both allowed and denied.
-4. **Merged Manifest & Privacy Policy:** Inspect the final merged AAB manifest to ensure **`INTERNET` is absent** even if a dependency declares it (`NFR-09`). Complete Google Play's Data Safety form and publish an accurate privacy policy per [Google Play User Data policies](https://support.google.com/googleplay/android-developer/answer/10144311) confirming local-only audio access and zero data collection.
+4. **Merged Manifest & Privacy Policy:** Inspect the final merged AAB manifest to ensure `INTERNET` is present for approved ads/consent/update requests, cleartext traffic is disabled, and only justified permissions remain (`NFR-09`). Complete Google Play's Data Safety form and publish an accurate privacy policy per [Google Play User Data policies](https://support.google.com/googleplay/android-developer/answer/10144311) explaining local-only music access, banner/consent SDK data collection and sharing, the JSON endpoint and its hosting logs, and user privacy controls. Do not declare zero collection without matching evidence from all bundled SDKs.
 5. **Corresponding Source Package:** Publish alongside each release the corresponding source archive, build instructions (with own signing key), dependency inventory, and legal texts. Link to it from both the Google Play listing and the in-app **About** screen (`BR-11`, `NFR-12`). Archive exact sources, patches, and build scripts for native libraries—linking to a moving upstream `latest` branch is insufficient.
 
 ---
+
+## Advertising and Update Release Checks
+
+Only banners are approved. Configure production ad IDs and privacy messages, use test ads outside production, audit SDK/native privacy manifests, and verify privacy-options access. Review [network-and-services.md](network-and-services.md) and the [UMP requirements](https://developers.google.com/admob/flutter/privacy). Purchases and other ad formats are not included.
+
+Keep the first-party GPL license unchanged. Audit the advertising plugin and native/UMP SDK licenses separately before distribution. A permissive wrapper does not establish compatibility for the complete binary. An incompatible native SDK blocks the ad-enabled release until a compatible integration or an explicitly authorized licensing decision exists.
+
+The feed URL and hosting/log-retention policy are pending. Before enabling updates, publish validated metadata only after the build is available in the matching store, confirm application ID/build/channel and HTTPS destination, and test malformed/offline responses. Google Play builds open their matching store listing only after user action; the JSON cannot deliver code or trigger direct installation. Follow [Google Play policy](https://support.google.com/googleplay/android-developer/answer/16559646).
 
 ## 3. iOS & App Store Distribution Note
 

@@ -465,3 +465,74 @@ Each story describes a user outcome and the scenarios that verify it. All storie
   - **Given** either supported language and 200% text scaling,
     **when** the Listener navigates each screen and operates the EQ with a screen reader,
     **then** translated controls and values remain reachable, readable, and announced under `NFR-04` and `NFR-07`; original legal texts remain available offline.
+
+---
+
+## Epic 8 — Banners & Privacy
+
+### US-29: Display banners without interrupting music
+- **Use Case:** `UC-18` | **Rules:** `BR-19`, `BR-20` | **NFRs:** `NFR-02`, `NFR-03`, `NFR-07`, `NFR-08`, `NFR-15`
+- **Story:** As a Listener, I want banners to support the app while playback and controls remain available, so that advertising does not interrupt my music.
+- **Acceptance Criteria:**
+  - **Given** a visible approved placement and SDK-established ad eligibility,
+    **when** a test banner loads,
+    **then** it occupies separate accessible space without covering controls or changing playback state, focus, or volume.
+  - **Given** the app is offline, inventory is empty, or banner initialization/loading fails,
+    **when** the placement becomes unavailable,
+    **then** local features remain usable, empty space collapses safely, and no blocking error or immediate retry loop appears.
+  - **Given** a screen owns a banner,
+    **when** the screen is disposed or the app enters background playback,
+    **then** the banner is disposed or suspended as appropriate and no background-service ad requests/refreshes occur.
+  - **Given** English or Spanish and 200% text scaling,
+    **when** playback controls and banners are displayed,
+    **then** controls remain reachable and no interstitial, app-open, rewarded, or audio/video-ad placement is requested.
+
+### US-30: Manage advertising consent and privacy options
+- **Use Case:** `UC-19` | **Rules:** `BR-19`, `BR-20` | **NFRs:** `NFR-08`, `NFR-09`, `NFR-12`, `NFR-15`
+- **Story:** As a Listener, I want to understand and manage advertising privacy choices, so that the app respects my choices while keeping local music usable.
+- **Acceptance Criteria:**
+  - **Given** a foreground app launch,
+    **when** the first usable screen is rendered,
+    **then** the consent service updates eligibility and presents a required form without making network completion a startup prerequisite.
+  - **Given** the SDK does not establish permission to request ads,
+    **when** consent is unknown, denied for the requested mode, or an error occurs,
+    **then** no ineligible banner is requested, no consent is inferred from an app boolean, and music remains usable.
+  - **Given** privacy options are required or current eligibility changes,
+    **when** the Listener opens Settings and changes choices,
+    **then** the required options are accessible, eligibility is re-evaluated, and late callbacks cannot request ads under the previous state.
+  - **Given** duplicate consent/startup callbacks and a pending update notice,
+    **when** foreground services settle,
+    **then** SDK initialization/requests are deduplicated and privacy/update dialogs do not overlap.
+  - **Given** the release SDK configuration and privacy policy,
+    **when** disclosures and dependency inventories are audited,
+    **then** actual collection/sharing and permissions are documented, local music data is excluded from payloads/targeting, and SDK license compatibility is resolved before distribution.
+
+---
+
+## Epic 9 — Update Checks
+
+### US-31: Check release JSON and open an available update
+- **Use Case:** `UC-20` | **Rules:** `BR-19`, `BR-21` | **NFRs:** `NFR-02`, `NFR-08`, `NFR-09`, `NFR-16`
+- **Story:** As a Listener, I want to check whether a newer app build is available and choose whether to open its store listing, so that I can update without interrupting playback.
+- **Acceptance Criteria:**
+  - **Given** the update URL has not been configured,
+    **when** an automatic or manual check is considered,
+    **then** the repository reports not configured and sends no request; the feature remains pending rather than falsely reporting up-to-date.
+  - **Given** a configured endpoint and automatic checks enabled,
+    **when** a foreground launch occurs at least 24 hours after the last attempt,
+    **then** a deduplicated HTTPS check runs after the first usable screen without blocking playback (`BR-21`).
+  - **Given** automatic checks are disabled or a manual attempt occurred less than 60 seconds ago,
+    **when** another check is considered,
+    **then** automatic requests remain disabled or the manual action is throttled respectively, with no background polling.
+  - **Given** a valid matching platform/channel/application entry,
+    **when** its integer build number is compared with the installed build,
+    **then** a greater value offers a dismissible notice with localized notes, while equal/lower values report no newer matching build; string version ordering is not used.
+  - **Given** invalid JSON, wrong types, unsupported schema, duplicate matching entries, invalid destinations, oversized content, timeout, or no connection,
+    **when** the check fails validation or exceeds its deadline,
+    **then** local playback continues, no unsafe link is offered, and a manual retryable error or silent automatic failure is recorded separately from a cached valid result.
+  - **Given** a newer build and required consent UI,
+    **when** notices are scheduled,
+    **then** the update notice waits for consent UI, automatic presentation occurs at most once for that newer build, and dismissing it preserves playback and library access.
+  - **Given** a Google Play build with an approved matching store URL,
+    **when** the Listener explicitly selects Update,
+    **then** the store listing opens without an APK download, installer permission, forced update gate, or changes to consent/ad eligibility.

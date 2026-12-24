@@ -9,7 +9,7 @@ This document defines component responsibilities, the proposed dependency baseli
 | Area | Decision | Rationale |
 | :--- | :--- | :--- |
 | **Framework** | Flutter (pinned baseline below) | Single codebase for Android and iOS. |
-| **State & DI** | Riverpod without code generation initially | Reactive state, dependency injection, and replaceable dependencies in tests. |
+| **State & DI** | Root `ProviderScope`, Riverpod providers/controllers; no code generation initially | Manage application state and inject replaceable audio, preferences, ads/consent, and update services. |
 | **Local Database** | Drift (SQLite) | Type-safe reactive queries with schema migrations. Persists library, playlists, favorites, history, playback queue, and EQ presets. |
 | **Audio Engine** | `mpv_audio_kit` with bundled LGPL `libmpv` (subject to prototype validation) | Identical DSP filter chain on Android and iOS plus media session APIs. Must pass the validation spike before full build-out. |
 | **Engine Boundary** | Custom `AudioEngine` interface | Decouples the app from the underlying package so the engine can be swapped without rewriting domain or UI layers. |
@@ -61,6 +61,16 @@ The versions below were selected on **December 22, 2026** as a proposed stable b
 - Android storage access uses `MediaStore` and `content://` URIs; iOS uses the system document picker. Custom platform channels may be used if no maintained package meets requirements.
 - Select and pin compatible versions of `build_runner`, `flutter_lints`, and any Unicode, file-picker, or permission dependencies during initialization. Record their licenses and avoid adding packages when the SDK already provides the required behavior.
 - Before approving a baseline, CI must resolve dependencies, run codegen/localization generation, static analysis, tests, a release AAB build, and an unsigned iOS release build on macOS. Record the bundled Dart SDK, Xcode and native build tools, and the identifiers and sources of all packaged native binaries; `pubspec.lock` alone does not capture their provenance.
+
+---
+
+## Online Services and Startup
+
+The [advertising and update specification](network-and-services.md) defines service interfaces and failure policies. Keep `main()` focused on binding initialization, dependency assembly, and `ProviderScope`/app startup. Controllers/services own asynchronous startup work; network operations do not block the first usable screen.
+
+Use separate interfaces for consent/banner eligibility and `UpdateRepository`; inject SDK adapters, HTTP client, clock, platform/channel configuration, and URL opener through Riverpod. Audio, preferences, ads, and updates have independent lifecycles. Domain models stay Dart-only. Test providers through isolated overrides.
+
+The proposed `google_mobile_ads` plugin and native/UMP SDKs are pending version and license review. Choose the HTTP/package-info/link-opening adapters during implementation and pin approved versions; this document does not install or approve them. The update feed URL remains pending, with a no-request `notConfigured` state.
 
 ---
 
