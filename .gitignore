@@ -71,3 +71,6 @@ key.properties
 *.apk
 *.aab
 *.ipa
+
+# Generated localizations
+/lib/l10n/generated/

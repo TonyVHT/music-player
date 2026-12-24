@@ -1,0 +1,11 @@
+{
+  "@@locale": "en",
+  "appTitle": "MusicXFlow",
+  "@appTitle": {
+    "description": "Application name. Keep the brand unchanged."
+  },
+  "welcomeMessage": "Your music, your way.",
+  "@welcomeMessage": {
+    "description": "Welcome message on the initial screen."
+  }
+}
