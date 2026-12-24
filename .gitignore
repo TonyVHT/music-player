@@ -46,3 +46,28 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Local environment files
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Private credentials
+/secrets/
+/.secrets/
+*.p8
+*.p12
+*.pfx
+
+# Signing files
+*.jks
+*.keystore
+key.properties
+*.mobileprovision
+*.provisionprofile
+
+# Exported application packages
+*.apk
+*.aab
+*.ipa
