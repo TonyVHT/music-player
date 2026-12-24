@@ -64,9 +64,20 @@ The versions below were selected on **December 22, 2026** as a proposed stable b
 
 ---
 
+## Native Audio Formats
+
+Use the existing `mpv_audio_kit` decoder and container support for local music, including lossless FLAC/ALAC and PCM WAV. The [format matrix](audio-formats.md#format-matrix) lists the families and profiles to validate against the exact bundled binaries. Do not add another codec package, a custom codec build, or a transcoding path to satisfy the matrix.
+
+The engine adapter probes codec/container and available metadata before indexing or importing. Probing never starts audible playback or replaces the active queue. Android discovery considers MediaStore audio entries across formats; the iOS picker and folder importer use the native audio format set. File extension and MIME are discovery hints, not decoder validation.
+
+Record decoder availability per native artifact during `SPIKE-01` and repeat the matrix on engine/native dependency changes. Upstream FFmpeg capabilities do not establish what the shipped build contains. Any absent format/profile is a documented baseline limitation; revise the support list and test corpus before release rather than introducing an extra decoder.
+
+---
+
 ## Equalizer DSP Specification
 
-- **Format:** Floating-point PCM at **48 kHz**.
+- **Processing Format:** The enabled EQ chain uses floating-point PCM at **48 kHz**. Resample decoded sources to that rate before the preamp when needed; source formats, rates, and bit depths are defined separately in [audio-formats.md](audio-formats.md).
+- **Bypass & Output:** With EQ disabled, remove the app DSP and its forced 48 kHz conversion. Do not force 16-bit output or a fixed sample rate from app settings. Let libmpv, the OS, and the device negotiate output; native-rate hardware output and bit-perfect playback are not guaranteed. Enabling EQ does not re-encode the source or change the stored file.
 - **Filter Topology:** 10 cascaded peaking EQ filters with **Q = √2** at **31, 62, 125, 250, 500 Hz; 1, 2, 4, 8, 16 kHz**, applying identical gains to both channels.
 - **Range & Step:** `−12.0` to `+12.0 dB` in `0.5 dB` steps.
 - **Cross-Platform Parity:** Both Android and iOS run this exact `libmpv`/FFmpeg filter chain. Resampling and hardware output conversion occur outside the digital parity comparison in `NFR-11`.
@@ -101,14 +112,14 @@ This gates adoption of the engine and features that depend on it. Documentation,
 
 On both reference devices in [nfr.md](nfr.md#performance-benchmark-protocol), verify:
 
-1. Local MP3 playback, all 10 live EQ bands, the proposed filter parameters, audible transitions, digital parity, and limiter behavior (`NFR-11`).
+1. Playback and seek for each family in [audio-formats.md](audio-formats.md#format-matrix), using only the bundled decoders; include 16-bit/44.1 kHz and 24-bit/192 kHz lossless boundaries, container-specific tags, all 10 live EQ bands, digital parity, and limiter behavior (`NFR-05`, `NFR-11`). Record source/output parameters and mixed-rate bypass transitions separately.
 2. Background and screen-locked playback with system, wired-headset, and Bluetooth controls.
 3. Transient/permanent interruptions and cancellation of auto-resume after manual pause or headphone disconnection during a call.
 4. Playback latency (`NFR-01`), opening at a requested position while paused, and local source access through Android `content://` and iOS app-owned paths.
 5. Release AAB and unsigned iOS release builds, minimal permissions, and installation/playback in an additional Android 16 KB page-size environment. The Android 13 reference phone alone cannot establish 16 KB compatibility.
 6. The actual bundled components, license texts, corresponding sources, and a documented way to rebuild with a replaced library and the contributor's own signing key.
 
-Deliver a short report with the commit, dependency/native revisions, devices, commands, measurements, failures, and adoption decision. Keep legal audio fixtures and the test harness reproducible. Untested items remain open.
+Deliver a short report with the commit, dependency/native revisions, native decoder/container inventory, devices, fixture IDs, commands, measurements, unsupported profiles, failures, and adoption decision. Keep legal audio fixtures and the test harness reproducible. Untested items remain open.
 
 Full 5,000-track scrolling and memory benchmarks (`NFR-03`), database-backed restoration, migration, import recovery, and final distribution audits are product/release checks in [testing-strategy.md](testing-strategy.md). Passing the experiment does not mark those checks complete.
 

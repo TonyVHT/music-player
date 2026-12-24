@@ -39,7 +39,7 @@ Split code when responsibilities diverge. Avoid arbitrary limits on lines or cla
 
 Use transactions for related database updates and version every schema change. Commit schema snapshots and test upgrades from supported released versions. Never use destructive database recreation as an upgrade strategy.
 
-Follow `BR-13` through `BR-16` for file operations. Filesystem changes and database transactions are separate operations; use an import journal and recovery steps to make interrupted work recoverable. Resolve imported files under the app-owned directory and reject paths that escape it. User MP3 originals are read-only.
+Follow `BR-13` through `BR-16` for file operations. Filesystem changes and database transactions are separate operations; use an import journal and recovery steps to make interrupted work recoverable. Resolve imported files under the app-owned directory and reject paths that escape it. Original audio files are read-only, and imports retain their bytes. Use the bundled engine's codec/container probing under [audio-formats.md](audio-formats.md); do not add external decoders, transcoding, or MP3-only filters.
 
 Use query parameters for values. Never build SQL by concatenating user input. Do not persist localized labels as entity IDs, uniqueness keys, or status values.
 

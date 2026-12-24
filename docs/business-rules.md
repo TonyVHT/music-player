@@ -60,7 +60,7 @@ These rules define valid data and behavior across MusicFlow. Acceptance scenario
 #### BR-05 — Missing Metadata Fallbacks
 - **Category:** Action Enabler
 - **Rule:** When audio metadata fields are missing, the app applies the following fallbacks:
-  - **Title:** File name without its final `.mp3` extension (case-insensitive); use the original file name if removing the extension leaves an empty name
+  - **Title:** File name without its final recognized audio extension from [audio-formats.md](audio-formats.md#format-matrix), compared case-insensitively; retain the original file name if no extension matches or removing it leaves an empty name
   - **Artist:** `Unknown` (*Desconocido* in localized UI)
   - **Album:** `Unknown` (*Desconocido* in localized UI)
   - **Genre:** `Other` (*Otros* in localized UI)
@@ -104,7 +104,7 @@ These rules define valid data and behavior across MusicFlow. Acceptance scenario
      $$\text{preamp}_{\text{auto}} = -\max(0, g_1, g_2, \dots, g_{10})\ \text{dB}$$
   2. **Signal chain order:** `Preamp → 10 Peaking Bands → Output Limiter`.
   3. **Output limiter:** Ceiling `-1 dBFS`, attack `5 ms`, release `50 ms`, automatic makeup gain disabled. The limiter remains active in manual preamp mode as well, since adjacent bands can sum gain.
-  4. **Bypass:** Turning the equalizer off bypasses the entire DSP chain.
+  4. **Bypass:** Turning the equalizer off bypasses the app's preamp, bands, limiter, and EQ-specific 48 kHz conversion. It does not force a source rate or bit depth; engine/OS output negotiation still applies. See [audio-formats.md](audio-formats.md#decoding-equalizer-and-output).
   5. **Reset:** Resetting sets all 10 bands to `0 dB` and switches preamp back to automatic mode.
   6. **Transition validation:** Apply smoothing when changing gains, switching presets, or toggling bypass. Use the limiter after the bands and disable any additional engine normalization or automatic gain that would alter the specified comparison.
 
@@ -134,8 +134,8 @@ These rules define valid data and behavior across MusicFlow. Acceptance scenario
 
 #### BR-15 — Safe Imports & Duplicates
 - **Category:** Constraint
-- **Rule:** Import local, readable MP3 files per file, leaving original files unchanged. Folder selection includes MP3s in readable descendants; do not follow symlinks outside the selection or revisit directories. Unsupported or unreadable entries are skipped with a summary. If a Files provider cannot supply a local copy while offline, report that file as unavailable without adding network access to the app.
-  - Before copying, record a pending import in an app-owned journal. Stream into a temporary file, validate the MP3, and compute its byte size and SHA-256. An existing committed iOS copy with the same size and checksum is a duplicate: skip it and retain its original ID and references.
+- **Rule:** Import local audio files readable by the bundled engine according to [audio-formats.md](audio-formats.md), leaving original files unchanged. Folder selection includes supported audio in readable descendants; do not follow symlinks outside the selection or revisit directories. Unsupported or unreadable entries are skipped with a summary. If a Files provider cannot supply a local copy while offline, report that file as unavailable without adding network access to the app.
+  - Before copying, record a pending import in an app-owned journal. Stream into a temporary file, probe its container/codec with the engine without starting playback, validate local audio support, and compute byte size and SHA-256. Do not transcode or alter tags. An existing committed iOS copy with the same size and checksum is a duplicate: skip it and retain its original ID and references. Different encodings of the same performance are separate files, not byte-identical duplicates.
   - Rename the completed file into its final app-owned location on the same volume, then commit the library record and completion state in a database transaction. Only committed records appear in the library. Serialize duplicate detection and commit so concurrent selections cannot create duplicate copies.
   - On cancellation, insufficient space, invalid content, or I/O failure, remove that import's temporary files and keep earlier completed imports. Never overwrite an existing copy. Report imported, duplicate, skipped, and failed counts.
   - At startup, recover before restoring the queue: remove abandoned temporary files and uncommitted final copies identified by the journal, then clear their pending records. Preserve committed imports. Recovery is idempotent and never sweeps unrelated app or user files.

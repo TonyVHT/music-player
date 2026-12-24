@@ -8,7 +8,7 @@ These requirements define measurable release criteria. Test scope, coverage calc
 
 All performance measurements (`NFR-01`, `NFR-02`, `NFR-03`, `NFR-11`, and the timing checks in `NFR-14`) follow this protocol. These are release targets, not measurements already achieved:
 
-- **Fixed Test Corpus:** **5,000 MP3 files** covering CBR and VBR from 32 to 320 kbps, varied durations, and embedded artwork, licensed for redistribution. A manifest records file paths, sizes, durations, and SHA-256 hashes.
+- **Fixed Test Corpus:** **5,000 local audio files** spanning the lossless and compressed families, rate/depth boundaries, and metadata cases in [audio-formats.md](audio-formats.md#test-library). The versioned manifest records provenance, redistribution terms, file paths, sizes, durations, SHA-256 hashes, codec/container, sample rate, meaningful source bit depth, channels, and expected tags/artwork.
 - **Precondition:** The library is already indexed; initial library scan time is measured separately and excluded from cold-start time.
 - **Reference Hardware:**
   - **Android:** Samsung Galaxy A13 (`SM-A135F`, 4 GB RAM variant) running Android 13.
@@ -28,10 +28,10 @@ All performance measurements (`NFR-01`, `NFR-02`, `NFR-03`, `NFR-11`, and the ti
 
 | ID | Quality Attribute | Requirement | Fit Criterion (Verification) |
 | :--- | :--- | :--- | :--- |
-| **NFR-01** | Playback Start Latency | A track begins audible playback in **≤ 1 second** from tap. | 20 distinct track selections from the fixed corpus with engine ready. Measure tap-to-first-audible-output for all 20; **every** trial must be ≤ 1 s. |
+| **NFR-01** | Playback Start Latency | A track begins audible playback in **≤ 1 second** from tap. | 20 distinct track selections from the fixed mixed-format corpus with engine ready, covering every format family and including 24-bit/192 kHz lossless sources. Measure tap-to-first-audible-output for all 20; **every** trial must be ≤ 1 s. |
 | **NFR-02** | Cold Start Time | The library screen is visible and usable in **≤ 2 seconds** on a cold launch. | 10 process-stopped launches on each reference device with the library pre-indexed, from OS launch request to usable screen. Every launch must be ≤ 2 s; record all values, mean, and maximum. |
 | **NFR-03** | Scrolling Smoothness & Memory Ceiling | Scrolling a **5,000-track** list maintains a **16.67 ms** frame budget, **< 1% janky frames**, and **≤ 200 MiB** peak process RSS memory. | Three 60-second runs with a fixed automated scroll gesture while audio plays. In *profile* mode, record UI/raster frames > 16.67 ms via Flutter DevTools. In *release* mode, measure peak process RSS (including native engine memory) during the same runs. Every run must pass. |
-| **NFR-11** | Equalizer Latency, Parity & Clipping Protection | A band adjustment becomes audible in **≤ 200 ms** without clicks or dropouts. Digital frequency response between Android and iOS differs by **≤ 0.5 dB across 20 Hz – 20 kHz** for identical settings. | 20 band-change latency measurements; all must be ≤ 200 ms. Compare PCM output of an identical 48 kHz / −30 dBFS sweep (limiter inactive) across both platforms. Verify all built-in presets and audible transitions. Separately test near-0 dBFS signals: no sample peak may exceed **−1 dBFS** with EQ enabled. |
+| **NFR-11** | Equalizer Latency, Parity & Clipping Protection | Band changes, preset selection, and bypass changes become audible in **≤ 200 ms** without clicks or dropouts. Enabled-EQ frequency response between Android and iOS differs by **≤ 0.5 dB across 20 Hz – 20 kHz** at the 48 kHz DSP output for identical settings. | 20 band-change measurements plus preset and bypass transitions across mixed-rate sources; all changes must meet 200 ms. Compare an identical 48 kHz / −30 dBFS sweep at the DSP output with limiter inactive; device conversion is outside the comparison. Verify all built-in presets and 44.1–192 kHz input transitions under [audio-formats.md](audio-formats.md#decoding-equalizer-and-output). Separately test near-0 dBFS signals: no sample peak may exceed **−1 dBFS** with EQ enabled. |
 
 ---
 
@@ -40,7 +40,7 @@ All performance measurements (`NFR-01`, `NFR-02`, `NFR-03`, `NFR-11`, and the ti
 | ID | Quality Attribute | Requirement | Fit Criterion (Verification) |
 | :--- | :--- | :--- | :--- |
 | **NFR-04** | OS & Screen Compatibility | Runs on **Android 8.0 (API 26)+** and **iOS 16.0+**. Supports phone viewports **320 to 430 logical pixels wide in portrait** and their landscape rotations, including 4.7" to 6.9" reference screens, with no clipped controls or overflow. | Verify minimum and current target OS versions; test portrait and landscape for the reference viewports with English/Spanish and 100%, 150%, and 200% text scaling. Content may scroll; controls must remain reachable. See the device matrix in the testing strategy. |
-| **NFR-05** | Audio Format & Tag Support | Plays CBR and VBR MP3 files from **32 to 320 kbps**. Parses ID3v1, ID3v2.3, and ID3v2.4 tags encoded in ISO-8859-1, UTF-16, and UTF-8. | Test suite of MP3 fixtures containing accents, `ñ`, and non-Latin scripts. |
+| **NFR-05** | Native Audio Formats & Metadata | Plays the local codec/container combinations provided by the bundled `mpv_audio_kit` native engine without additional decoders or transcoding. The [format matrix](audio-formats.md#format-matrix) covers MP3, FLAC, ALAC/M4A, PCM WAV, AAC/M4A/ADTS, Opus, and Vorbis, including applicable 16/24-bit and 44.1–192 kHz lossless fixtures, with format-specific tags and artwork. | Verify the actual decoder inventory and every advertised combination on Android and iOS; test valid version-specific ID3 encodings, Vorbis/Opus comments, FLAC pictures, MP4 atoms, and available WAV tags with accented/non-Latin text. Check playback, seek, completion, EQ on/off, and fallbacks. Publish only formats/profile limits verified in the packaged binaries; follow [audio-formats.md](audio-formats.md). |
 
 ---
 
@@ -48,7 +48,7 @@ All performance measurements (`NFR-01`, `NFR-02`, `NFR-03`, `NFR-11`, and the ti
 
 | ID | Quality Attribute | Requirement | Fit Criterion (Verification) |
 | :--- | :--- | :--- | :--- |
-| **NFR-06** | Data & File Integrity | Original MP3 files are never modified. Committed user data survives process termination and supported schema upgrades; file operations recover under `BR-13` through `BR-16`. | Inject failures at import/delete transaction boundaries, repeat recovery, and verify referential integrity. Test every supported released schema upgrade with seeded data. Compare original file SHA-256 before/after. Verify orderly restore and checkpoint-bounded crash recovery under `BR-17`. |
+| **NFR-06** | Data & File Integrity | Original audio files are never modified and imports retain their original bytes. Committed user data survives process termination and supported schema upgrades; file operations recover under `BR-13` through `BR-16`. | Inject failures at import/delete transaction boundaries, repeat recovery, and verify referential integrity across the format matrix. Test every supported released schema upgrade with seeded data. Compare original/copy SHA-256 and source format parameters before/after. Verify orderly restore and checkpoint-bounded crash recovery under `BR-17`. |
 
 ---
 

@@ -10,7 +10,7 @@ Each story describes a user outcome and the scenarios that verify it. All storie
 - **Type:** Technical experiment; gates engine adoption and engine-dependent features
 - **Reference:** [architecture.md](./architecture.md#audio-engine-validation-spike)
 - **Time limit:** Five working days, up to 40 hours of implementation and investigation.
-- **Goal:** Evaluate local source access, live DSP, start latency, background controls, interruption policies, paused engine opening, builds, native page-size compatibility, and license/source availability using the minimal harness in architecture.md. Test both reference phones and an additional Android 16 KB environment.
+- **Goal:** Evaluate local source access, the [native format matrix](audio-formats.md#format-matrix), representative lossless source rates/depths, live DSP and bypass, start latency, background controls, interruption policies, paused engine opening, builds, native page-size compatibility, and license/source availability using the minimal harness in architecture.md. Test both reference phones and an additional Android 16 KB environment without adding decoders or transcoding files.
 - **Deliverable:** Reproducible harness and a report with measurements, build/native revisions, pass/fail/inconclusive outcome, blockers, and adoption decision. Full browsing/memory benchmarks and database recovery belong to product tests. An inconclusive experiment does not approve the engine.
 
 ---
@@ -19,22 +19,25 @@ Each story describes a user outcome and the scenarios that verify it. All storie
 
 ### US-01: Scan local audio files on Android
 - **Use Case:** `UC-01` | **Rules:** `BR-05`, `BR-08`, `BR-14`, `BR-16` | **NFRs:** `NFR-05`, `NFR-06`, `NFR-09`
-- **Story:** As a Listener on Android, I want the app to automatically scan my device for MP3 music files once I grant audio permission, so that my library is ready to play without manual setup.
+- **Story:** As a Listener on Android, I want the app to scan local music formats supported by its bundled engine once I grant audio permission, so that my compressed and lossless files appear in one library.
 - **Acceptance Criteria:**
   - **Given** the Listener grants audio read permission (`READ_MEDIA_AUDIO` on API 33+, `READ_EXTERNAL_STORAGE` on API 26–32),
     **when** the initial scan runs via `MediaStore` (`content://`),
-    **then** readable MP3 files of 30 seconds or longer, excluding ringtones and notification sounds, are indexed with stable internal IDs and displayed after the completed scan is committed (`BR-14`, `BR-16`).
+    **then** readable audio files in the validated native format set, 30 seconds or longer and excluding ringtones/notification sounds, are indexed with stable internal IDs after the complete scan commits (`NFR-05`, `BR-14`, `BR-16`).
   - **Given** the device contains ringtones, notification sounds, or audio clips shorter than 30 seconds,
     **when** the scan runs,
     **then** those files are excluded from the library.
+  - **Given** MediaStore contains FLAC, ALAC/M4A, WAV, AAC/M4A, Opus/Ogg, Vorbis/Ogg, and MP3 fixtures supported by the bundled engine,
+    **when** a complete scan runs,
+    **then** eligible files from every family are discovered without an `audio/mpeg`-only filter, and codec/container identity is obtained from probing (`NFR-05`).
 
 ### US-02: Manually rescan the library on Android
-- **Use Case:** `UC-01` | **Rules:** `BR-05`, `BR-08`, `BR-14`, `BR-16` | **NFRs:** `NFR-06`
-- **Story:** As a Listener on Android, I want to trigger a manual library rescan, so that newly added or removed MP3 files appear accurately in my library.
+- **Use Case:** `UC-01` | **Rules:** `BR-05`, `BR-08`, `BR-14`, `BR-16` | **NFRs:** `NFR-05`, `NFR-06`
+- **Story:** As a Listener on Android, I want to trigger a manual library rescan, so that newly added or removed supported audio files appear accurately in my library.
 - **Acceptance Criteria:**
-  - **Given** the Listener has added new MP3 files or removed existing ones on the device,
+  - **Given** the Listener has added supported audio files or removed existing ones on the device,
     **when** the Listener triggers a manual rescan,
-    **then** new valid MP3s are added and removed files are reconciled without losing existing playlists or favorites for unchanged tracks.
+    **then** new valid audio files are added and confirmed removals are reconciled without losing playlists or favorites for unchanged tracks, regardless of format.
   - **Given** an existing MediaStore source entry has updated tags or a changed display name,
     **when** a complete rescan succeeds,
     **then** its internal ID, playlist occurrences, favorites, and history remain unchanged (`BR-14`).
@@ -47,20 +50,23 @@ Each story describes a user outcome and the scenarios that verify it. All storie
 
 ### US-03: Import audio files from Files on iOS
 - **Use Case:** `UC-01` | **Rules:** `BR-05`, `BR-08`, `BR-14`, `BR-15`, `BR-16` | **NFRs:** `NFR-05`, `NFR-06`
-- **Story:** As a Listener on iOS, I want to import MP3 files or folders from the system Files app, so that my music remains available inside MusicFlow even if the original files are moved.
+- **Story:** As a Listener on iOS, I want to import supported compressed and lossless audio files or folders from Files, so that my music remains available inside MusicFlow even if the originals are moved.
 - **Acceptance Criteria:**
-  - **Given** the Listener selects one or more MP3 files or folders in the iOS document picker,
+  - **Given** the Listener selects audio files or folders from the native format matrix in the iOS document picker,
     **when** the import completes,
-    **then** MusicFlow stores its own copy referenced by a relative path inside the app container and indexes each valid MP3.
+    **then** MusicFlow stores byte-identical app-owned copies referenced by relative paths, validates their native codec/container support, and indexes completed imports without re-encoding (`NFR-05`, `NFR-06`).
   - **Given** an original file in Files is later moved or renamed,
     **when** the Listener plays the imported track in MusicFlow,
     **then** playback succeeds using the app's local copy.
   - **Given** the same file bytes were already imported under a different file name,
     **when** the Listener imports them again,
     **then** the import is counted as a duplicate, no second copy or track is created, and the existing track ID and references are preserved (`BR-15`).
-  - **Given** a batch contains two different valid MP3s with the same file name,
+  - **Given** a batch contains two different supported audio files with the same file name,
     **when** both imports complete,
     **then** both tracks are stored under separate internal paths without overwriting either copy.
+  - **Given** a selected file has a misleading extension or an unsupported codec/profile,
+    **when** the engine probes its contents,
+    **then** detected supported audio can import, while unsupported content is skipped with a localized explanation; no decoder download or transcoding is attempted.
   - **Given** an import is canceled, runs out of space, or includes invalid/unavailable files,
     **when** the batch finishes or stops,
     **then** completed tracks remain usable, incomplete copies are cleaned, and imported/duplicate/skipped/failed counts are shown (`BR-15`).
@@ -72,12 +78,15 @@ Each story describes a user outcome and the scenarios that verify it. All storie
 - **Use Case:** `UC-01` | **Rules:** `BR-05`, `BR-08` | **NFRs:** `NFR-05`
 - **Story:** As a Listener, I want the app to read track metadata and artwork—and apply sensible defaults when tags are missing—so that every song is identifiable and properly grouped.
 - **Acceptance Criteria:**
-  - **Given** an MP3 file with ID3v1, ID3v2.3, or ID3v2.4 tags (ISO-8859-1, UTF-16, or UTF-8),
+  - **Given** a supported audio file with the valid version-specific ID3 tags, Vorbis/Opus comments, FLAC metadata/pictures, MP4/iTunes atoms, or available WAV tags listed in [audio-formats.md](audio-formats.md#discovery-and-metadata),
     **when** it is indexed,
-    **then** title, artist, album artist, album, genre, track number, duration, and cover art are extracted accurately.
-  - **Given** an MP3 file is missing metadata fields,
+    **then** available title, artist, album artist, album, genre, track number, duration, and embedded cover art match fixture expectations and the detected codec/container is retained for validation reports (`NFR-05`).
+  - **Given** a supported file is missing metadata fields or its container carries no tags,
     **when** it is indexed,
     **then** fallbacks from `BR-05` are applied (title = filename, artist/album = Unknown, genre = Other, default cover art).
+  - **Given** an untagged file named `Concert.FLAC` or `Concert.m4a`,
+    **when** it is indexed,
+    **then** its fallback title is `Concert` and playback remains available without a metadata conversion step (`BR-05`).
   - **Given** two different artists each have an album with the same title,
     **when** the library groups albums,
     **then** they remain separate albums according to `BR-08`.
@@ -150,7 +159,7 @@ Each story describes a user outcome and the scenarios that verify it. All storie
 ## Epic 3 — Core Playback, Queue & System Integration
 
 ### US-09: Control track playback and scrub timeline
-- **Use Case:** `UC-02` | **Rules:** `BR-17` | **NFRs:** `NFR-01`, `NFR-07`
+- **Use Case:** `UC-02` | **Rules:** `BR-17` | **NFRs:** `NFR-01`, `NFR-05`, `NFR-06`, `NFR-07`
 - **Story:** As a Listener, I want to play, pause, skip next/previous, and scrub along the progress bar, so that I have full control over the active track.
 - **Acceptance Criteria:**
   - **Given** a track is selected from the library,
@@ -168,6 +177,9 @@ Each story describes a user outcome and the scenarios that verify it. All storie
   - **Given** the queue is empty or the current entry is the last one,
     **when** controls are used,
     **then** empty controls are disabled/no-ops and end-of-queue behavior follows `BR-17` without an out-of-range error.
+  - **Given** a queue mixes supported compressed files and 16/24-bit lossless sources at different rates through 192 kHz,
+    **when** the Listener plays, seeks, or advances between them,
+    **then** every validated file plays through the bundled engine, positions remain correct, and stored file bytes and source parameters are unchanged (`NFR-05`, `NFR-06`).
 
 ### US-10: Manage playback queue order and additions
 - **Use Case:** `UC-12` | **Rules:** `BR-17` | **NFRs:** `NFR-06`
@@ -252,8 +264,8 @@ Each story describes a user outcome and the scenarios that verify it. All storie
     **then** automatic resumption is canceled and playback waits for the Listener to tap play.
 
 ### US-15: Skip missing or corrupted audio files without crashing
-- **Use Case:** `UC-02` | **Rules:** `BR-16`, `BR-17` | **NFRs:** `NFR-06`
-- **Story:** As a Listener, I want the app to skip missing or corrupted MP3 files and notify me instead of crashing, so that my listening session continues smoothly.
+- **Use Case:** `UC-02` | **Rules:** `BR-16`, `BR-17` | **NFRs:** `NFR-05`, `NFR-06`
+- **Story:** As a Listener, I want the app to skip missing, corrupt, or unsupported audio files and notify me instead of crashing, so that my listening session continues smoothly.
 - **Acceptance Criteria:**
   - **Given** a queue is playing and the next track's file has been deleted from the phone or is corrupted,
     **when** that track's turn arrives,
@@ -292,7 +304,7 @@ Each story describes a user outcome and the scenarios that verify it. All storie
     **then** Rock remains selected, EQ remains enabled, the queue restores paused, and the Rock curve applies as soon as playback starts.
 
 ### US-18: Toggle equalizer bypass and reset bands to flat
-- **Use Case:** `UC-13` | **Rules:** `BR-10`, `BR-12` | **NFRs:** `NFR-11`
+- **Use Case:** `UC-13` | **Rules:** `BR-10`, `BR-12` | **NFRs:** `NFR-05`, `NFR-11`
 - **Story:** As a Listener, I want a master toggle to compare audio with and without the equalizer and a reset button to return all bands to 0 dB, so that I can A/B test my adjustments easily.
 - **Acceptance Criteria:**
   - **Given** the equalizer is enabled with custom gains,
@@ -301,6 +313,9 @@ Each story describes a user outcome and the scenarios that verify it. All storie
   - **Given** the equalizer has non-zero band gains or manual preamp,
     **when** the Listener taps Reset,
     **then** all 10 bands return to `0 dB` and preamp returns to automatic mode (`BR-12`).
+  - **Given** a validated 24-bit/192 kHz lossless source is playing,
+    **when** the Listener toggles EQ,
+    **then** the enabled chain processes at 48 kHz and bypass removes the EQ-specific rate constraint, without re-encoding the file or promising an identical device output rate; transitions meet `NFR-11`.
 
 ### US-19: Control preamp gain with automatic mode and output limiter
 - **Use Case:** `UC-13` | **Rules:** `BR-12` | **NFRs:** `NFR-11`
@@ -358,7 +373,7 @@ Each story describes a user outcome and the scenarios that verify it. All storie
     **then** validation rejects the input using `BR-02` and `BR-03` with a localized explanation.
   - **Given** the Listener deletes a custom playlist,
     **when** deletion completes,
-    **then** the playlist is removed while all underlying MP3 files remain intact (`BR-07`).
+    **then** the playlist is removed while all underlying audio files remain intact (`BR-07`).
 
 ### US-22: Add, remove, and reorder tracks in a custom playlist
 - **Use Case:** `UC-04` | **Rules:** `BR-04`, `BR-07`, `BR-17` | **NFRs:** `NFR-06`

@@ -27,13 +27,15 @@ Run the checks affected by the change during story validation. Run the complete 
 - [ ] **Latency Verified:** Playback start ≤ 1 s (`NFR-01`) and EQ band adjustment ≤ 200 ms without clicks or dropouts (`NFR-11`).
 - [ ] **Cross-Platform Parity:** Digital PCM output matches within ±0.5 dB (20 Hz–20 kHz) on Android and iOS (`NFR-11`).
 - [ ] **Clipping Protection:** Output limiter prevents sample peaks above −1 dBFS with EQ enabled (`BR-12`, `NFR-11`).
+- [ ] **Native Format Behavior:** Changed audio paths work with the applicable compressed/lossless fixtures in [audio-formats.md](audio-formats.md), including source-rate transitions and EQ bypass. No additional decoders or transcoding are introduced (`NFR-05`).
 - [ ] **Playback Policies:** Changed controls, queue/shuffle/repeat transitions, failure traversal, and paused restore conform to `BR-17`. Run affected system-interruption cases; execute the full device matrix before release (`UC-02`).
 
 ---
 
 ## 3. Release-Level DoD (Required before Publishing a Version)
 
-- [ ] **Performance Benchmarks Passed:** Full benchmark protocol (`NFR-01`, `NFR-02`, `NFR-03`, `NFR-11`) executed and documented on reference hardware with the 5,000-MP3 corpus.
+- [ ] **Performance Benchmarks Passed:** Full benchmark protocol (`NFR-01`, `NFR-02`, `NFR-03`, `NFR-11`) executed on reference hardware with the fixed 5,000-file mixed-format corpus. Record the manifest/version and rate/depth coverage.
+- [ ] **Format Matrix Verified:** Advertised codec/container/profile combinations, tags, artwork, source-rate/depth boundaries, and EQ on/off behavior verified in the actual Android/iOS native artifacts. Record decoder inventory and limitations under [audio-formats.md](audio-formats.md) (`NFR-05`).
 - [ ] **Language & Accessibility Walkthroughs:** English and Spanish verified with TalkBack/VoiceOver, locale switching during playback, and the layout matrix. Search/sort measurements meet `NFR-14`.
 - [ ] **Upgrade & Platform Checks:** Supported schema migrations preserve user data; Android and iOS builds and functional checks pass. Confirm storage recovery before paused restore.
 - [ ] **Merged Manifest Audited:** Release AAB `AndroidManifest.xml` has no `INTERNET`, no `READ_PHONE_STATE`, and no broad storage permissions (`NFR-09`).

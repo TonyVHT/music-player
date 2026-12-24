@@ -1,12 +1,13 @@
 # MusicFlow
 
-An open-source, offline music player for MP3 files stored on your phone, built for Android and iOS with Flutter.
+An open-source, offline music player for local audio files, built for Android and iOS with Flutter.
 
 MusicFlow is in the specification stage. The Flutter app has not been initialized, and there is no installable release yet. The proposed audio engine must pass a prototype before it is adopted.
 
 ## Planned features
 
 - Local music library, search, playlists, favorites, and listening history.
+- Lossless and compressed formats decoded by the bundled audio engine, including FLAC, ALAC, WAV, MP3, AAC/M4A, Opus, and Vorbis; see the [format matrix](docs/audio-formats.md) and its validation status.
 - Background playback with lock-screen, headset, and Bluetooth controls.
 - A 10-band equalizer with built-in and custom presets.
 - English and Spanish interface.

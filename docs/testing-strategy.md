@@ -55,11 +55,19 @@ Test Android API 26, API 32, API 33, and the chosen target API, plus the minimum
 
 Cover first scan, rescan, iOS file/folder import, cancellation, insufficient storage, removal, restart recovery, background and lock-screen controls, wired/Bluetooth disconnection, transient/permanent audio focus loss, and manual pause during interruptions. Test notification permission both granted and denied. A revoked permission is not a deleted library.
 
+### Native format checks
+
+Use [audio-formats.md](audio-formats.md) for codec/container combinations, tag systems, source rates/depths, and capability reporting. Read the decoder inventory from each actual bundled native binary; keep the decoder and demuxer information with the report. Do not install a desktop codec to make a mobile fixture pass.
+
+For each advertised combination, verify discovery/import, original/copy byte integrity, available metadata and artwork, play/pause, seek, end-of-track, background controls, and EQ on/off. Include 16/24-bit lossless sources up to 192 kHz, 32-bit float WAV, uppercase extensions, untagged files, and mixed-codec/rate queues. Unsupported codecs and corrupt inputs use the separate negative-fixture set and must not trigger decoder downloads or conversion.
+
+Capture decoded source parameters, EQ-stage parameters, and negotiated device output separately. With EQ on, assert the app processes at 48 kHz; with EQ off, assert app settings do not force that rate or a 16-bit format. A phone outputting 48 kHz does not invalidate decoding a 192 kHz file, and it is not evidence of native-rate or bit-perfect hardware output. Validate bypass transitions for the timing/click limits in `NFR-11`.
+
 For layouts, record logical viewport size rather than diagonal alone. Test at least 320×568 and 430×932 logical pixels in portrait and swap width/height for landscape, at 100%, 150%, and 200% text scaling, in English and Spanish. Verify safe areas, scrolling, focus order, and TalkBack/VoiceOver interaction, including EQ sliders.
 
 ## Audio and performance evidence
 
-Use the fixed, redistributable fixtures and reference hardware in [nfr.md](nfr.md#performance-benchmark-protocol). Do not download commercial recordings as test data. Store fixture provenance and measurement scripts with the report; do not include personal libraries in the repository.
+Use the fixed, redistributable 5,000-file mixed-format library in [audio-formats.md](audio-formats.md#test-library) and reference hardware in [nfr.md](nfr.md#performance-benchmark-protocol). Do not download commercial recordings as test data. Store fixture provenance and measurement scripts with the report; do not include personal libraries in the repository. Start-latency samples cover every format family and the high-rate lossless boundaries under `NFR-01`.
 
 Record every latency trial, frame count and janky-frame count, peak process RSS, DSP comparison settings, and limiter result. Identify the tap and audible-output measurement points and measurement resolution. A progress log or a mock-engine test cannot establish audible latency.
 

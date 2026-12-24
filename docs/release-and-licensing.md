@@ -49,6 +49,7 @@ The public repository must maintain:
 - [Specification index](README.md), [coding standards](coding-standards.md), and [testing strategy](testing-strategy.md) — Current behavior and contributor checks.
 - `CONTRIBUTING.md` — Bug reporting and contribution guidelines.
 - `THIRD_PARTY_LICENSES.md` — Complete third-party license notices.
+- [Native format matrix](audio-formats.md) — Decoder/container capabilities and limitations verified for the exact shipped binaries. Do not infer codec availability or license compliance from a full desktop FFmpeg installation.
 - `pubspec.lock` — Committed once the Flutter project is initialized, paired with a per-release inventory of Dart dependencies and native libraries with their licenses and sources.
 - Versioned git tags and downloadable corresponding source archives for every distributed binary, including build instructions.
 
@@ -56,4 +57,4 @@ Before an installable app exists, the root README must state the actual project 
 
 Before release, verify English and Spanish app strings, screenshots, and store text for the locales being published. Keep original license texts intact and available offline regardless of interface language (`BR-18`).
 
-**Never commit** signing keys, credentials, or audio without redistribution rights. Test MP3s must be self-authored with the necessary rights or covered by a license that permits the intended redistribution, with attribution and terms preserved.
+**Never commit** signing keys, credentials, or audio without redistribution rights. Test audio in every format must be self-authored with the necessary rights or covered by a license that permits the intended redistribution, with attribution and terms preserved.
