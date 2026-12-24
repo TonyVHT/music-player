@@ -1,47 +1,52 @@
 # User Stories Backlog
 
-This backlog decomposes MusicFlow's use cases into **INVEST** vertical slices ready to be created as **GitHub Issues**.
-
-Conventions applied:
-- **Story Format** (Mike Cohn, *User Stories Applied*): `As a <role>, I want <goal>, so that <benefit>.`
-- **Organization** (Jeff Patton, *User Story Mapping*): Grouped by user-facing Epics.
-- **Acceptance Criteria** (Gojko Adzic, *Specification by Example*): Gherkin (`Given / When / Then`) scenarios.
-- **Global Quality Gates:** Every story inherits [definition-of-done.md](./definition-of-done.md).
+Each story describes a user outcome and the scenarios that verify it. All stories follow the applicable checks in [definition-of-done.md](definition-of-done.md) and [testing-strategy.md](testing-strategy.md). Reference these IDs from issues, pull requests, and tests.
 
 ---
 
 ## Pre-Sprint Technical Spike
 
 ### SPIKE-01: Validate `mpv_audio_kit` (`libmpv`) audio engine prototype on reference devices
-- **Type:** Technical Spike (blocks feature implementation)
+- **Type:** Technical experiment; gates engine adoption and engine-dependent features
 - **Reference:** [architecture.md](./architecture.md#audio-engine-validation-spike)
-- **Goal:** Prove on Samsung Galaxy A13 (Android 13) and iPhone SE 3rd gen (iOS 16) that `mpv_audio_kit` behind `AudioEngine` meets all 7 validation criteria (10-band live EQ, lock-screen controls, call/headset interruptions, `NFR-01`/`NFR-03`/`NFR-11`, paused restore & reconciliation, 16 KB page alignment, and LGPL/FFmpeg license compliance).
+- **Time limit:** Five working days, up to 40 hours of implementation and investigation.
+- **Goal:** Evaluate local source access, live DSP, start latency, background controls, interruption policies, paused engine opening, builds, native page-size compatibility, and license/source availability using the minimal harness in architecture.md. Test both reference phones and an additional Android 16 KB environment.
+- **Deliverable:** Reproducible harness and a report with measurements, build/native revisions, pass/fail/inconclusive outcome, blockers, and adoption decision. Full browsing/memory benchmarks and database recovery belong to product tests. An inconclusive experiment does not approve the engine.
 
 ---
 
 ## Epic 1 — Library Ingestion & Metadata
 
 ### US-01: Scan local audio files on Android
-- **Use Case:** `UC-01` | **Rules:** `BR-05`, `BR-08` | **NFRs:** `NFR-05`, `NFR-09`
+- **Use Case:** `UC-01` | **Rules:** `BR-05`, `BR-08`, `BR-14`, `BR-16` | **NFRs:** `NFR-05`, `NFR-06`, `NFR-09`
 - **Story:** As a Listener on Android, I want the app to automatically scan my device for MP3 music files once I grant audio permission, so that my library is ready to play without manual setup.
 - **Acceptance Criteria:**
   - **Given** the Listener grants audio read permission (`READ_MEDIA_AUDIO` on API 33+, `READ_EXTERNAL_STORAGE` on API 26–32),
     **when** the initial scan runs via `MediaStore` (`content://`),
-    **then** all MP3 files of 30 seconds or longer are indexed and displayed in the library.
+    **then** readable MP3 files of 30 seconds or longer, excluding ringtones and notification sounds, are indexed with stable internal IDs and displayed after the completed scan is committed (`BR-14`, `BR-16`).
   - **Given** the device contains ringtones, notification sounds, or audio clips shorter than 30 seconds,
     **when** the scan runs,
     **then** those files are excluded from the library.
 
 ### US-02: Manually rescan the library on Android
-- **Use Case:** `UC-01` | **Rules:** `BR-05`, `BR-08` | **NFRs:** `NFR-06`
+- **Use Case:** `UC-01` | **Rules:** `BR-05`, `BR-08`, `BR-14`, `BR-16` | **NFRs:** `NFR-06`
 - **Story:** As a Listener on Android, I want to trigger a manual library rescan, so that newly added or removed MP3 files appear accurately in my library.
 - **Acceptance Criteria:**
   - **Given** the Listener has added new MP3 files or removed existing ones on the device,
     **when** the Listener triggers a manual rescan,
     **then** new valid MP3s are added and removed files are reconciled without losing existing playlists or favorites for unchanged tracks.
+  - **Given** an existing MediaStore source entry has updated tags or a changed display name,
+    **when** a complete rescan succeeds,
+    **then** its internal ID, playlist occurrences, favorites, and history remain unchanged (`BR-14`).
+  - **Given** a scan loses permission, encounters an unavailable volume, fails, or is canceled,
+    **when** it stops before completing,
+    **then** no destructive reconciliation occurs and all existing references are preserved (`BR-16`).
+  - **Given** a complete authorized scan confirms the current track was removed,
+    **when** reconciliation commits,
+    **then** references are cleaned and the next available track is selected at `0:00` paused, or the queue becomes empty (`BR-16`).
 
 ### US-03: Import audio files from Files on iOS
-- **Use Case:** `UC-01` | **Rules:** `BR-05`, `BR-08` | **NFRs:** `NFR-05`, `NFR-06`
+- **Use Case:** `UC-01` | **Rules:** `BR-05`, `BR-08`, `BR-14`, `BR-15`, `BR-16` | **NFRs:** `NFR-05`, `NFR-06`
 - **Story:** As a Listener on iOS, I want to import MP3 files or folders from the system Files app, so that my music remains available inside MusicFlow even if the original files are moved.
 - **Acceptance Criteria:**
   - **Given** the Listener selects one or more MP3 files or folders in the iOS document picker,
@@ -50,6 +55,18 @@ Conventions applied:
   - **Given** an original file in Files is later moved or renamed,
     **when** the Listener plays the imported track in MusicFlow,
     **then** playback succeeds using the app's local copy.
+  - **Given** the same file bytes were already imported under a different file name,
+    **when** the Listener imports them again,
+    **then** the import is counted as a duplicate, no second copy or track is created, and the existing track ID and references are preserved (`BR-15`).
+  - **Given** a batch contains two different valid MP3s with the same file name,
+    **when** both imports complete,
+    **then** both tracks are stored under separate internal paths without overwriting either copy.
+  - **Given** an import is canceled, runs out of space, or includes invalid/unavailable files,
+    **when** the batch finishes or stops,
+    **then** completed tracks remain usable, incomplete copies are cleaned, and imported/duplicate/skipped/failed counts are shown (`BR-15`).
+  - **Given** the app terminates between journal creation, copying, rename, or database commit,
+    **when** it restarts,
+    **then** repeated recovery preserves committed tracks and removes only abandoned files identified by the import journal.
 
 ### US-04: Extract track metadata and apply fallbacks
 - **Use Case:** `UC-01` | **Rules:** `BR-05`, `BR-08` | **NFRs:** `NFR-05`
@@ -66,15 +83,21 @@ Conventions applied:
     **then** they remain separate albums according to `BR-08`.
 
 ### US-05: Handle denied audio permissions gracefully
-- **Use Case:** `UC-01` | **Rules:** — | **NFRs:** `NFR-09`
+- **Use Case:** `UC-01` | **Rules:** `BR-16` | **NFRs:** `NFR-06`, `NFR-09`
 - **Story:** As a Listener, I want a clear explanation and a shortcut to system settings if I deny audio permissions, so that I understand what is unavailable and can enable access whenever I choose.
 - **Acceptance Criteria:**
   - **Given** the app requests audio read permission on Android,
     **when** the Listener denies the permission,
     **then** the app explains clearly what it cannot do, provides a button to open system app settings, and remains open without crashing.
+  - **Given** a populated library and active playback,
+    **when** audio permission is revoked and the active source becomes unreadable,
+    **then** playback pauses, affected entries are marked unavailable, and playlists, favorites, history, and queue references are retained (`BR-16`).
+  - **Given** access was lost and later restored,
+    **when** a complete retry succeeds,
+    **then** available tracks recover their existing references without duplicate entities or automatic playback.
 
 ### US-06: Delete imported audio copies on iOS
-- **Use Case:** `UC-15` | **Rules:** `BR-13` | **NFRs:** `NFR-06`
+- **Use Case:** `UC-15` | **Rules:** `BR-13`, `BR-16` | **NFRs:** `NFR-06`
 - **Story:** As a Listener on iOS, I want to delete imported audio copies from within the app, so that I can free device storage without touching my original files.
 - **Acceptance Criteria:**
   - **Given** the Listener requests to delete an imported copy,
@@ -95,7 +118,7 @@ Conventions applied:
 ## Epic 2 — Library Exploration & Search
 
 ### US-07: Browse and sort library by tracks, albums, artists, and genres
-- **Use Case:** `UC-11` | **Rules:** `BR-08` | **NFRs:** `NFR-03`, `NFR-07`
+- **Use Case:** `UC-11` | **Rules:** `BR-08`, `BR-18` | **NFRs:** `NFR-03`, `NFR-07`, `NFR-14`
 - **Story:** As a Listener, I want to browse my music by tracks, albums, artists, and genres and sort by title, artist, or date added, so that I can quickly find what I feel like hearing.
 - **Acceptance Criteria:**
   - **Given** an indexed library,
@@ -103,47 +126,68 @@ Conventions applied:
     **then** items are grouped accurately (using `BR-08` for albums) and remain smooth on 5,000 tracks (`NFR-03`).
   - **Given** any library list view,
     **when** the Listener selects a sort order (Title, Artist, or Date Added),
-    **then** the list reorders immediately according to the chosen criterion.
+    **then** results update within 300 ms on the benchmark library (`NFR-14`). Text sorts use case-folded, accent-preserving keys from `BR-03`; default to ascending text and newest-first Date Added, with internal ID as a stable tie-breaker. Album/artist/genre groups use their name for Title, relevant artist display for Artist when available (otherwise group name), and their latest member addition for Date Added.
 
 ### US-08: Search library in real time without case or accent sensitivity
-- **Use Case:** `UC-11` | **Rules:** `BR-08` | **NFRs:** `NFR-07`
+- **Use Case:** `UC-11` | **Rules:** `BR-08`, `BR-18` | **NFRs:** `NFR-07`, `NFR-14`
 - **Story:** As a Listener, I want to search by track title, artist, or album as I type without worrying about accents or capitalization, so that I can locate songs effortlessly.
 - **Acceptance Criteria:**
   - **Given** a track titled "Corazón" exists in the library,
     **when** the Listener types "corazon" in the search bar,
-    **then** "Corazón" appears in the live results as the Listener types.
+    **then** "Corazón" appears within 300 ms of the final input on the benchmark library (`NFR-14`).
   - **Given** a query matching an artist or album name in mixed case,
     **when** the Listener types the query,
-    **then** matching tracks, albums, and artists are displayed immediately.
+    **then** matching tracks, albums, and artists are displayed within 300 ms using `BR-18` normalization.
+  - **Given** a query has no matches or is empty after trimming,
+    **when** results update,
+    **then** the app displays a localized no-results state or restores browsing respectively.
+  - **Given** an earlier query completes after a newer query,
+    **when** the earlier result arrives,
+    **then** it is discarded and the current results remain unchanged.
 
 ---
 
 ## Epic 3 — Core Playback, Queue & System Integration
 
 ### US-09: Control track playback and scrub timeline
-- **Use Case:** `UC-02` | **Rules:** — | **NFRs:** `NFR-01`, `NFR-07`
+- **Use Case:** `UC-02` | **Rules:** `BR-17` | **NFRs:** `NFR-01`, `NFR-07`
 - **Story:** As a Listener, I want to play, pause, skip next/previous, and scrub along the progress bar, so that I have full control over the active track.
 - **Acceptance Criteria:**
   - **Given** a track is selected from the library,
     **when** the Listener taps it,
     **then** audible playback starts in ≤ 1 second (`NFR-01`).
-  - **Given** a track is playing or paused,
-    **when** the Listener taps play/pause, next, previous, or drags the progress bar,
-    **then** the audio engine responds accurately and updates the playback position.
+  - **Given** an ordered album or playlist,
+    **when** the Listener selects one of its tracks,
+    **then** that collection becomes the queue and playback starts at the selected occurrence (`BR-17`).
+  - **Given** the current position is greater than 3 seconds,
+    **when** Previous is pressed,
+    **then** the current track restarts at `0:00`; at 3 seconds or less it selects the preceding occurrence, if present.
+  - **Given** playback is paused,
+    **when** the Listener seeks or selects Next/Previous,
+    **then** the resulting position/track follows `BR-17` and remains paused.
+  - **Given** the queue is empty or the current entry is the last one,
+    **when** controls are used,
+    **then** empty controls are disabled/no-ops and end-of-queue behavior follows `BR-17` without an out-of-range error.
 
 ### US-10: Manage playback queue order and additions
-- **Use Case:** `UC-12` | **Rules:** — | **NFRs:** `NFR-06`
+- **Use Case:** `UC-12` | **Rules:** `BR-17` | **NFRs:** `NFR-06`
 - **Story:** As a Listener, I want to view the upcoming queue, reorder or remove tracks, and add tracks to play next or at the end, so that I can shape my listening session on the fly.
 - **Acceptance Criteria:**
   - **Given** an active playback queue,
     **when** the Listener reorders or removes upcoming tracks,
-    **then** the queue updates immediately without interrupting the currently playing track.
+    **then** the displayed queue matches the committed occurrence order, the current occurrence and position remain unchanged, and playback continues without interruption.
   - **Given** the Listener selects "Play Next" or "Add to Queue" on a track,
     **when** the action completes,
     **then** the track is inserted immediately after the current track or appended to the end of the queue respectively.
+  - **Given** the current queue occurrence is removed,
+    **when** the change commits,
+    **then** it stops and the next available occurrence is selected at `0:00` paused, or the queue/player clears if none remain. Original files are unchanged.
+  - **Given** the same track is added twice,
+    **when** one occurrence is removed or moved,
+    **then** the other occurrence remains independently addressable (`BR-17`).
 
 ### US-11: Toggle shuffle and repeat playback modes
-- **Use Case:** `UC-12` | **Rules:** — | **NFRs:** —
+- **Use Case:** `UC-12` | **Rules:** `BR-17` | **NFRs:** `NFR-06`
 - **Story:** As a Listener, I want to toggle shuffle mode and cycle repeat modes (off, repeat queue, repeat one), so that playback matches my mood.
 - **Acceptance Criteria:**
   - **Given** repeat mode is off and the last track in the queue finishes,
@@ -154,18 +198,33 @@ Conventions applied:
     **then** playback loops the queue or replays the current track respectively.
   - **Given** shuffle mode is toggled on,
     **when** advancing through the queue,
-    **then** tracks play in shuffled order.
+    **then** the current occurrence and position are preserved and remaining occurrences play without replacement for that pass (`BR-17`).
+  - **Given** shuffle is active and the Listener uses Play Next or reorders upcoming entries,
+    **when** the current track ends,
+    **then** the explicit upcoming order is honored until the next shuffle pass.
+  - **Given** shuffle is active,
+    **when** it is disabled,
+    **then** the explicitly edited queue order is restored without restarting the current occurrence.
+  - **Given** repeat-one is enabled,
+    **when** the Listener manually selects Next,
+    **then** the player advances according to queue boundaries rather than replaying the current occurrence.
 
 ### US-12: Restore last playback session in paused state
-- **Use Case:** `UC-02` | **Rules:** — | **NFRs:** `NFR-02`, `NFR-06`
+- **Use Case:** `UC-02` | **Rules:** `BR-16`, `BR-17` | **NFRs:** `NFR-02`, `NFR-06`
 - **Story:** As a Listener, I want the app to remember my queue, current track, and playback position when I reopen it—always paused—so that I can resume right where I left off without unexpected sound.
 - **Acceptance Criteria:**
-  - **Given** the Listener was at `01:42` of a track in a queue and closes the app,
+  - **Given** the Listener paused at `01:42` and the session snapshot was committed,
     **when** the Listener reopens MusicFlow,
     **then** the queue, track, and position (`01:42`) are restored in a **paused** state and playback never starts automatically.
+  - **Given** playback terminates unexpectedly after a progress checkpoint,
+    **when** the app reopens,
+    **then** the last committed position restores paused within the checkpoint tolerance in `BR-17`, after storage recovery.
+  - **Given** saved shuffle and repeat modes and duplicate track occurrences,
+    **when** the session restores,
+    **then** the occurrence order, current occurrence, shuffle state, and repeat mode match the committed snapshot.
 
 ### US-13: Continue playback in background with system and hardware controls
-- **Use Case:** `UC-02` | **Rules:** — | **NFRs:** `NFR-09`
+- **Use Case:** `UC-02` | **Rules:** `BR-17` | **NFRs:** `NFR-09`
 - **Story:** As a Listener, I want music to keep playing when I leave the app or lock the screen, and to control it from notifications, lock screen, headsets, or Bluetooth devices, so that I can listen hands-free.
 - **Acceptance Criteria:**
   - **Given** a track is playing,
@@ -176,7 +235,7 @@ Conventions applied:
     **then** MusicFlow executes the corresponding playback command.
 
 ### US-14: Handle audio focus loss, calls, and headset disconnection
-- **Use Case:** `UC-02` | **Rules:** — | **NFRs:** `NFR-09`
+- **Use Case:** `UC-02` | **Rules:** `BR-17` | **NFRs:** `NFR-09`
 - **Story:** As a Listener, I want playback to pause automatically on calls, audio focus loss, or headset disconnection—and only resume when safe—so that music never blasts unexpectedly.
 - **Acceptance Criteria:**
   - **Given** music is playing,
@@ -193,7 +252,7 @@ Conventions applied:
     **then** automatic resumption is canceled and playback waits for the Listener to tap play.
 
 ### US-15: Skip missing or corrupted audio files without crashing
-- **Use Case:** `UC-02` | **Rules:** — | **NFRs:** `NFR-06`
+- **Use Case:** `UC-02` | **Rules:** `BR-16`, `BR-17` | **NFRs:** `NFR-06`
 - **Story:** As a Listener, I want the app to skip missing or corrupted MP3 files and notify me instead of crashing, so that my listening session continues smoothly.
 - **Acceptance Criteria:**
   - **Given** a queue is playing and the next track's file has been deleted from the phone or is corrupted,
@@ -202,6 +261,9 @@ Conventions applied:
   - **Given** no playable tracks remain in the queue,
     **when** all remaining tracks fail to load,
     **then** playback stops cleanly and the app never crashes.
+  - **Given** all remaining occurrences fail while repeat-one or repeat-queue is enabled,
+    **when** error recovery traverses the queue,
+    **then** each occurrence is tried at most once before playback stops and an error is shown (`BR-17`).
 
 ---
 
@@ -235,7 +297,7 @@ Conventions applied:
 - **Acceptance Criteria:**
   - **Given** the equalizer is enabled with custom gains,
     **when** the Listener turns the master switch off,
-    **then** the entire DSP chain is bypassed immediately without interrupting playback (`BR-12`).
+    **then** the entire DSP chain is bypassed within the 200 ms transition limit without clicks or playback interruption (`BR-12`, `NFR-11`).
   - **Given** the equalizer has non-zero band gains or manual preamp,
     **when** the Listener taps Reset,
     **then** all 10 bands return to `0 dB` and preamp returns to automatic mode (`BR-12`).
@@ -252,7 +314,7 @@ Conventions applied:
     **then** no output sample peak exceeds `−1 dBFS` (`NFR-11`).
 
 ### US-20: Create, rename, edit, and delete custom equalizer presets
-- **Use Case:** `UC-14` | **Rules:** `BR-02`, `BR-03`, `BR-09` | **NFRs:** `NFR-06`
+- **Use Case:** `UC-14` | **Rules:** `BR-02`, `BR-03`, `BR-09`, `BR-10`, `BR-12` | **NFRs:** `NFR-06`
 - **Story:** As a Listener, I want to save, rename, update, and delete my own equalizer presets, so that I can reuse my favorite custom sound profiles.
 - **Acceptance Criteria:**
   - **Given** the Listener modifies the bands of a built-in preset (e.g., Jazz),
@@ -267,6 +329,12 @@ Conventions applied:
   - **Given** a custom preset is saved,
     **when** selected later,
     **then** its 10 band gains, auto/manual preamp mode, and manual preamp value are restored while preserving the master EQ on/off state.
+  - **Given** a saved custom preset has been adjusted,
+    **when** the Listener explicitly saves the changes,
+    **then** its saved payload is replaced without creating another preset.
+  - **Given** the active custom preset is renamed or deleted,
+    **when** the action completes,
+    **then** renaming updates its label, while deletion retains the sound as an unsaved adjustment and clears the saved selection; the master switch retains its state (`BR-09`).
 
 ---
 
@@ -282,20 +350,29 @@ Conventions applied:
   - **Given** a playlist named "Workout" already exists,
     **when** the Listener attempts to create "workout",
     **then** the app rejects the duplicate name (`BR-03`).
+  - **Given** a valid unique name or a rename that keeps the entity's own normalized key,
+    **when** the Listener saves it,
+    **then** creation/rename succeeds and the trimmed NFC name persists.
+  - **Given** a blank name, a line break, or a canonically equivalent duplicate such as composed/decomposed `Café`,
+    **when** the Listener saves it,
+    **then** validation rejects the input using `BR-02` and `BR-03` with a localized explanation.
   - **Given** the Listener deletes a custom playlist,
     **when** deletion completes,
     **then** the playlist is removed while all underlying MP3 files remain intact (`BR-07`).
 
 ### US-22: Add, remove, and reorder tracks in a custom playlist
-- **Use Case:** `UC-04` | **Rules:** `BR-04`, `BR-07` | **NFRs:** `NFR-06`
+- **Use Case:** `UC-04` | **Rules:** `BR-04`, `BR-07`, `BR-17` | **NFRs:** `NFR-06`
 - **Story:** As a Listener, I want to add, remove, and reorder tracks inside a custom playlist, so that I can curate the exact listening sequence.
 - **Acceptance Criteria:**
-  - **Given** a custom playlist has fewer than 1,000 tracks,
+  - **Given** a custom playlist exists,
     **when** the Listener adds, removes, or reorders tracks,
-    **then** changes persist accurately and removing a track never deletes its audio file (`BR-07`).
+    **then** valid changes persist in occurrence order, additions respect `BR-04`, and removing an occurrence never deletes its audio file (`BR-07`). Removal and reordering remain available at capacity.
   - **Given** a custom playlist already contains 1,000 tracks,
     **when** the Listener attempts to add another track,
     **then** the app prevents the addition and informs them of the 1,000-track limit (`BR-04`).
+  - **Given** a playlist has 999 occurrences,
+    **when** a two-track batch would exceed the limit,
+    **then** the entire addition is rejected without partial insertion. Duplicate tracks are allowed and each occurrence counts toward capacity (`BR-17`).
 
 ### US-23: Browse auto-generated playlists by genre, artist, and album
 - **Use Case:** `UC-06` | **Rules:** `BR-05`, `BR-08` | **NFRs:** `NFR-03`
@@ -352,3 +429,24 @@ Conventions applied:
   - **Given** the Listener taps an external link in the About screen,
     **when** the tap occurs,
     **then** the link opens explicitly via the system browser (`BR-11`).
+
+---
+
+## Epic 7 — Language Settings
+
+### US-28: Use MusicFlow in English or Spanish
+- **Use Case:** `UC-17` | **Rules:** `BR-05`, `BR-18` | **NFRs:** `NFR-04`, `NFR-07`, `NFR-14`
+- **Story:** As a Listener, I want to use the interface in English or Spanish and choose whether it follows my device language, so that controls and messages are understandable to me.
+- **Acceptance Criteria:**
+  - **Given** first launch with a Spanish device preference such as `es-MX`,
+    **when** MusicFlow resolves System language,
+    **then** its interface is Spanish; an English preference selects English and unsupported preferences fall back to English.
+  - **Given** System, English, and Spanish are available in language settings,
+    **when** the Listener explicitly selects English or Spanish and restarts the app,
+    **then** the choice remains selected regardless of device language; switching back to System follows supported device preferences.
+  - **Given** music is playing and the library contains user names, metadata, and missing tags,
+    **when** the Listener switches language,
+    **then** app labels, errors, preset labels, missing-tag labels, and accessibility messages change while playback, queue, IDs, names, and metadata remain unchanged.
+  - **Given** either supported language and 200% text scaling,
+    **when** the Listener navigates each screen and operates the EQ with a screen reader,
+    **then** translated controls and values remain reachable, readable, and announced under `NFR-04` and `NFR-07`; original legal texts remain available offline.

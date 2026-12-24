@@ -1,0 +1,74 @@
+# Testing Strategy
+
+Tests verify the behavior in [user-stories.md](user-stories.md), [business-rules.md](business-rules.md), and [nfr.md](nfr.md). Record the commit, toolchain, commands, environment, and outcome for checks used to accept a story or release. An unexecuted check remains pending.
+
+## Checks by stage
+
+| Stage or change | Required checks |
+| :--- | :--- |
+| Documentation only | Relative links and anchors resolve; requirement IDs exist and traceability is current; examples and requirements agree. |
+| Flutter initialization | Pin the SDK and dependencies, commit the lockfile, configure formatting and lints, add localization generation, and establish CI before merging application features. |
+| Engine prototype | Execute the bounded experiment in [architecture.md](architecture.md#audio-engine-validation-spike). Prototype results do not replace product tests. |
+| Dart or UI change | Formatting, analysis, relevant unit/widget tests, localization generation, and coverage checks. Run platform integration tests when the change affects platform behavior. |
+| Schema or file lifecycle change | Migration, transaction, interrupted-operation, and recovery tests in addition to relevant application tests. |
+| Release | Both-platform functional tests, full benchmarks, accessibility walkthroughs in both languages, native artifact audit, and source/license checks. Google Play checks apply to Android distribution. |
+
+The commands below describe the checks to configure when the Flutter project exists. They cannot run against the current documentation-only repository.
+
+```sh
+flutter pub get --enforce-lockfile
+flutter gen-l10n
+dart run build_runner build --delete-conflicting-outputs
+dart format --output=none --set-exit-if-changed lib test integration_test
+flutter analyze --fatal-infos --fatal-warnings
+flutter test --coverage test/unit
+flutter test test/widget
+```
+
+Pin a compatible `build_runner` version when initializing Drift code generation. Create `integration_test/` when integration tests are added and include only existing directories in formatter commands. Regenerate committed generated files and fail CI if they differ. Generated localization files are build outputs and must be reproducible from the ARB resources. Configure an untranslated-message report and fail CI when it contains missing messages; compare resource keys and placeholder types separately because generation alone does not establish complete translations.
+
+Place unit tests in `test/unit/`, widget tests in `test/widget/`, and platform integration tests in `integration_test/`. Create the unit/widget suites during initialization. Collect business-logic coverage from the unit suite only; widget and integration runs are separate checks.
+
+## Unit and widget tests
+
+Test naming validation, Unicode normalization, capacity limits, album identity, track identity, duplicate imports, history retention, preset payloads, and queue transitions. Cover empty and full collections, repeated actions, and failures, not just successful examples.
+
+Use fake repositories, a fake `AudioEngine`, a controlled clock, and a seeded random source. Do not use timing sleeps to assert asynchronous state changes. Test loading, empty, unavailable, and error states. Verify English and Spanish messages, placeholders, plural forms, screen-reader labels, and locale persistence.
+
+## Coverage gate
+
+The threshold is **at least 80% line coverage** for first-party Dart files in `lib/features/**/domain/`, `lib/features/**/application/`, `lib/features/**/data/repositories/`, and handwritten `lib/core/` code. All business-rule logic must live in this scope. CI must list the included paths and calculate covered executable lines divided by total executable lines from LCOV; an empty measured scope is a setup failure once business logic exists.
+
+Exclude generated `.g.dart`, `.freezed.dart`, generated localization files, and vendored code. Widgets and native adapters are verified by widget and integration tests but do not change this business-logic denominator. Document and review additional exclusions; do not exclude difficult logic to meet the threshold. Widget or integration results must not be presented as unit-test coverage.
+
+The percentage does not waive explicit tests for data loss, permission loss, playback interruption, duplicate imports, and migration behavior.
+
+## Database and recovery tests
+
+Commit a Drift schema snapshot for each schema version. Test upgrades from every supported released schema, seed representative data before migration, and assert that tracks, playlist order, favorites, history, queue, locale, and presets survive. Validate both resulting schema and retained data using [Drift migration testing](https://drift.simonbinder.eu/migrations/tests/).
+
+Inject failures before and after temporary copy, final rename, database commit, file deletion, and reference cleanup. Recovery must be repeatable without duplicating tracks or deleting unrelated files. Verify that denied permissions, unavailable volumes, and incomplete scans preserve references. Use writable test directories and disposable databases, never the contributor's library.
+
+## Device and integration tests
+
+Test Android API 26, API 32, API 33, and the chosen target API, plus the minimum supported iOS version and the current supported iOS version at release. Record exact versions in the report. Emulators can cover permission flows and layout; real reference devices are required for audio timing, interruptions, and performance.
+
+Cover first scan, rescan, iOS file/folder import, cancellation, insufficient storage, removal, restart recovery, background and lock-screen controls, wired/Bluetooth disconnection, transient/permanent audio focus loss, and manual pause during interruptions. Test notification permission both granted and denied. A revoked permission is not a deleted library.
+
+For layouts, record logical viewport size rather than diagonal alone. Test at least 320×568 and 430×932 logical pixels in portrait and swap width/height for landscape, at 100%, 150%, and 200% text scaling, in English and Spanish. Verify safe areas, scrolling, focus order, and TalkBack/VoiceOver interaction, including EQ sliders.
+
+## Audio and performance evidence
+
+Use the fixed, redistributable fixtures and reference hardware in [nfr.md](nfr.md#performance-benchmark-protocol). Do not download commercial recordings as test data. Store fixture provenance and measurement scripts with the report; do not include personal libraries in the repository.
+
+Record every latency trial, frame count and janky-frame count, peak process RSS, DSP comparison settings, and limiter result. Identify the tap and audible-output measurement points and measurement resolution. A progress log or a mock-engine test cannot establish audible latency.
+
+Cold-start time runs from OS launch request to the first usable library screen, with the app process stopped and the library indexed. All 10 launches must meet `NFR-02`; also report mean and maximum. Run latency and memory checks in release mode and frame measurements in profile mode as specified by the benchmark protocol.
+
+## CI and release builds
+
+Run automated application checks on code pull requests and on the resulting `main` commit. Documentation-only changes use documentation checks. A green check on the previous target-branch commit does not validate an incoming change.
+
+After initialization, CI must resolve the locked dependency set, generate code/localizations, check formatting and analysis, run tests, and enforce coverage. Build a release Android AAB and an iOS release build without signing on a macOS runner when validating the baseline or changing native dependencies. Signed distribution and reference-device benchmarks remain separate release gates.
+
+Archive reports with each release. Record approved SDK revisions, native binary checksums/provenance, merged manifests, 16 KB environment results, and corresponding sources. A passing build is not evidence that physical-device tests passed.

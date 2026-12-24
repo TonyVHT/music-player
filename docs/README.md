@@ -1,12 +1,15 @@
-# MusicFlow — Product Specification Index
+# MusicFlow — Project Specification
 
 - **Product Name:** MusicFlow (Local Music Player)
 - **Package ID:** `com.tonyvht.musicflow`
 - **Target Platforms:** Android & iOS (initial store release on Google Play; App Store distribution conditional on license resolution — see [release-and-licensing.md](./release-and-licensing.md))
 - **Author:** Tony Villegas Hurtado
 - **License:** GNU GPL v3 or later (`GPL-3.0-or-later`, copyleft open source)
-- **Specification Version:** 1.2
-- **Date:** December 22, 2026
+- **Specification Version:** 1.3
+- **Date:** December 23, 2026
+- **Status:** Specification; implementation and device validation pending
+- **Interface Languages:** English (`en`) and Spanish (`es`)
+- **Development Language:** English for code, identifiers, comments, tests, and developer documentation
 
 ---
 
@@ -26,17 +29,21 @@ There is a single primary actor: the **Listener** — a person who has MP3 files
 
 ## Documentation Structure
 
-This documentation follows modular requirements engineering practices (Wiegers & Beatty *Software Requirements*, Cockburn *Writing Effective Use Cases*, Cohn *User Stories Applied*, ISO/IEC 25010, and Scrum Definition of Done):
+Each document owns a different part of the specification. Update related rules, stories, and checks together when behavior changes.
 
 | Document | Purpose | Identifier Prefix |
 | :--- | :--- | :--- |
-| [business-rules.md](./business-rules.md) | Atomic domain policies, invariants, and calculations | `BR-01` – `BR-13` |
-| [nfr.md](./nfr.md) | Non-functional requirements (ISO/IEC 25010) and benchmark protocol | `NFR-01` – `NFR-13` |
+| [business-rules.md](./business-rules.md) | Domain rules, file lifecycle, playback behavior, and localization | `BR-01` – `BR-18` |
+| [nfr.md](./nfr.md) | Measurable quality requirements and benchmark protocol | `NFR-01` – `NFR-14` |
 | [definition-of-done.md](./definition-of-done.md) | Global quality gates per User Story, DSP/Audio, and Release | Checklist |
-| [use-cases.md](./use-cases.md) | User-goal level use cases and traceability matrix | `UC-01` – `UC-16` |
-| [user-stories.md](./user-stories.md) | INVEST product backlog with Gherkin acceptance criteria (GitHub Issues ready) | `US-01` – `US-27` |
-| [architecture.md](./architecture.md) | Stack decisions, pinned versions, EQ DSP specification, and audio engine validation spike | `ADR` / Technical |
+| [use-cases.md](./use-cases.md) | Use case catalog and traceability | `UC-01` – `UC-17` |
+| [user-stories.md](./user-stories.md) | Backlog and acceptance scenarios | `US-01` – `US-28` |
+| [architecture.md](./architecture.md) | Component boundaries, proposed dependencies, DSP, and engine prototype | Technical |
+| [coding-standards.md](./coding-standards.md) | Language, naming, formatting, errors, resource ownership, and localization | Development |
+| [testing-strategy.md](./testing-strategy.md) | Test scope, coverage calculation, migrations, devices, and CI | Verification |
 | [release-and-licensing.md](./release-and-licensing.md) | GPLv3 compliance, Google Play 16 KB/SDK/manifest rules, iOS store note, public repo checklist | Policy |
+
+See the repository [README](../README.md), [contribution guide](../CONTRIBUTING.md), and [license](../LICENSE) for project status and participation.
 
 ---
 

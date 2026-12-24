@@ -46,9 +46,14 @@ The public repository must maintain:
 
 - `LICENSE` — Full text of GNU GPL v3 (with `README.md` and source headers specifying "v3 or later").
 - `README.md` — Screenshots, build instructions, and project status.
+- [Specification index](README.md), [coding standards](coding-standards.md), and [testing strategy](testing-strategy.md) — Current behavior and contributor checks.
 - `CONTRIBUTING.md` — Bug reporting and contribution guidelines.
 - `THIRD_PARTY_LICENSES.md` — Complete third-party license notices.
 - `pubspec.lock` — Committed once the Flutter project is initialized, paired with a per-release inventory of Dart dependencies and native libraries with their licenses and sources.
 - Versioned git tags and downloadable corresponding source archives for every distributed binary, including build instructions.
 
-**Never commit** signing keys, credentials, or copyrighted audio files. All test MP3s must be self-authored or permissively licensed for redistribution.
+Before an installable app exists, the root README must state the actual project stage. Add build instructions after toolchain validation and screenshots after the UI exists; do not publish placeholder commands or invented screenshots. The third-party notices file must distinguish proposed dependencies from audited release contents.
+
+Before release, verify English and Spanish app strings, screenshots, and store text for the locales being published. Keep original license texts intact and available offline regardless of interface language (`BR-18`).
+
+**Never commit** signing keys, credentials, or audio without redistribution rights. Test MP3s must be self-authored with the necessary rights or covered by a license that permits the intended redistribution, with attribution and terms preserved.

@@ -1,6 +1,6 @@
 # Architecture & Technical Decisions
 
-This document records MusicFlow's architectural decisions, pinned technical stack, equalizer DSP specification, and mandatory audio engine validation spike.
+This document defines component responsibilities, the proposed dependency baseline, the equalizer signal chain, and the experiment required to adopt the audio engine. Development follows [coding-standards.md](coding-standards.md); verification follows [testing-strategy.md](testing-strategy.md).
 
 ---
 
@@ -9,7 +9,7 @@ This document records MusicFlow's architectural decisions, pinned technical stac
 | Area | Decision | Rationale |
 | :--- | :--- | :--- |
 | **Framework** | Flutter (pinned baseline below) | Single codebase for Android and iOS. |
-| **State & DI** | Riverpod | Reactive state, compile-time verified dependencies, and straightforward unit testing. |
+| **State & DI** | Riverpod without code generation initially | Reactive state, dependency injection, and replaceable dependencies in tests. |
 | **Local Database** | Drift (SQLite) | Type-safe reactive queries with schema migrations. Persists library, playlists, favorites, history, playback queue, and EQ presets. |
 | **Audio Engine** | `mpv_audio_kit` with bundled LGPL `libmpv` (subject to prototype validation) | Identical DSP filter chain on Android and iOS plus media session APIs. Must pass the validation spike before full build-out. |
 | **Engine Boundary** | Custom `AudioEngine` interface | Decouples the app from the underlying package so the engine can be swapped without rewriting domain or UI layers. |
@@ -18,9 +18,31 @@ This document records MusicFlow's architectural decisions, pinned technical stac
 
 ---
 
+## Component Boundaries
+
+Organize features under `lib/features/<feature>/` with `presentation/`, `application/`, `domain/`, and `data/` directories as needed. Keep shared contracts, failures, and infrastructure under `lib/core/`, and startup, routing, and dependency assembly under `lib/app/`. Do not create empty layers just to match this layout.
+
+| Component | Responsibility | Dependencies |
+| :--- | :--- | :--- |
+| Presentation | Widgets, navigation, accessible labels, and localized output | Application controllers and immutable view state |
+| Application | Riverpod controllers; coordinate user actions and playback lifecycle | Domain contracts and rules |
+| Domain | Entities, value validation, playback policies, repository and engine contracts | Dart only; no Flutter, Drift, or player package imports |
+| Data repositories | Implement domain contracts, enforce persistence invariants, and coordinate storage operations | Domain, Drift DAOs, and platform adapters |
+| Platform adapters | MediaStore, iOS document access, native media session, and libmpv integration | Platform APIs and the contracts they implement |
+
+Repositories own persisted entities; the playback coordinator owns the active queue, playback state, and snapshot schedule. A single app-scoped `AudioEngine` adapter owns the player and media-session resources. The coordinator routes screen, lock-screen, and headset commands through the same policies (`BR-17`). Screens subscribe to state; they do not create or dispose the playback session.
+
+Application code depends on contracts and receives implementations through Riverpod providers assembled at startup. Repositories do not import widgets or other feature repositories. Put operations spanning repositories in an application service. Add domain use-case classes only when shared or complex rules need them. See the [Flutter architecture guidance](https://docs.flutter.dev/app-architecture/recommendations).
+
+Drift is accessed through DAOs and repositories. Export schema snapshots for every schema version and preserve user data on upgrade. The import service journals filesystem work before copying and recovers incomplete imports before exposing the library. Reconciliation must distinguish unavailable storage from confirmed deletion (`BR-13` through `BR-16`).
+
+Generate localizations from `app_en.arb` and `app_es.arb`. Persist the locale preference independently of translated labels, and store stable keys for built-in presets and missing metadata. Runtime translations never become database identity keys (`BR-18`).
+
+---
+
 ## Pinned Technical Baseline
 
-Latest stable versions verified on **December 22, 2026** (no beta, dev, or release-candidate builds). This is the proposed baseline to implement and verify; no app binary has been compiled with this combination yet. All links point to exact versions rather than mutable `latest` tags.
+The versions below were selected on **December 22, 2026** as a proposed stable baseline. They have not been resolved or compiled together. Exact-version links document the proposal; adoption requires the builds and device evidence below. A newer release does not automatically change this baseline.
 
 | Component | Baseline Version | License | Purpose |
 | :--- | :--- | :--- | :--- |
@@ -37,7 +59,8 @@ Latest stable versions verified on **December 22, 2026** (no beta, dev, or relea
 - Use the **LGPL** `libmpv` binary shipped by `mpv_audio_kit` without enabling the GPL Rubber Band build (unneeded here). Both LGPLv3 and GPLv3 are open source; this simply avoids unnecessary components. See [mpv_audio_kit licenses](https://pub.dev/packages/mpv_audio_kit/versions/0.9.0#licenses).
 - Pin direct versions in `pubspec.yaml`, commit `pubspec.lock`, and log exact Flutter version/commit in CI.
 - Android storage access uses `MediaStore` and `content://` URIs; iOS uses the system document picker. Custom platform channels may be used if no maintained package meets requirements.
-- Before approving a baseline, CI must resolve dependencies, run codegen, static analysis, tests, and build a release AAB. Exact identifiers and sources of all packaged native binaries must be recorded (since `pubspec.lock` alone does not capture native binary provenance).
+- Select and pin compatible versions of `build_runner`, `flutter_lints`, and any Unicode, file-picker, or permission dependencies during initialization. Record their licenses and avoid adding packages when the SDK already provides the required behavior.
+- Before approving a baseline, CI must resolve dependencies, run codegen/localization generation, static analysis, tests, a release AAB build, and an unsigned iOS release build on macOS. Record the bundled Dart SDK, Xcode and native build tools, and the identifiers and sources of all packaged native binaries; `pubspec.lock` alone does not capture their provenance.
 
 ---
 
@@ -72,15 +95,22 @@ These gains are product decisions independent of device-vendor presets:
 
 ## Audio Engine Validation Spike
 
-Because the 10-band equalizer drives the audio engine choice, the engine **must be validated via prototype before building the rest of the app** (`SPIKE-01`). The prototype must prove all 7 criteria on both reference devices ([nfr.md](./nfr.md#performance-benchmark-protocol)):
+`SPIKE-01` evaluates the proposed engine behind `AudioEngine` in a minimal test harness. Allow **five working days (up to 40 hours of implementation and investigation)**. Missing hardware or build access is recorded as a blocker. At the limit, record pass, fail, or inconclusive with evidence; do not silently extend the experiment.
 
-1. All 10 EQ bands adjusting live with no clicks or dropouts.
-2. Background playback with screen locked and system/notification/Bluetooth media controls.
-3. Accurate pause/resume behavior across phone calls and headset disconnection.
-4. Compliance with `NFR-01` (start latency), `NFR-03` (scroll/memory), and `NFR-11` (EQ latency, parity, limiter).
-5. Paused session restoration, missing-file reconciliation, and cancellation of auto-resume when headphones disconnect during a call.
-6. Release AAB build with 16 KB page-size compatibility across all native libraries and minimal permissions (`NFR-09`, `NFR-13`).
-7. Full license compliance for `mpv_audio_kit`, bundled `libmpv`, and FFmpeg subcomponents: legal texts, corresponding source availability, and ability to rebuild with a swapped library and own signing key.
+This gates adoption of the engine and features that depend on it. Documentation, repository setup, data modeling, and independent features may proceed. A production library browser, playlists, and database recovery are not prerequisites for the experiment.
+
+On both reference devices in [nfr.md](nfr.md#performance-benchmark-protocol), verify:
+
+1. Local MP3 playback, all 10 live EQ bands, the proposed filter parameters, audible transitions, digital parity, and limiter behavior (`NFR-11`).
+2. Background and screen-locked playback with system, wired-headset, and Bluetooth controls.
+3. Transient/permanent interruptions and cancellation of auto-resume after manual pause or headphone disconnection during a call.
+4. Playback latency (`NFR-01`), opening at a requested position while paused, and local source access through Android `content://` and iOS app-owned paths.
+5. Release AAB and unsigned iOS release builds, minimal permissions, and installation/playback in an additional Android 16 KB page-size environment. The Android 13 reference phone alone cannot establish 16 KB compatibility.
+6. The actual bundled components, license texts, corresponding sources, and a documented way to rebuild with a replaced library and the contributor's own signing key.
+
+Deliver a short report with the commit, dependency/native revisions, devices, commands, measurements, failures, and adoption decision. Keep legal audio fixtures and the test harness reproducible. Untested items remain open.
+
+Full 5,000-track scrolling and memory benchmarks (`NFR-03`), database-backed restoration, migration, import recovery, and final distribution audits are product/release checks in [testing-strategy.md](testing-strategy.md). Passing the experiment does not mark those checks complete.
 
 ### Fallback Policy
 

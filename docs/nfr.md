@@ -1,12 +1,12 @@
 # Non-Functional Requirements (NFR)
 
-This document specifies MusicFlow's quality attributes grouped according to **ISO/IEC 25010** with verifiable **fit criteria** (Robertson & Robertson, *Mastering the Requirements Process*).
+These requirements define measurable release criteria. Test scope, coverage calculation, and CI checks are in [testing-strategy.md](testing-strategy.md).
 
 ---
 
 ## Performance Benchmark Protocol
 
-All performance measurements (`NFR-01`, `NFR-02`, `NFR-03`, `NFR-11`) must follow this standardized test protocol:
+All performance measurements (`NFR-01`, `NFR-02`, `NFR-03`, `NFR-11`, and the timing checks in `NFR-14`) follow this protocol. These are release targets, not measurements already achieved:
 
 - **Fixed Test Corpus:** **5,000 MP3 files** covering CBR and VBR from 32 to 320 kbps, varied durations, and embedded artwork, licensed for redistribution. A manifest records file paths, sizes, durations, and SHA-256 hashes.
 - **Precondition:** The library is already indexed; initial library scan time is measured separately and excluded from cold-start time.
@@ -29,7 +29,7 @@ All performance measurements (`NFR-01`, `NFR-02`, `NFR-03`, `NFR-11`) must follo
 | ID | Quality Attribute | Requirement | Fit Criterion (Verification) |
 | :--- | :--- | :--- | :--- |
 | **NFR-01** | Playback Start Latency | A track begins audible playback in **≤ 1 second** from tap. | 20 distinct track selections from the fixed corpus with engine ready. Measure tap-to-first-audible-output for all 20; **every** trial must be ≤ 1 s. |
-| **NFR-02** | Cold Start Time | The home screen renders in **≤ 2 seconds** on a cold launch. | Mean of 10 cold launches on reference hardware (library pre-indexed). |
+| **NFR-02** | Cold Start Time | The library screen is visible and usable in **≤ 2 seconds** on a cold launch. | 10 process-stopped launches on each reference device with the library pre-indexed, from OS launch request to usable screen. Every launch must be ≤ 2 s; record all values, mean, and maximum. |
 | **NFR-03** | Scrolling Smoothness & Memory Ceiling | Scrolling a **5,000-track** list maintains a **16.67 ms** frame budget, **< 1% janky frames**, and **≤ 200 MiB** peak process RSS memory. | Three 60-second runs with a fixed automated scroll gesture while audio plays. In *profile* mode, record UI/raster frames > 16.67 ms via Flutter DevTools. In *release* mode, measure peak process RSS (including native engine memory) during the same runs. Every run must pass. |
 | **NFR-11** | Equalizer Latency, Parity & Clipping Protection | A band adjustment becomes audible in **≤ 200 ms** without clicks or dropouts. Digital frequency response between Android and iOS differs by **≤ 0.5 dB across 20 Hz – 20 kHz** for identical settings. | 20 band-change latency measurements; all must be ≤ 200 ms. Compare PCM output of an identical 48 kHz / −30 dBFS sweep (limiter inactive) across both platforms. Verify all built-in presets and audible transitions. Separately test near-0 dBFS signals: no sample peak may exceed **−1 dBFS** with EQ enabled. |
 
@@ -39,7 +39,7 @@ All performance measurements (`NFR-01`, `NFR-02`, `NFR-03`, `NFR-11`) must follo
 
 | ID | Quality Attribute | Requirement | Fit Criterion (Verification) |
 | :--- | :--- | :--- | :--- |
-| **NFR-04** | OS & Screen Compatibility | Runs on **Android 8.0 (API 26)+** and **iOS 16.0+** with zero layout overflows on screens from **4.7" to 6.9"**. | Functional and UI verification on boundary OS versions and screen sizes. |
+| **NFR-04** | OS & Screen Compatibility | Runs on **Android 8.0 (API 26)+** and **iOS 16.0+**. Supports phone viewports **320 to 430 logical pixels wide in portrait** and their landscape rotations, including 4.7" to 6.9" reference screens, with no clipped controls or overflow. | Verify minimum and current target OS versions; test portrait and landscape for the reference viewports with English/Spanish and 100%, 150%, and 200% text scaling. Content may scroll; controls must remain reachable. See the device matrix in the testing strategy. |
 | **NFR-05** | Audio Format & Tag Support | Plays CBR and VBR MP3 files from **32 to 320 kbps**. Parses ID3v1, ID3v2.3, and ID3v2.4 tags encoded in ISO-8859-1, UTF-16, and UTF-8. | Test suite of MP3 fixtures containing accents, `ñ`, and non-Latin scripts. |
 
 ---
@@ -48,7 +48,7 @@ All performance measurements (`NFR-01`, `NFR-02`, `NFR-03`, `NFR-11`) must follo
 
 | ID | Quality Attribute | Requirement | Fit Criterion (Verification) |
 | :--- | :--- | :--- | :--- |
-| **NFR-06** | Data & File Integrity | Original MP3 files are never modified, and the local database survives unexpected process termination without corruption. | Force-kill stress tests during DB writes and SHA-256 hash comparison of source MP3 files before and after app usage. |
+| **NFR-06** | Data & File Integrity | Original MP3 files are never modified. Committed user data survives process termination and supported schema upgrades; file operations recover under `BR-13` through `BR-16`. | Inject failures at import/delete transaction boundaries, repeat recovery, and verify referential integrity. Test every supported released schema upgrade with seeded data. Compare original file SHA-256 before/after. Verify orderly restore and checkpoint-bounded crash recovery under `BR-17`. |
 
 ---
 
@@ -56,7 +56,8 @@ All performance measurements (`NFR-01`, `NFR-02`, `NFR-03`, `NFR-11`) must follo
 
 | ID | Quality Attribute | Requirement | Fit Criterion (Verification) |
 | :--- | :--- | :--- | :--- |
-| **NFR-07** | Accessibility | Respects system safe areas, enforces minimum touch targets of **48×48 dp** (Android) and **44×44 pt** (iOS), maintains **≥ 4.5:1** contrast ratio, and works with **TalkBack** and **VoiceOver** (including equalizer band sliders). | Android Accessibility Scanner, iOS Accessibility Inspector, and full manual screen-reader walkthrough. |
+| **NFR-07** | Accessibility | Respects safe areas, minimum touch targets of **48×48 dp** (Android) and **44×44 pt** (iOS), and **≥ 4.5:1** text contrast. Supports system text scaling through 200%, logical focus order, and TalkBack/VoiceOver, including EQ values and slider actions. | Accessibility Scanner/Inspector and manual screen-reader walkthroughs in English and Spanish. Test the viewport/scaling matrix in `NFR-04`; labels, values, and errors must be announced without requiring color alone. |
+| **NFR-14** | Localization & Search Responsiveness | Complete English and Spanish interface under `BR-18`. Search and sort results appear within **300 ms** of the final input/action on the indexed 5,000-track library. | Generated resources have matching keys/placeholders and no missing translations. Test System/en/es selection, unsupported-device fallback, persistence, and language changes during playback. Measure 20 query/sort actions per reference device in release mode; every trial must be ≤ 300 ms and stale results must never replace the current query. |
 
 ---
 
@@ -73,7 +74,7 @@ All performance measurements (`NFR-01`, `NFR-02`, `NFR-03`, `NFR-11`) must follo
 
 | ID | Quality Attribute | Requirement | Fit Criterion (Verification) |
 | :--- | :--- | :--- | :--- |
-| **NFR-10** | Code Quality & Test Coverage | `flutter analyze` exits with **0 errors and 0 warnings**, and business logic achieves **≥ 80% unit test coverage**. | Automated CI gate required before merging into the main branch. |
+| **NFR-10** | Code Quality & Test Coverage | First-party code follows [coding-standards.md](coding-standards.md), formatter checks pass, analysis reports **0 errors, warnings, or infos**, and business logic achieves **≥ 80% line coverage from unit tests**. | CI enforces formatting, fatal analyzer infos/warnings, and the LCOV scope, exclusions, and calculation in [testing-strategy.md](testing-strategy.md#coverage-gate). All business-rule logic must be measured; publish included paths and coverage totals. |
 
 ---
 

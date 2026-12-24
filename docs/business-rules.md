@@ -1,12 +1,6 @@
 # Business Rules
 
-This catalog defines the atomic domain policies, constraints, and computations that govern MusicFlow across all features. Business rules are independent of UI design and are referenced by [use-cases.md](./use-cases.md) and [user-stories.md](./user-stories.md).
-
-Rules are categorized following Karl Wiegers & Joy Beatty (*Software Requirements*):
-- **Fact** — A structural truth about the domain.
-- **Constraint** — A restriction on valid data or system behavior.
-- **Computation** — A deterministic formula or algorithm.
-- **Action Enabler** — A condition that triggers or governs a specific system action.
+These rules define valid data and behavior across MusicFlow. Acceptance scenarios in [user-stories.md](user-stories.md) reference them by ID.
 
 ---
 
@@ -27,6 +21,11 @@ Rules are categorized following Karl Wiegers & Joy Beatty (*Software Requirement
 | **BR-11** | Constraint | About Screen & Legal Disclosures | Offline legal notices, GPLv3 text, copyright, source link, and third-party licenses. |
 | **BR-12** | Computation | Equalizer DSP Chain & Auto-Preamp | Auto-preamp formula, signal chain order, limiter parameters, bypass, and reset behavior. |
 | **BR-13** | Action Enabler | Imported Copy Deletion & Reconciliation | Atomic reference cleanup, playback recovery, and crash reconciliation on iOS. |
+| **BR-14** | Constraint | Track Identity | Stable internal IDs preserve references across successful rescans. |
+| **BR-15** | Constraint | Safe Imports & Duplicates | Recoverable per-file imports; identical iOS copies are skipped. |
+| **BR-16** | Constraint | Access & Reconciliation | Permission loss and incomplete scans never imply deletion. |
+| **BR-17** | Action Enabler | Playback & Queue Policies | Defined controls, shuffle order, failure handling, and session snapshots. |
+| **BR-18** | Constraint | Interface Languages | English and Spanish; persisted language preference and locale-independent data. |
 
 ---
 
@@ -48,7 +47,7 @@ Rules are categorized following Karl Wiegers & Joy Beatty (*Software Requirement
 
 #### BR-03 — Named Entity Characters & Uniqueness
 - **Category:** Constraint
-- **Rule:** Names allow letters from any language, digits, spaces, punctuation, and emojis, but **not** line breaks. Two custom playlists (or two custom presets) cannot share the same name using **case-insensitive** comparison.
+- **Rule:** Names allow letters from any language, digits, spaces, punctuation, and emojis, but not line breaks. Store the trimmed display name in Unicode NFC. Compute a uniqueness key with locale-independent Unicode full case folding followed by NFC. Preserve accents: `Cafe` and `Café` are distinct names, but composed and decomposed spellings of `Café` are the same name. Enforce uniqueness separately for custom playlists and custom presets in the database. Renaming an entity to its own current key is allowed. The Unicode implementation/version must be pinned and shared across both platforms; [SQLite's built-in `NOCASE`](https://www.sqlite.org/datatype3.html#collating_sequences) only folds ASCII and is insufficient.
 
 #### BR-04 — Custom Playlist Capacity
 - **Category:** Constraint
@@ -61,15 +60,17 @@ Rules are categorized following Karl Wiegers & Joy Beatty (*Software Requirement
 #### BR-05 — Missing Metadata Fallbacks
 - **Category:** Action Enabler
 - **Rule:** When audio metadata fields are missing, the app applies the following fallbacks:
-  - **Title:** File name (without extension if applicable, or file name as stored)
+  - **Title:** File name without its final `.mp3` extension (case-insensitive); use the original file name if removing the extension leaves an empty name
   - **Artist:** `Unknown` (*Desconocido* in localized UI)
   - **Album:** `Unknown` (*Desconocido* in localized UI)
   - **Genre:** `Other` (*Otros* in localized UI)
   - **Artwork:** Default placeholder cover art
+  - Treat absent, empty, and whitespace-only text tags as missing. Missing track number remains unset; missing album artist uses `BR-08`.
+  - Store missing metadata as an absent value or stable sentinel; render its translated label at display time (`BR-18`).
 
 #### BR-08 — Album Identity
 - **Category:** Fact
-- **Rule:** An album is uniquely identified by the pair **`(album_name, album_artist)`**. If `album_artist` is missing, the track's `artist` is used instead. This prevents distinct albums that share the same title from being merged.
+- **Rule:** An album is identified by **`(album_name, album_artist)`**. Trim, normalize to NFC, and apply the case-folded key rules from `BR-03` to each component; preserve accents and original display text. If album artist is missing, use the track artist. Missing fields use stable sentinels, never translated `Unknown` labels. Tracks with no album title and the same artist share the unknown-album group; this grouping does not claim those files came from one actual release.
 
 ---
 
@@ -77,7 +78,7 @@ Rules are categorized following Karl Wiegers & Joy Beatty (*Software Requirement
 
 #### BR-06 — Listening History Retention
 - **Category:** Action Enabler
-- **Rule:** Listening history stores up to **50 recently played tracks** and **20 recently played albums**, with no duplicates. If an item is played again, it moves to the top of the list. A track counts as played after **10 seconds** of playback, or upon completion if its total duration is shorter than 10 seconds.
+- **Rule:** Listening history stores up to **50 recently played tracks** and **20 recently played albums**, with no duplicates. A track qualifies after 10 cumulative seconds of audible playback during its current playback occurrence, or on natural completion if shorter than 10 seconds. Paused time and seeking over content do not count. Pausing/resuming the same occurrence retains its counter; starting a new occurrence resets it. Record the track and album once when the occurrence qualifies, moving existing entries to the top. Use internal IDs to deduplicate.
 
 #### BR-07 — Non-Destructive Library Actions
 - **Category:** Constraint
@@ -90,6 +91,7 @@ Rules are categorized following Karl Wiegers & Joy Beatty (*Software Requirement
 #### BR-09 — Custom Equalizer Presets Limit & Immutability
 - **Category:** Constraint
 - **Rule:** The Listener can save up to **20 custom equalizer presets**. Preset names follow **BR-02** and **BR-03**. Built-in presets cannot be modified or deleted; if the Listener edits a built-in preset and chooses to save, it must be saved as a new custom preset.
+  - Updating a custom preset replaces its saved payload only after an explicit save. Deleting the selected custom preset keeps the current gains and preamp settings as an unsaved custom adjustment, clears the saved preset selection, and preserves the master switch. Renaming a selected preset changes its label without changing the sound. Editing or resetting gains changes the active adjustment without overwriting a saved preset.
 
 #### BR-10 — Equalizer Scope & Persistence
 - **Category:** Action Enabler
@@ -104,6 +106,7 @@ Rules are categorized following Karl Wiegers & Joy Beatty (*Software Requirement
   3. **Output limiter:** Ceiling `-1 dBFS`, attack `5 ms`, release `50 ms`, automatic makeup gain disabled. The limiter remains active in manual preamp mode as well, since adjacent bands can sum gain.
   4. **Bypass:** Turning the equalizer off bypasses the entire DSP chain.
   5. **Reset:** Resetting sets all 10 bands to `0 dB` and switches preamp back to automatic mode.
+  6. **Transition validation:** Apply smoothing when changing gains, switching presets, or toggling bypass. Use the limiter after the bands and disable any additional engine normalization or automatic gain that would alter the specified comparison.
 
 ---
 
@@ -116,6 +119,60 @@ Rules are categorized following Karl Wiegers & Joy Beatty (*Software Requirement
   - If the deleted track was the current track, the next available track in the queue is selected from the beginning (`0:00`) in a **paused** state; if no tracks remain, the queue becomes empty.
   - Database references are updated inside a single database transaction **after** deleting the file copy.
   - If the app terminates between file deletion and the database transaction, startup reconciliation detects missing imported files and completes the reference cleanup **before** restoring the playback queue.
+  - A failed deletion preserves all database references. If playback was stopped to attempt the deletion, retain its position in a paused state and report the failure. Temporary file protection or storage access failures are governed by `BR-16`, not treated as confirmed deletion.
+
+---
+
+### Library Identity & Import Recovery
+
+#### BR-14 — Track Identity
+- **Category:** Constraint
+- **Rule:** Each indexed track has an immutable internal ID. Playlists, favorites, history, and queue entries reference this ID rather than names, tags, or display paths.
+  - On Android, map the MediaStore volume and row ID to the internal ID and preserve it while that source entry remains present. Updating tags or renaming a file without changing its source entry preserves references. Detect row replacement using provider generation information where available; once an entry is confirmed removed, a later source entry receives a new ID. Do not infer identity solely from file name, title, artist, or size.
+  - Identical files at different Android source entries remain separate tracks. Moving a file in a way that creates a different provider entry is treated as removal plus addition unless identity can be established; do not promise automatic reference recovery for that case.
+  - iOS imports assign an internal ID independent of the selected file name, then use `BR-15` to detect subsequent imports of the same bytes. App-owned paths are relative and use internal storage names so equal file names cannot overwrite one another.
+
+#### BR-15 — Safe Imports & Duplicates
+- **Category:** Constraint
+- **Rule:** Import local, readable MP3 files per file, leaving original files unchanged. Folder selection includes MP3s in readable descendants; do not follow symlinks outside the selection or revisit directories. Unsupported or unreadable entries are skipped with a summary. If a Files provider cannot supply a local copy while offline, report that file as unavailable without adding network access to the app.
+  - Before copying, record a pending import in an app-owned journal. Stream into a temporary file, validate the MP3, and compute its byte size and SHA-256. An existing committed iOS copy with the same size and checksum is a duplicate: skip it and retain its original ID and references.
+  - Rename the completed file into its final app-owned location on the same volume, then commit the library record and completion state in a database transaction. Only committed records appear in the library. Serialize duplicate detection and commit so concurrent selections cannot create duplicate copies.
+  - On cancellation, insufficient space, invalid content, or I/O failure, remove that import's temporary files and keep earlier completed imports. Never overwrite an existing copy. Report imported, duplicate, skipped, and failed counts.
+  - At startup, recover before restoring the queue: remove abandoned temporary files and uncommitted final copies identified by the journal, then clear their pending records. Preserve committed imports. Recovery is idempotent and never sweeps unrelated app or user files.
+
+#### BR-16 — Access & Reconciliation
+- **Category:** Constraint
+- **Rule:** Reconcile removals only after a successful, complete scan of an accessible, authorized source. Distinguish not-found from permission denied, unavailable volume/provider, canceled scan, I/O failure, and temporarily protected iOS files.
+  - When access is lost, preserve tracks, playlists, favorites, history, and queue references. Show affected tracks as unavailable, pause if the active source cannot be read, and offer a retry or system-settings action appropriate to the cause. Retry after access returns without duplicating entities.
+  - Stage scan results and commit additions, changes, and confirmed removals together after completion. A partial or failed scan cannot trigger destructive cleanup.
+  - Confirmed removals clean references and empty albums as in `BR-13`. If the current track is removed during reconciliation, select the next available track at `0:00` paused, or clear the queue if none remain. Revoked access never triggers automatic file deletion.
+
+---
+
+### Playback Policies
+
+#### BR-17 — Playback & Queue Policies
+- **Category:** Action Enabler
+- **Rule:** Use one playback coordinator for app and system controls.
+  - Selecting a track from an ordered library, album, or playlist replaces the queue with that visible ordered collection and starts the selected occurrence. Starting from a search result uses the displayed track results. Unavailable items are skipped with feedback. Queue entries have occurrence IDs, allowing a track to appear more than once.
+  - Play and pause retain the current position. Seeking clamps to the track's valid range and retains playing/paused state. Previous restarts the current track when position is greater than 3 seconds; otherwise it selects the preceding occurrence at `0:00`. With no preceding entry it resets the current track. Manual next/previous preserve playing/paused state. At the last entry, Next wraps only in repeat-queue mode; otherwise it stops at the end. Repeat-one affects natural completion, not manual skipping.
+  - Reordering upcoming entries leaves the current occurrence and position unchanged. Removing the current queue entry stops it and selects the next available occurrence at `0:00` paused; removing the last entry clears the player. These actions never delete audio. Playlist duplicates are allowed and count toward `BR-04` by occurrence.
+  - Shuffle preserves the current occurrence and randomizes the remaining occurrences without replacement for that pass. Manual Previous uses actual playback history. Disabling shuffle restores the explicitly edited queue order and sets its cursor to the current occurrence without restarting it. Repeat-queue starts another pass and reshuffles when shuffle remains enabled. Play Next inserts immediately after the current occurrence even with shuffle enabled; Add to Queue appends to the remaining order. Explicit reordering is honored until another shuffle pass.
+  - Natural completion follows repeat-off, repeat-queue, or repeat-one. A failed occurrence is attempted at most once during a single error-recovery traversal, even with repeat enabled. Stop and report the error when no playable occurrence remains; never loop indefinitely on corrupt files.
+  - Persist the queue, occurrence order, shuffle state, repeat mode, current occurrence, and position in a transaction after committed queue/mode changes, pause, seek, and track changes. Checkpoint progress at least once per second while playback is active and the OS allows execution. Orderly pause/reopen restores the saved position; unexpected termination may lose up to one checkpoint interval. Recover storage before restoring the session. A restored session is always paused and does not resume from a stale interruption event.
+  - The default repeat mode is off and shuffle is disabled. Empty-queue play, next, and previous are disabled or no-ops. Per-source access failures follow `BR-16`.
+
+---
+
+### Languages & Search
+
+#### BR-18 — Interface Languages
+- **Category:** Constraint
+- **Rule:** Support English (`en`) and Spanish (`es`) in the release interface, including validation, permission explanations, errors, settings, accessibility labels, and media controls supplied by the app. OS-owned permission dialogs and controls follow system localization.
+  - The language setting offers System, English, and Spanish; default to System. Resolve supported device preferences by language code (for example `es-MX` to `es`) and fall back to English if none match. An explicit choice overrides device changes and persists across restarts. System mode follows device language changes.
+  - Changing language updates the interface without restarting playback, resetting the queue, or changing saved data. Preserve user-entered names and track metadata exactly as provided. Built-in preset IDs and missing-metadata sentinels stay unchanged; their display labels are translated.
+  - Keep the authoritative English legal texts intact and available offline in both interface languages. Translated explanatory labels do not replace original licenses or third-party notices.
+  - Search matches titles, artists, and albums by substring using normalized Unicode, locale-independent case folding, and removal of diacritic marks; `Corazón` matches `corazon` and `niño` matches `nino`. Preserve display text. Search normalization is separate from accent-preserving uniqueness keys (`BR-03`). Trim the query; an empty query restores browsing and no match displays a localized empty state. Results from an older query never replace newer results.
 
 ---
 
