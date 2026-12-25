@@ -7,10 +7,14 @@ import 'package:mpv_audio_kit/mpv_audio_kit.dart' as mpv;
 import '../core/audio/audio_engine.dart';
 import '../core/audio/mpv_audio_engine.dart';
 
-final audioEngineProvider = Provider<AudioEngine>((ref) {
-  mpv.MpvAudioKit.ensureInitialized();
+/// Each factory call transfers a fresh engine to its owning provider.
+final audioEngineFactoryProvider = Provider<AudioEngine Function()>(
+  (ref) => _createAudioEngine,
+);
 
-  final engine = MpvAudioEngine(mpv.Player());
+final audioEngineProvider = Provider<AudioEngine>((ref) {
+  final createEngine = ref.watch(audioEngineFactoryProvider);
+  final engine = createEngine();
 
   ref.onDispose(() {
     unawaited(_disposeAudioEngine(engine));
@@ -18,6 +22,11 @@ final audioEngineProvider = Provider<AudioEngine>((ref) {
 
   return engine;
 });
+
+AudioEngine _createAudioEngine() {
+  mpv.MpvAudioKit.ensureInitialized();
+  return MpvAudioEngine(mpv.Player());
+}
 
 Future<void> _disposeAudioEngine(AudioEngine engine) async {
   try {
