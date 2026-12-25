@@ -13,6 +13,109 @@ import '../../../../support/fake_audio_engine.dart';
 
 void main() {
   test(
+    'a new successful open restores playback after a source failure',
+    () async {
+      final engine = FakeAudioEngine();
+      final container = _createContainer(engine);
+      final controller = container.read(playbackControllerProvider.notifier);
+      await controller.open(Uri.file('/music/first.flac'));
+      engine.onOpen = (source) async {
+        throw AudioEngineFailure.sourceUnavailable;
+      };
+      await Future.wait([
+        controller.open(Uri.parse('content://media/external/audio/media/2')),
+        controller.play(),
+      ]);
+
+      engine.onOpen = null;
+      final replacement = Uri.file('/music/replacement.flac');
+      await Future.wait([controller.open(replacement), controller.play()]);
+
+      expect(engine.commands, ['open', 'open', 'open', 'play']);
+      expect(container.read(playbackControllerProvider).source, replacement);
+      expect(container.read(playbackControllerProvider).failure, isNull);
+    },
+  );
+
+  for (final failure in [
+    AudioEngineFailure.unsupportedFormat,
+    AudioEngineFailure.outputUnavailable,
+  ]) {
+    test(
+      '${failure.name} events block playback after open is accepted',
+      () async {
+        final engine = FakeAudioEngine();
+        final release = Completer<void>();
+        engine.onOpen = (source) {
+          engine.emitFailure(failure);
+          return release.future;
+        };
+        final container = _createContainer(engine);
+        final controller = container.read(playbackControllerProvider.notifier);
+        final opening = controller.open(Uri.file('/music/track.flac'));
+        final playing = controller.play();
+
+        await _waitForState(container, (state) => state.failure == failure);
+        release.complete();
+        await Future.wait([opening, playing]);
+
+        expect(engine.commands, ['open']);
+        expect(container.read(playbackControllerProvider).failure, failure);
+      },
+    );
+  }
+
+  test(
+    'a source failure survives controller recreation and still permits pause',
+    () async {
+      final engine = FakeAudioEngine();
+      final container = _createContainer(engine);
+      final original = container.read(playbackControllerProvider.notifier);
+      await original.open(Uri.file('/music/first.flac'));
+      engine.onOpen = (source) async {
+        throw AudioEngineFailure.sourceUnavailable;
+      };
+      await original.open(Uri.file('/music/denied.flac'));
+
+      container.invalidate(playbackControllerProvider);
+      final recreated = container.read(playbackControllerProvider.notifier);
+      await Future.wait([
+        recreated.play(),
+        recreated.seek(const Duration(seconds: 10)),
+        recreated.pause(),
+      ]);
+
+      expect(engine.commands, ['open', 'open', 'pause']);
+      expect(engine.soughtPositions, isEmpty);
+    },
+  );
+
+  test('a failed open cannot replay the previously accepted source', () async {
+    final engine = FakeAudioEngine();
+    final container = _createContainer(engine);
+    final controller = container.read(playbackControllerProvider.notifier);
+    final firstSource = Uri.file('/music/first.flac');
+    final deniedSource = Uri.parse('content://media/external/audio/media/2');
+    await controller.open(firstSource);
+    engine.onPlay = () async {
+      engine.intent.update(true);
+    };
+    engine.onOpen = (source) async {
+      throw AudioEngineFailure.sourceUnavailable;
+    };
+
+    await Future.wait([controller.open(deniedSource), controller.play()]);
+
+    expect(engine.commands, ['open', 'open']);
+    expect(engine.intent.value, isFalse);
+    expect(container.read(playbackControllerProvider).source, firstSource);
+    expect(
+      container.read(playbackControllerProvider).failure,
+      AudioEngineFailure.sourceUnavailable,
+    );
+  });
+
+  test(
     'a queued successful open clears the previous command failure',
     () async {
       final engine = FakeAudioEngine()

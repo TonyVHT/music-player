@@ -8,6 +8,31 @@ import 'package:musixflow/core/audio/mpv_audio_engine.dart';
 import '../../../support/fake_state.dart';
 
 void main() {
+  for (final level in [mpv.LogLevel.error, mpv.LogLevel.fatal]) {
+    test(
+      'reports unavailable audio output for SDK ${level.name} events',
+      () async {
+        final player = _createPlayer();
+        final engine = MpvAudioEngine(player);
+        final received = expectLater(
+          engine.failures,
+          emitsInOrder([AudioEngineFailure.outputUnavailable, emitsDone]),
+        );
+
+        player.emitFailure(
+          mpv.LogError(
+            prefix: 'mpv_audio_kit',
+            level: level,
+            text: 'Audio output is unavailable',
+          ),
+        );
+        await player.closeStreams();
+
+        await received;
+      },
+    );
+  }
+
   group('playback state streams', () {
     test('forwards current playback intent and subsequent changes', () async {
       final player = _createPlayer();
@@ -253,7 +278,7 @@ void main() {
       ),
       (
         code: mpv.MpvError.mpvErrorAoInitFailed,
-        failure: AudioEngineFailure.initializationFailed,
+        failure: AudioEngineFailure.outputUnavailable,
       ),
       (
         code: mpv.MpvError.mpvErrorGeneric,
@@ -315,6 +340,13 @@ void main() {
           prefix: 'decoder',
           level: mpv.LogLevel.error,
           text: 'A recoverable diagnostic',
+        ),
+      );
+      player.emitFailure(
+        const mpv.LogError(
+          prefix: 'mpv_audio_kit',
+          level: mpv.LogLevel.warn,
+          text: 'A diagnostic warning',
         ),
       );
       player.emitFailure(

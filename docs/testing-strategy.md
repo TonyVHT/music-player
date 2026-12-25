@@ -98,6 +98,8 @@ Actions are pinned to full commit SHAs. Verify upstream commits when updating th
 
 The unit suite verifies the audio adapter, the engine provider, and the playback controller using fake engines and replaying state streams. Controller checks cover unknown duration, initialization failures, serialized commands across controller recreation, asynchronous failures, cancellation, and stale completions after disposal or engine replacement. The command queue shares the engine's app scope rather than the controller's lifecycle. CI enforces the business-logic coverage gate. Translation completeness checks, documentation checks, and native release builds remain pending; the workflow does not establish full compliance with this strategy.
 
+Output-device failures, including the SDK's fallback-to-null error signal, must reach the application's failure stream. A failed open or playback failure blocks queued play/seek commands until a new open succeeds; pause remains available. Test both these policies with fakes before native-device validation. Media-session commands must use the same coordinator policies when that integration is added.
+
 Run automated application checks on code pull requests and on the resulting `main` commit. Documentation-only changes use documentation checks. A green check on the previous target-branch commit does not validate an incoming change.
 
 After initialization, CI must resolve the locked dependency set, generate code/localizations, check formatting and analysis, run tests, and enforce coverage. Build a release Android AAB and an iOS release build without signing on a macOS runner when validating the baseline or changing native dependencies. Signed distribution and reference-device benchmarks remain separate release gates.

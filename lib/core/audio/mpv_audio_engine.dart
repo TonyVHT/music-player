@@ -29,12 +29,17 @@ final class MpvAudioEngine implements AudioEngine {
             AudioEngineFailure.sourceUnavailable,
           ],
           mpv.EndFileError(isAudioOutputError: true) => const [
-            AudioEngineFailure.initializationFailed,
+            AudioEngineFailure.outputUnavailable,
           ],
           mpv.EndFileError() => const [AudioEngineFailure.operationFailed],
           mpv.NetworkError(givenUp: true) => const [
             AudioEngineFailure.sourceUnavailable,
           ],
+          mpv.LogError(
+            prefix: 'mpv_audio_kit',
+            level: mpv.LogLevel.error || mpv.LogLevel.fatal,
+          ) =>
+            const [AudioEngineFailure.outputUnavailable],
           mpv.NetworkError() || mpv.LogError() => const [],
         },
       );

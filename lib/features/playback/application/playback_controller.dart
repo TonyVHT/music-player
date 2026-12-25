@@ -16,6 +16,8 @@ final _commandQueueProvider = Provider<_PlaybackCommandQueue>((ref) {
   return _PlaybackCommandQueue(ref.watch(audioEngineProvider));
 });
 
+enum _PlaybackCommand { open, play, pause, seek }
+
 /// Serializes commands; expected engine failures are exposed through state.
 /// In-flight native work may finish after disposal, but cannot update state.
 final class PlaybackController extends Notifier<PlaybackState> {
@@ -41,35 +43,39 @@ final class PlaybackController extends Notifier<PlaybackState> {
     _listen(
       owner,
       engine.failures,
-      (failure) => state.copyWith(failure: () => failure),
+      (failure) => _recordPlaybackFailure(owner, failure),
     );
 
     return const PlaybackState();
   }
 
-  Future<void> open(Uri source) => _enqueue((engine, owner) async {
-    state = state.copyWith(isOpening: true, failure: () => null);
+  Future<void> open(Uri source) =>
+      _enqueue(_PlaybackCommand.open, (engine, owner) async {
+        state = state.copyWith(isOpening: true, failure: () => null);
 
-    try {
-      await engine.open(source);
-      if (owner.mounted) {
-        state = state.copyWith(source: () => source);
-      }
-    } finally {
-      if (owner.mounted) {
-        state = state.copyWith(isOpening: false);
-      }
-    }
-  });
+        try {
+          await engine.open(source);
+          if (owner.mounted) {
+            state = state.copyWith(source: () => source);
+          }
+        } finally {
+          if (owner.mounted) {
+            state = state.copyWith(isOpening: false);
+          }
+        }
+      });
 
-  Future<void> play() => _enqueue((engine, _) => engine.play());
+  Future<void> play() =>
+      _enqueue(_PlaybackCommand.play, (engine, _) => engine.play());
 
-  Future<void> pause() => _enqueue((engine, _) => engine.pause());
+  Future<void> pause() =>
+      _enqueue(_PlaybackCommand.pause, (engine, _) => engine.pause());
 
   Future<void> seek(Duration position) =>
-      _enqueue((engine, _) => engine.seek(position));
+      _enqueue(_PlaybackCommand.seek, (engine, _) => engine.seek(position));
 
   Future<void> _enqueue(
+    _PlaybackCommand kind,
     Future<void> Function(AudioEngine engine, Ref owner) command,
   ) async {
     final owner = ref;
@@ -77,10 +83,7 @@ final class PlaybackController extends Notifier<PlaybackState> {
 
     try {
       final queue = owner.read(_commandQueueProvider);
-      await queue.run(() async {
-        if (!owner.mounted) return;
-        await command(queue.engine, owner);
-      });
+      await queue.run(kind, owner, () => command(queue.engine, owner));
     } catch (error) {
       final failure = _expectedFailure(error);
       if (failure == null) rethrow;
@@ -88,6 +91,11 @@ final class PlaybackController extends Notifier<PlaybackState> {
         state = state.copyWith(failure: () => failure);
       }
     }
+  }
+
+  PlaybackState _recordPlaybackFailure(Ref owner, AudioEngineFailure failure) {
+    owner.read(_commandQueueProvider).blockPlayback();
+    return state.copyWith(failure: () => failure);
   }
 
   void _listen<T>(
@@ -103,7 +111,7 @@ final class PlaybackController extends Notifier<PlaybackState> {
         if (!owner.mounted) return;
 
         if (error is AudioEngineFailure) {
-          state = state.copyWith(failure: () => error);
+          state = _recordPlaybackFailure(owner, error);
         } else {
           _reportError(error, stackTrace, 'while listening to audio events');
         }
@@ -122,14 +130,34 @@ final class _PlaybackCommandQueue {
 
   final AudioEngine engine;
   Future<void> _pending = Future<void>.value();
+  bool _playbackBlocked = false;
 
-  Future<void> run(Future<void> Function() command) async {
+  void blockPlayback() => _playbackBlocked = true;
+
+  Future<void> run(
+    _PlaybackCommand kind,
+    Ref owner,
+    Future<void> Function() command,
+  ) async {
     final previous = _pending;
     final completed = Completer<void>();
     _pending = completed.future;
     try {
       await previous;
-      await command();
+      if (!owner.mounted) return;
+      if (_playbackBlocked &&
+          (kind == _PlaybackCommand.play || kind == _PlaybackCommand.seek)) {
+        return;
+      }
+
+      // A failure emitted during open must survive the command's completion.
+      if (kind == _PlaybackCommand.open) _playbackBlocked = false;
+      try {
+        await command();
+      } catch (_) {
+        if (kind == _PlaybackCommand.open) blockPlayback();
+        rethrow;
+      }
     } finally {
       completed.complete();
     }
