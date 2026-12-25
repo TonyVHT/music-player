@@ -5,6 +5,8 @@ import 'package:mpv_audio_kit/mpv_audio_kit.dart' as mpv;
 import 'package:musixflow/core/audio/audio_engine_failure.dart';
 import 'package:musixflow/core/audio/mpv_audio_engine.dart';
 
+import '../../../support/fake_state.dart';
+
 void main() {
   group('playback state streams', () {
     test('forwards current playback intent and subsequent changes', () async {
@@ -415,9 +417,9 @@ _FakePlayer _createPlayer() {
 
 class _FakePlayer extends Fake implements mpv.PlayerApi {
   final _errors = StreamController<mpv.PlayerError>.broadcast();
-  final _playWhenReady = _FakeState(false);
-  final _position = _FakeState(Duration.zero);
-  final _duration = _FakeState(Duration.zero);
+  final _playWhenReady = FakeState(false);
+  final _position = FakeState(Duration.zero);
+  final _duration = FakeState(Duration.zero);
 
   Object? commandFailure;
   StackTrace? commandStackTrace;
@@ -530,32 +532,4 @@ class _FakePlayerStream extends Fake implements mpv.PlayerStream {
 
   @override
   final Stream<Duration> duration;
-}
-
-class _FakeState<T> {
-  _FakeState(this._value);
-
-  T _value;
-  final _changes = StreamController<T>.broadcast();
-
-  T get value => _value;
-
-  Stream<T> get stream => Stream<T>.multi((events) {
-    events.add(_value);
-    final subscription = _changes.stream.listen(
-      events.add,
-      onDone: events.close,
-    );
-    events.onPause = subscription.pause;
-    events.onResume = subscription.resume;
-    events.onCancel = subscription.cancel;
-  }, isBroadcast: true);
-
-  void update(T value) {
-    if (_value == value) return;
-    _value = value;
-    _changes.add(value);
-  }
-
-  Future<void> close() => _changes.close();
 }

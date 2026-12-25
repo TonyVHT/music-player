@@ -19,9 +19,10 @@ The Flutter scaffold exists. Configure the commands below as their corresponding
 flutter pub get --enforce-lockfile
 flutter gen-l10n
 dart run build_runner build --delete-conflicting-outputs
-dart format --output=none --set-exit-if-changed lib test integration_test
+dart format --output=none --set-exit-if-changed lib test tool integration_test
 flutter analyze --fatal-infos --fatal-warnings
 flutter test --coverage test/unit
+dart run tool/check_coverage.dart
 flutter test test/widget
 ```
 
@@ -40,6 +41,12 @@ Use fake repositories, a fake `AudioEngine`, a controlled clock, and a seeded ra
 The threshold is **at least 80% line coverage** for first-party Dart files in `lib/features/**/domain/`, `lib/features/**/application/`, `lib/features/**/data/repositories/`, and handwritten `lib/core/` code. All business-rule logic must live in this scope. CI must list the included paths and calculate covered executable lines divided by total executable lines from LCOV; an empty measured scope is a setup failure once business logic exists.
 
 Exclude generated `.g.dart`, `.freezed.dart`, generated localization files, and vendored code. Widgets and native adapters are verified by widget and integration tests but do not change this business-logic denominator. Document and review additional exclusions; do not exclude difficult logic to meet the threshold. Widget or integration results must not be presented as unit-test coverage.
+
+Run `dart run tool/check_coverage.dart` after the unit suite. It discovers scoped Dart files independently of test imports, lists measured paths, merges duplicate LCOV line records, and fails below 80%, when a required file is absent or has no executable records, or when the measured scope is empty. Vendored sources are identified by `vendor/` or `vendored/` directories. CI runs this gate before the separate widget suite.
+
+The declaration-only `lib/core/audio/audio_engine.dart` and `lib/core/audio/audio_engine_failure.dart` are exempt from the required-file inventory because LCOV reports no executable lines for them. Remove that exemption if either gains executable members. New declaration-only exemptions require review and documentation; missing library coverage must not be silently ignored.
+
+The native adapter `lib/core/audio/mpv_audio_engine.dart` is explicitly excluded from this business-logic denominator. Its Dart boundary behavior remains covered by unit tests, while bundled-engine and device behavior require the separate native checks above.
 
 The percentage does not waive explicit tests for data loss, permission loss, playback interruption, duplicate imports, and migration behavior.
 
@@ -89,7 +96,7 @@ The initial workflow in [`.github/workflows/ci.yml`](../.github/workflows/ci.yml
 
 Actions are pinned to full commit SHAs. Verify upstream commits when updating those pins. The workflow uses read-only repository permissions and does not persist checkout credentials. New runs cancel superseded runs for the same pull request; pushes to `main` and manual runs use separate concurrency groups for each run.
 
-The unit suite currently verifies the audio adapter's source validation, command failures, playback error events, and resource lifecycle using a fake player. Provider tests replace only the engine factory to verify lazy creation, session reuse, container isolation, disposal, and asynchronous cleanup error reporting without loading native audio libraries. Translation completeness checks, the business-logic coverage gate, documentation checks, and native release builds remain pending. Add those checks as their tooling and suites are introduced; the initial workflow does not establish full compliance with this strategy.
+The unit suite verifies the audio adapter, the engine provider, and the playback controller using fake engines and replaying state streams. Controller checks cover unknown duration, initialization failures, serialized commands across controller recreation, asynchronous failures, cancellation, and stale completions after disposal or engine replacement. The command queue shares the engine's app scope rather than the controller's lifecycle. CI enforces the business-logic coverage gate. Translation completeness checks, documentation checks, and native release builds remain pending; the workflow does not establish full compliance with this strategy.
 
 Run automated application checks on code pull requests and on the resulting `main` commit. Documentation-only changes use documentation checks. A green check on the previous target-branch commit does not validate an incoming change.
 
