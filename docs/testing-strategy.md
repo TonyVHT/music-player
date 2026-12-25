@@ -85,11 +85,11 @@ Cold-start time runs from OS launch request to the first usable library screen, 
 
 ## CI and release builds
 
-The initial workflow in [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs on pull requests targeting `main`, pushes to `main`, and manual dispatch. It uses Flutter 3.50.4 on Ubuntu and checks locked dependencies, localization generation, formatting, static analysis, and the existing widget tests. Keep its Flutter version aligned with the approved local SDK. This workflow does not publish the app. Configure `Flutter checks` as a required status check in the branch rules to block merging when it fails.
+The initial workflow in [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs on pull requests targeting `main`, pushes to `main`, and manual dispatch. It uses Flutter 3.50.4 on Ubuntu and checks locked dependencies, localization generation, formatting, static analysis, unit tests with LCOV collection, and widget tests. Keep its Flutter version aligned with the approved local SDK. This workflow does not publish the app. Configure `Flutter checks` as a required status check in the branch rules to block merging when it fails.
 
 Actions are pinned to full commit SHAs. Verify upstream commits when updating those pins. The workflow uses read-only repository permissions and does not persist checkout credentials. New runs cancel superseded runs for the same pull request; pushes to `main` and manual runs use separate concurrency groups for each run.
 
-Translation completeness checks, business-logic unit tests and their coverage gate, documentation checks, and native release builds remain pending. Add those checks as their tooling and suites are introduced; the initial workflow does not establish full compliance with this strategy.
+The unit suite currently verifies the audio adapter's source validation, command failures, playback error events, and resource lifecycle using a fake player. Translation completeness checks, the business-logic coverage gate, documentation checks, and native release builds remain pending. Add those checks as their tooling and suites are introduced; the initial workflow does not establish full compliance with this strategy.
 
 Run automated application checks on code pull requests and on the resulting `main` commit. Documentation-only changes use documentation checks. A green check on the previous target-branch commit does not validate an incoming change.
 

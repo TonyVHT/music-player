@@ -10,6 +10,27 @@ final class MpvAudioEngine implements AudioEngine {
   final mpv.PlayerApi _player;
 
   @override
+  Stream<AudioEngineFailure> get failures =>
+      _player.stream.error.expand<AudioEngineFailure>(
+        (error) => switch (error) {
+          mpv.EndFileError(isFormatError: true) => const [
+            AudioEngineFailure.unsupportedFormat,
+          ],
+          mpv.EndFileError(isLoadingError: true) => const [
+            AudioEngineFailure.sourceUnavailable,
+          ],
+          mpv.EndFileError(isAudioOutputError: true) => const [
+            AudioEngineFailure.initializationFailed,
+          ],
+          mpv.EndFileError() => const [AudioEngineFailure.operationFailed],
+          mpv.NetworkError(givenUp: true) => const [
+            AudioEngineFailure.sourceUnavailable,
+          ],
+          mpv.NetworkError() || mpv.LogError() => const [],
+        },
+      );
+
+  @override
   Future<void> open(Uri source) async {
     if (source.scheme != 'file' && source.scheme != 'content') {
       throw AudioEngineFailure.unsupportedSource;
