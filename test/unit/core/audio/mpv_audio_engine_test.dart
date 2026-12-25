@@ -6,6 +6,121 @@ import 'package:musixflow/core/audio/audio_engine_failure.dart';
 import 'package:musixflow/core/audio/mpv_audio_engine.dart';
 
 void main() {
+  group('playback state streams', () {
+    test('forwards current playback intent and subsequent changes', () async {
+      final player = _createPlayer();
+      final engine = MpvAudioEngine(player);
+      final receivedValues = expectLater(
+        engine.playWhenReady,
+        emitsInOrder([false, true, false, emitsDone]),
+      );
+
+      player.isPlaying = true;
+      player.isPlaying = false;
+      await player.closeStreams();
+
+      await receivedValues;
+    });
+
+    test('forwards position changes independently of duration', () async {
+      final player = _createPlayer()
+        ..position = const Duration(seconds: 3)
+        ..duration = const Duration(minutes: 4);
+      final engine = MpvAudioEngine(player);
+      final receivedValues = expectLater(
+        engine.position,
+        emitsInOrder([
+          const Duration(seconds: 3),
+          const Duration(seconds: 15),
+          const Duration(seconds: 9),
+          emitsDone,
+        ]),
+      );
+
+      player.position = const Duration(seconds: 15);
+      player.position = const Duration(seconds: 9);
+      await player.closeStreams();
+
+      await receivedValues;
+    });
+
+    test('preserves unknown duration and later duration changes', () async {
+      final player = _createPlayer()..position = const Duration(seconds: 12);
+      final engine = MpvAudioEngine(player);
+      final receivedValues = expectLater(
+        engine.duration,
+        emitsInOrder([
+          Duration.zero,
+          const Duration(minutes: 3),
+          Duration.zero,
+          const Duration(minutes: 4),
+          emitsDone,
+        ]),
+      );
+
+      player.duration = const Duration(minutes: 3);
+      player.duration = Duration.zero;
+      player.duration = const Duration(minutes: 4);
+      await player.closeStreams();
+
+      await receivedValues;
+    });
+
+    test('gives each new subscriber the latest state', () async {
+      final player = _createPlayer();
+      final engine = MpvAudioEngine(player);
+      final intent = engine.playWhenReady;
+      final positions = engine.position;
+      final durations = engine.duration;
+
+      player.isPlaying = true;
+      player.position = const Duration(seconds: 15);
+      player.duration = const Duration(minutes: 4);
+
+      await expectLater(intent, emits(true));
+      await expectLater(positions, emits(const Duration(seconds: 15)));
+      await expectLater(durations, emits(const Duration(minutes: 4)));
+
+      player.isPlaying = false;
+      player.position = const Duration(seconds: 30);
+      player.duration = const Duration(minutes: 5);
+
+      await expectLater(intent, emits(false));
+      await expectLater(positions, emits(const Duration(seconds: 30)));
+      await expectLater(durations, emits(const Duration(minutes: 5)));
+    });
+
+    test('supports independent subscribers to a state stream', () async {
+      final player = _createPlayer();
+      final engine = MpvAudioEngine(player);
+      final positions = engine.position;
+      final firstSubscriber = expectLater(
+        positions,
+        emitsInOrder([Duration.zero, const Duration(seconds: 15)]),
+      );
+      final secondSubscriber = expectLater(
+        positions,
+        emitsInOrder([
+          Duration.zero,
+          const Duration(seconds: 15),
+          const Duration(seconds: 30),
+          emitsDone,
+        ]),
+      );
+
+      expect(engine.playWhenReady.isBroadcast, isTrue);
+      expect(positions.isBroadcast, isTrue);
+      expect(engine.duration.isBroadcast, isTrue);
+
+      player.position = const Duration(seconds: 15);
+      await firstSubscriber;
+      player.position = const Duration(seconds: 30);
+      await player.closeStreams();
+
+      await secondSubscriber;
+    });
+  });
+
   group('local sources', () {
     final sources = [
       Uri.file('/music/Example track.flac'),
@@ -271,51 +386,75 @@ void main() {
     expect(player.position, position);
   });
 
-  test(
-    'dispose releases the player and completes the failure stream',
-    () async {
-      final player = _createPlayer();
-      final engine = MpvAudioEngine(player);
-      final streamCompleted = expectLater(engine.failures, emitsDone);
+  test('dispose releases the player and completes all streams', () async {
+    final player = _createPlayer();
+    final engine = MpvAudioEngine(player);
+    final streamsCompleted = Future.wait([
+      expectLater(engine.failures, emitsDone),
+      expectLater(engine.playWhenReady, emitsInOrder([false, emitsDone])),
+      expectLater(engine.position, emitsInOrder([Duration.zero, emitsDone])),
+      expectLater(engine.duration, emitsInOrder([Duration.zero, emitsDone])),
+    ]);
 
-      await engine.dispose();
-      await streamCompleted;
+    await engine.dispose();
+    await streamsCompleted;
 
-      expect(player.isDisposed, isTrue);
-      expect(player.disposeCalls, 1);
-      expect(player.hasErrorListener, isFalse);
+    expect(player.isDisposed, isTrue);
+    expect(player.disposeCalls, 1);
+    expect(player.hasErrorListener, isFalse);
 
-      await expectLater(engine.play(), throwsA(AudioEngineFailure.disposed));
-    },
-  );
+    await expectLater(engine.play(), throwsA(AudioEngineFailure.disposed));
+  });
 }
 
 _FakePlayer _createPlayer() {
   final player = _FakePlayer();
-  addTearDown(player.closeErrors);
+  addTearDown(player.closeStreams);
   return player;
 }
 
 class _FakePlayer extends Fake implements mpv.PlayerApi {
   final _errors = StreamController<mpv.PlayerError>.broadcast();
+  final _playWhenReady = _FakeState(false);
+  final _position = _FakeState(Duration.zero);
+  final _duration = _FakeState(Duration.zero);
 
   Object? commandFailure;
   StackTrace? commandStackTrace;
   mpv.Media? openedMedia;
   bool? playOnOpen;
-  bool isPlaying = false;
   bool isDisposed = false;
   int disposeCalls = 0;
-  Duration position = Duration.zero;
+
+  bool get isPlaying => _playWhenReady.value;
+  set isPlaying(bool value) => _playWhenReady.update(value);
+
+  Duration get position => _position.value;
+  set position(Duration value) => _position.update(value);
+
+  Duration get duration => _duration.value;
+  set duration(Duration value) => _duration.update(value);
 
   @override
-  mpv.PlayerStream get stream => _FakePlayerStream(_errors.stream);
+  mpv.PlayerStream get stream => _FakePlayerStream(
+    error: _errors.stream,
+    playWhenReady: _playWhenReady.stream,
+    position: _position.stream,
+    duration: _duration.stream,
+  );
 
   bool get hasErrorListener => _errors.hasListener;
 
   void emitFailure(mpv.PlayerError error) => _errors.add(error);
 
-  Future<void> closeErrors() => _errors.close();
+  Future<void> closeStreams() async {
+    await Future.wait<void>([
+      _errors.close(),
+      _playWhenReady.close(),
+      _position.close(),
+      _duration.close(),
+    ]);
+  }
 
   @override
   Future<void> open(mpv.Media media, {bool? play}) async {
@@ -324,6 +463,7 @@ class _FakePlayer extends Fake implements mpv.PlayerApi {
     playOnOpen = play;
     isPlaying = play ?? false;
     position = Duration.zero;
+    duration = Duration.zero;
   }
 
   @override
@@ -353,7 +493,7 @@ class _FakePlayer extends Fake implements mpv.PlayerApi {
     disposeCalls += 1;
     isDisposed = true;
     isPlaying = false;
-    await closeErrors();
+    await closeStreams();
   }
 
   void _checkFailure() {
@@ -372,8 +512,50 @@ class _FakePlayer extends Fake implements mpv.PlayerApi {
 }
 
 class _FakePlayerStream extends Fake implements mpv.PlayerStream {
-  _FakePlayerStream(this.error);
+  _FakePlayerStream({
+    required this.error,
+    required this.playWhenReady,
+    required this.position,
+    required this.duration,
+  });
 
   @override
   final Stream<mpv.PlayerError> error;
+
+  @override
+  final Stream<bool> playWhenReady;
+
+  @override
+  final Stream<Duration> position;
+
+  @override
+  final Stream<Duration> duration;
+}
+
+class _FakeState<T> {
+  _FakeState(this._value);
+
+  T _value;
+  final _changes = StreamController<T>.broadcast();
+
+  T get value => _value;
+
+  Stream<T> get stream => Stream<T>.multi((events) {
+    events.add(_value);
+    final subscription = _changes.stream.listen(
+      events.add,
+      onDone: events.close,
+    );
+    events.onPause = subscription.pause;
+    events.onResume = subscription.resume;
+    events.onCancel = subscription.cancel;
+  }, isBroadcast: true);
+
+  void update(T value) {
+    if (_value == value) return;
+    _value = value;
+    _changes.add(value);
+  }
+
+  Future<void> close() => _changes.close();
 }

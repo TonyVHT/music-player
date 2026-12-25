@@ -10,6 +10,15 @@ final class MpvAudioEngine implements AudioEngine {
   final mpv.PlayerApi _player;
 
   @override
+  Stream<bool> get playWhenReady => _player.stream.playWhenReady;
+
+  @override
+  Stream<Duration> get position => _player.stream.position;
+
+  @override
+  Stream<Duration> get duration => _player.stream.duration;
+
+  @override
   Stream<AudioEngineFailure> get failures =>
       _player.stream.error.expand<AudioEngineFailure>(
         (error) => switch (error) {
