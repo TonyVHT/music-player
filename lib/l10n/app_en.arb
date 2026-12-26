@@ -14,7 +14,11 @@
   },
   "recent": "Recently played",
   "@recent": {
-    "description": "Bottom navigation destination and heading for recent listening history."
+    "description": "Heading for recent listening history."
+  },
+  "recentTab": "Recent",
+  "@recentTab": {
+    "description": "Short bottom navigation label for recent listening history."
   },
   "settings": "Settings",
   "@settings": {
@@ -152,11 +156,11 @@
   "@close": {
     "description": "Dialog action dismissing informational or legal-availability content."
   },
-  "emptyLibrary": "Make room for your music",
+  "emptyLibrary": "Your library is empty",
   "@emptyLibrary": {
-    "description": "Friendly heading displayed when no local music has been indexed."
+    "description": "Heading displayed when no local music has been indexed."
   },
-  "emptyLibraryBody": "Add local music to start listening.",
+  "emptyLibraryBody": "Add audio files from your device to listen offline.",
   "@emptyLibraryBody": {
     "description": "Empty-library explanation inviting the listener to add local audio."
   },
@@ -453,10 +457,6 @@
       }
     }
   },
-  "welcomeTitle": "Welcome to MusicXFlow",
-  "@welcomeTitle": {
-    "description": "First-library-visit welcome heading; preserve the MusicXFlow brand."
-  },
   "lastPlayed": "Pick up your rhythm",
   "@lastPlayed": {
     "description": "Heading of the home card offering the most recently opened song."
@@ -521,10 +521,6 @@
   "appTitle": "MusicXFlow",
   "@appTitle": {
     "description": "Application brand used for the window title; keep MusicXFlow unchanged."
-  },
-  "welcomeMessage": "Your music, your way.",
-  "@welcomeMessage": {
-    "description": "Short welcoming tagline on the first library visit."
   },
   "libraryIntegrationPending": "Music scanning and file import are not available in this development build yet.",
   "equalizerIntegrationPending": "You can edit preset drafts here. These adjustments are not applied to audio yet.",

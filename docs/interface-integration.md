@@ -10,7 +10,7 @@ subject to `SPIKE-01` and the [testing strategy](testing-strategy.md).
 
 | Surface | Integrated interactions | Remaining integration |
 | :--- | :--- | :--- |
-| Library and inline search | Welcome/recent card, accent-insensitive filtering, sort, list/grid, empty results, track actions | Native discovery, permissions, metadata, artwork |
+| Library and inline search | Recent card, accent-insensitive filtering, sort, list/grid, empty results, track actions; an empty library shows only add-music actions | Native discovery, permissions, metadata, artwork |
 | Album, artist, and genre details | Shared detail template, track lists, album favorites, playback entry point; album identity uses normalized title and album artist, falling back to track artist | Persistent library records |
 | Playlists and song selection | Create/rename/delete, search, add, remove/reorder duplicate occurrences, capacity rejection | Persistent collections |
 | Favorites and recents | Song/album views and shared playback; independent histories retain 50 tracks and 20 albums using compound album identity | Persistent history/favorites |
@@ -19,9 +19,33 @@ subject to `SPIKE-01` and the [testing strategy](testing-strategy.md).
 | Equalizer and presets | Ten-band draft editing, locale-formatted gains and accessibility labels, automatic/manual preamp, built-in/custom presets, reset | Applying DSP to audio; master switch remains disabled |
 | Removable storage | Android volume snapshot and mount/eject/removal events; temporary unavailable state, pause, retained references, explicit retry | Physical SD validation and discovery-provided volume identity |
 | Import | Platform-specific entry point and availability message | Android scanning and iOS file/folder import |
-| Settings | Session language/theme, album continuation, navigation to import, EQ, updates and legal information | Persistent preferences |
+| Settings | Opened from the app bar of every main tab; session language/theme, album continuation, navigation to import, EQ, updates and legal information | Persistent preferences |
 | Updates | Availability message | Configured update feed and checks |
 | About and legal text | Offline GPL, Flutter registry license browser, original native notices and Unicode data notice, libmpv attribution | Published release metadata/source link and binary distribution audit |
+
+## Visual system
+
+`lib/app/theme.dart` defines explicit monochrome light and dark color schemes
+without surface tint. Screens read color roles from the theme. Red is reserved
+for favorites and errors; placeholder artwork is neutral.
+Cards and search fields have a subtle outline in the light theme only.
+
+- Buttons, chips, and search fields are full pills. Large artwork, cards, sheets,
+  and dialogs use a 16 px radius; artwork below 96 px uses 12 px.
+- Icons use the Material rounded family, with outlined/filled pairs for
+  navigation state.
+- Exclusive filters use `FilterChips`: one scrolling row without a checkmark.
+- The mini-player sits on the same bordered dock on main and secondary screens.
+- The player shows artwork beside the controls in landscape and above them in
+  portrait. Artwork takes the height the controls leave, down to 120 px; longer
+  titles, larger text, or shorter screens scroll. The seek bar and transport row
+  span the same margins as the artwork's column.
+- Main navigation has four labeled destinations: Library, Playlists, Favorites,
+  and Recent. The selected one differs by weight and contrast, and by a filled
+  icon where one exists. Flutter caps these labels at 130% text scaling; long
+  press shows the enlarged label.
+- The current song has a bold title and an icon over its artwork, so its state
+  does not depend on color.
 
 Shared name sheets retain keyboard drafts and validate names in both locales.
 The same Dart-only name policy also validates controller mutations: names are

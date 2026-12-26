@@ -9,7 +9,6 @@ import 'package:musixflow/features/library/presentation/library_screens.dart';
 import 'package:musixflow/features/playback/application/playback_session_controller.dart';
 import 'package:musixflow/features/playback/presentation/playback_widgets.dart';
 import 'package:musixflow/features/playback/presentation/player_screen.dart';
-import 'package:musixflow/features/settings/presentation/settings_screens.dart';
 
 import '../support/interface_harness.dart';
 import '../support/library_fixture.dart';
@@ -207,7 +206,7 @@ void main() {
     tester,
   ) async {
     final container = await openPausedPlayer(tester);
-    tester.view.physicalSize = const Size(800, 360);
+    tester.view.physicalSize = const Size(800, 240);
     await tester.pumpAndSettle();
     final scrollable = inPlayer(find.byType(Scrollable)).first;
     final scroll = tester.state<ScrollableState>(scrollable).position;
@@ -303,7 +302,7 @@ void main() {
         matching: find.byType(Icon),
       ),
     );
-    expect(icon.icon, Icons.favorite_outline);
+    expect(icon.icon, Icons.favorite_outline_rounded);
     await tapVisible(tester, keyed('player-favorite'));
     icon = tester.widget<Icon>(
       find.descendant(
@@ -311,7 +310,7 @@ void main() {
         matching: find.byType(Icon),
       ),
     );
-    expect(icon.icon, Icons.favorite);
+    expect(icon.icon, Icons.favorite_rounded);
     expect(icon.color, Colors.redAccent);
     expect(container.read(libraryProvider).favorites, contains('t2'));
     final context = tester.element(keyed('player-play'));
@@ -350,20 +349,15 @@ void main() {
   ) async {
     await mountInterface(tester);
     expect(find.byType(LibraryView, skipOffstage: false), findsOneWidget);
-    for (final type in [
-      PlaylistsView,
-      FavoritesView,
-      RecentView,
-      SettingsView,
-    ]) {
+    for (final type in [PlaylistsView, FavoritesView, RecentView]) {
       expect(find.byType(type, skipOffstage: false), findsNothing);
     }
-    await tapVisible(tester, keyed('nav-4'));
-    final original = tester.element(find.byType(SettingsView));
+    await tapVisible(tester, keyed('nav-3'));
+    final original = tester.element(find.byType(RecentView));
     await tapVisible(tester, keyed('nav-0'));
-    await tapVisible(tester, keyed('nav-4'));
+    await tapVisible(tester, keyed('nav-3'));
     expect(
-      identical(tester.element(find.byType(SettingsView)), original),
+      identical(tester.element(find.byType(RecentView)), original),
       isTrue,
     );
   });

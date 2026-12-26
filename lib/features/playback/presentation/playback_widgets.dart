@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/navigation.dart';
 import '../../../app/storage_availability_provider.dart';
+import '../../../app/theme.dart';
 import '../../../core/music/music_models.dart';
 import '../../../shared/localization.dart';
 import '../../../shared/widgets/common.dart';
@@ -52,7 +53,7 @@ class TrackTile extends ConsumerWidget {
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 0, vertical: 4),
       leading: available
-          ? CoverArt(art: track.art, size: 48)
+          ? _TrackCover(art: track.art, active: active)
           : Icon(
               Icons.music_off_outlined,
               size: 48,
@@ -63,7 +64,10 @@ class TrackTile extends ConsumerWidget {
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
         style: active
-            ? TextStyle(color: Theme.of(context).colorScheme.primary)
+            ? TextStyle(
+                color: Theme.of(context).colorScheme.primary,
+                fontWeight: FontWeight.w700,
+              )
             : null,
       ),
       subtitle: Text(
@@ -79,12 +83,40 @@ class TrackTile extends ConsumerWidget {
               : IconButton(
                   tooltip: context.l10n.more,
                   onPressed: onMore,
-                  icon: const Icon(Icons.more_horiz),
+                  icon: const Icon(Icons.more_horiz_rounded),
                 )),
       onLongPress: onMore,
       onTap: onTap ?? () => playTrack(context, ref, collection, track),
     );
   }
+}
+
+class _TrackCover extends StatelessWidget {
+  const _TrackCover({required this.art, required this.active});
+  final int art;
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    alignment: Alignment.center,
+    children: [
+      CoverArt(art: art, size: 48),
+      if (active)
+        Container(
+          width: 48,
+          height: 48,
+          decoration: BoxDecoration(
+            color: Colors.black.withValues(alpha: .6),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Icon(
+            Icons.graphic_eq_rounded,
+            color: Colors.white,
+            semanticLabel: context.l10n.nowPlaying,
+          ),
+        ),
+    ],
+  );
 }
 
 class MiniPlayer extends ConsumerWidget {
@@ -109,54 +141,88 @@ class MiniPlayer extends ConsumerWidget {
                 .skip(-1, restartCurrent: false)
           : null,
       onUp: () => openPlayer(context, ref),
-      child: Material(
-        color: colors.surfaceContainerHigh,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const _MiniProgress(),
-            Row(
-              children: [
-                const SizedBox(width: 12),
-                CoverArt(art: track.art, size: 40),
-                Expanded(
-                  child: ListTile(
-                    dense: false,
-                    title: Text(
-                      track.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+      child: Padding(
+        padding: const EdgeInsets.all(8),
+        child: Material(
+          color: colors.surfaceContainerHigh,
+          borderRadius: BorderRadius.circular(surfaceRadius),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const _MiniProgress(),
+              Row(
+                children: [
+                  const SizedBox(width: 12),
+                  CoverArt(art: track.art, size: 40),
+                  Expanded(
+                    child: ListTile(
+                      dense: false,
+                      title: Text(
+                        track.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      subtitle: Text(
+                        track.artist,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      onTap: () => openPlayer(context, ref),
                     ),
-                    subtitle: Text(
-                      track.artist,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                  ),
+                  IconButton(
+                    key: const ValueKey('mini-play'),
+                    tooltip: state.playing
+                        ? context.l10n.pause
+                        : context.l10n.play,
+                    onPressed: state.failure == null && !state.isOpening
+                        ? ref.read(playbackProvider.notifier).togglePlay
+                        : null,
+                    icon: Icon(
+                      state.playing
+                          ? Icons.pause_rounded
+                          : Icons.play_arrow_rounded,
                     ),
-                    onTap: () => openPlayer(context, ref),
                   ),
-                ),
-                IconButton(
-                  key: const ValueKey('mini-play'),
-                  tooltip: state.playing
-                      ? context.l10n.pause
-                      : context.l10n.play,
-                  onPressed: state.failure == null && !state.isOpening
-                      ? ref.read(playbackProvider.notifier).togglePlay
-                      : null,
-                  icon: Icon(
-                    state.playing
-                        ? Icons.pause_rounded
-                        : Icons.play_arrow_rounded,
-                  ),
-                ),
-                const SizedBox(width: 8),
-              ],
-            ),
-          ],
+                  const SizedBox(width: 8),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
+}
+
+/// Bottom surface shared by the main navigation and secondary screens.
+class BottomDock extends StatelessWidget {
+  const BottomDock({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: colors.surfaceContainerLowest,
+        border: Border(top: BorderSide(color: colors.outlineVariant)),
+      ),
+      child: SafeArea(top: false, child: child),
+    );
+  }
+}
+
+/// Mini-player for screens without main navigation; no dock when idle.
+class MiniPlayerDock extends ConsumerWidget {
+  const MiniPlayerDock({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) =>
+      ref.watch(playbackProvider.select((s) => s.current == null))
+      ? const SafeArea(top: false, child: SizedBox.shrink())
+      : const BottomDock(child: MiniPlayer());
 }
 
 class _MiniProgress extends ConsumerWidget {

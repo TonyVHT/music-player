@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../shared/localization.dart';
+import '../../../shared/widgets/common.dart';
 import '../../collections/presentation/collection_screens.dart';
 import '../../library/presentation/library_screens.dart';
 import '../../playback/presentation/playback_widgets.dart';
@@ -19,16 +20,52 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final destinations = [
-      (label: l.library, icon: Icons.library_music_outlined),
-      (label: l.playlists, icon: Icons.queue_music_rounded),
-      (label: l.favorites, icon: Icons.favorite_outline),
-      (label: l.recent, icon: Icons.history_rounded),
-      (label: l.settings, icon: Icons.tune_rounded),
+      (
+        title: l.appTitle,
+        label: l.library,
+        icon: Icons.library_music_outlined,
+        selectedIcon: Icons.library_music_rounded,
+      ),
+      (
+        title: l.playlists,
+        label: l.playlists,
+        icon: Icons.queue_music_rounded,
+        selectedIcon: Icons.queue_music_rounded,
+      ),
+      (
+        title: l.favorites,
+        label: l.favorites,
+        icon: Icons.favorite_outline_rounded,
+        selectedIcon: Icons.favorite_rounded,
+      ),
+      (
+        title: l.recent,
+        label: l.recentTab,
+        icon: Icons.watch_later_outlined,
+        selectedIcon: Icons.watch_later_rounded,
+      ),
     ];
     final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
     return Scaffold(
       appBar: AppBar(
-        title: Text(_tab == 0 ? l.appTitle : destinations[_tab].label),
+        titleSpacing: 20,
+        title: Text(destinations[_tab].title),
+        actionsPadding: const EdgeInsets.only(right: 8),
+        actions: [
+          if (_tab == 0)
+            IconButton(
+              key: const ValueKey('library-add'),
+              tooltip: l.importMusic,
+              onPressed: () => openScreen(context, const ImportScreen()),
+              icon: const Icon(Icons.add_rounded),
+            ),
+          IconButton(
+            key: const ValueKey('open-settings'),
+            tooltip: l.settings,
+            onPressed: () => openScreen(context, const SettingsScreen()),
+            icon: const Icon(Icons.tune_rounded),
+          ),
+        ],
       ),
       body: SafeArea(
         top: false,
@@ -41,7 +78,6 @@ class _HomeScreenState extends State<HomeScreen> {
               PlaylistsView(),
               FavoritesView(),
               RecentView(),
-              SettingsView(),
             ].indexed)
               TickerMode(
                 enabled: index == _tab,
@@ -54,16 +90,13 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
       bottomNavigationBar: keyboard
           ? null
-          : SafeArea(
-              top: false,
+          : BottomDock(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   const MiniPlayer(),
                   NavigationBar(
                     selectedIndex: _tab,
-                    labelBehavior:
-                        NavigationDestinationLabelBehavior.alwaysHide,
                     onDestinationSelected: (index) {
                       FocusScope.of(context).unfocus();
                       ScaffoldMessenger.of(context).removeCurrentSnackBar();
@@ -77,6 +110,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         NavigationDestination(
                           key: ValueKey('nav-$i'),
                           icon: Icon(destinations[i].icon),
+                          selectedIcon: Icon(destinations[i].selectedIcon),
                           label: destinations[i].label,
                         ),
                     ],

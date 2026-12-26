@@ -36,6 +36,7 @@ void main() {
     (size: const Size(800, 360), scale: 1.3, platform: TargetPlatform.android),
     (size: const Size(640, 320), scale: 1.3, platform: TargetPlatform.iOS),
     (size: const Size(430, 932), scale: 1.0, platform: TargetPlatform.iOS),
+    (size: const Size(768, 1024), scale: 2.0, platform: TargetPlatform.iOS),
     (size: const Size(1024, 768), scale: 1.3, platform: TargetPlatform.iOS),
   ]) {
     for (final language in ['es', 'en']) {
@@ -73,7 +74,7 @@ void main() {
             ),
           );
           await tester.pumpAndSettle();
-          for (var tab = 0; tab < 5; tab++) {
+          for (var tab = 0; tab < 4; tab++) {
             await tester.tap(find.byKey(ValueKey('nav-$tab')));
             await tester.pumpAndSettle();
             await inspectScrollable(tester);
@@ -120,6 +121,7 @@ void main() {
             const GroupDetailScreen(name: 'Indie', kind: GroupKind.genre),
             PlaylistDetailScreen(id: playlistId),
             SelectSongsScreen(playlistId: playlistId),
+            const SettingsScreen(),
             const PlayerScreen(),
             const QueueScreen(),
             const EqualizerScreen(),
