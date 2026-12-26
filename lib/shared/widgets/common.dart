@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/theme.dart';
+
 void openScreen(BuildContext context, Widget screen) {
   FocusScope.of(context).unfocus();
   Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => screen));
@@ -75,8 +77,8 @@ class SectionTitle extends StatelessWidget {
           header: true,
           child: Text(
             text,
-            style: Theme.of(context).textTheme.headlineSmall
-                ?.copyWith(fontWeight: FontWeight.w700),
+            style: Theme.of(context).textTheme.titleLarge
+                ?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -.3),
           ),
         ),
         if (subtitle != null)
@@ -100,7 +102,7 @@ class EmptyState extends StatelessWidget {
     required this.title,
     this.body,
     this.action,
-    this.icon = Icons.library_music_outlined,
+    this.icon = Icons.music_note_rounded,
   });
   final String title;
   final String? body;
@@ -110,21 +112,40 @@ class EmptyState extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 32),
     child: Column(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 56, color: Theme.of(context).colorScheme.primary),
-        const SizedBox(height: 20),
+        Container(
+          width: 72,
+          height: 72,
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.surfaceContainerLow,
+            borderRadius: BorderRadius.circular(surfaceRadius),
+            border: Border.all(
+              color: Theme.of(context).colorScheme.outlineVariant,
+            ),
+          ),
+          child: Icon(icon, size: 32),
+        ),
+        const SizedBox(height: 24),
         Text(
           title,
           textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.titleLarge,
+          style: Theme.of(context).textTheme.titleLarge
+              ?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -.3),
         ),
         if (body != null)
           Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: Text(body!, textAlign: TextAlign.center),
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
+            child: Text(
+              body!,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
           ),
         if (action != null)
-          Padding(padding: const EdgeInsets.only(top: 20), child: action),
+          Padding(padding: const EdgeInsets.only(top: 28), child: action),
       ],
     ),
   );
@@ -135,12 +156,14 @@ class CoverArt extends StatelessWidget {
   final int art;
   final double size;
   final String? label;
+
+  /// Neutral placeholder shades, so real artwork is the only color on screen.
   static const palettes = [
-    [Color(0xFFDB714F), Color(0xFF4E2440)],
-    [Color(0xFF6478BD), Color(0xFF172C54)],
-    [Color(0xFFBE9552), Color(0xFF38584A)],
-    [Color(0xFFB66787), Color(0xFF332E62)],
-    [Color(0xFF4E9596), Color(0xFF193641)],
+    [Color(0xFF5A5A61), Color(0xFF1C1C20)],
+    [Color(0xFF3E3E44), Color(0xFF141416)],
+    [Color(0xFF75757C), Color(0xFF2A2A2F)],
+    [Color(0xFF4B4B52), Color(0xFF202024)],
+    [Color(0xFF67676E), Color(0xFF18181B)],
   ];
   @override
   Widget build(BuildContext context) {
@@ -151,7 +174,7 @@ class CoverArt extends StatelessWidget {
         height: size,
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(size * .14),
+          borderRadius: BorderRadius.circular(size < 96 ? 12 : surfaceRadius),
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,

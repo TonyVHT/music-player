@@ -1,14 +1,16 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/navigation.dart';
 import '../../../app/preferences.dart';
 import '../../../app/session_page.dart';
+import '../../../app/theme.dart';
 import '../../../core/music/music_models.dart';
 import '../../../shared/localization.dart';
 import '../../../shared/widgets/common.dart';
+import '../../../shared/widgets/filter_chips.dart';
 import '../../../shared/widgets/input_sheet.dart';
+import '../../../shared/widgets/search_field.dart';
 import '../../library/application/library_controller.dart';
 import '../../playback/application/playback_session_controller.dart';
 import '../../playback/presentation/playback_widgets.dart';
@@ -63,16 +65,20 @@ class _LibraryViewState extends ConsumerState<LibraryView> {
   Future<void> _chooseSort() async {
     final l = context.l10n;
     final sort = await chooseOption(context, l.sort, [
-      (value: LibrarySort.title, label: l.sortTitle, icon: Icons.sort_by_alpha),
+      (
+        value: LibrarySort.title,
+        label: l.sortTitle,
+        icon: Icons.sort_by_alpha_rounded,
+      ),
       (
         value: LibrarySort.artist,
         label: l.sortArtist,
-        icon: Icons.person_outline,
+        icon: Icons.person_outline_rounded,
       ),
       (
         value: LibrarySort.recentlyAdded,
         label: l.sortAdded,
-        icon: Icons.schedule,
+        icon: Icons.schedule_rounded,
       ),
     ]);
     if (mounted && sort != null) setState(() => _sort = sort);
@@ -90,139 +96,131 @@ class _LibraryViewState extends ConsumerState<LibraryView> {
     final query = searchable(_query.text);
     final tracks = _matchingTracks(ref.watch(visibleTracksProvider), query);
     final group = _category.group;
-    final last = ref.watch(visibleTracksProvider).isEmpty ? null : recent;
-    final header = <Widget>[
-      if (last == null)
-        Card(
-          key: const ValueKey('library-welcome'),
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: SectionTitle(l.welcomeTitle, subtitle: l.welcomeMessage),
-          ),
-        )
-      else
-        Card(
-          key: const ValueKey('library-recent'),
-          clipBehavior: Clip.antiAlias,
-          child: Column(
-            children: [
-              InkWell(
-                key: const ValueKey('resume-last'),
-                onTap: () {
-                  if (ref.read(playbackProvider.notifier).resumeLast()) {
-                    openPlayer(context, ref);
-                  }
-                },
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Row(
-                    children: [
-                      CoverArt(art: last.art, size: 96),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              l.lastPlayed,
-                              style: Theme.of(context).textTheme.labelLarge,
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              last.title,
-                              style: Theme.of(context).textTheme.titleLarge,
-                            ),
-                            const SizedBox(height: 4),
-                            Text(last.artist),
-                            const SizedBox(height: 8),
-                            Row(
-                              children: [
-                                const Icon(Icons.play_arrow_rounded),
-                                const SizedBox(width: 4),
-                                Expanded(child: Text(l.resumeSong)),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              ListTile(
-                key: const ValueKey('open-last-album'),
-                leading: const Icon(Icons.album_outlined),
-                title: Text(l.openAlbum),
-                subtitle: Text(last.album),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => openScreen(
-                  context,
-                  GroupDetailScreen(
-                    name: last.album,
-                    kind: GroupKind.album,
-                    albumId: last.albumId,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      LibrarySearchBar(
-        controller: _query,
-        onAdd: () => openScreen(context, const ImportScreen()),
-      ),
-      const SizedBox(height: 8),
-      Row(
-        children: [
-          Expanded(
-            child: Text(
-              l.songCount(tracks.length),
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-          ),
-          IconButton(
-            key: const ValueKey('toggle-library-layout'),
-            tooltip: layout == LibraryLayout.list ? l.gridView : l.listView,
-            onPressed: () => ref
-                .read(preferencesProvider.notifier)
-                .libraryLayout(
-                  layout == LibraryLayout.list
-                      ? LibraryLayout.grid
-                      : LibraryLayout.list,
-                ),
-            icon: Icon(
-              layout == LibraryLayout.list
-                  ? Icons.grid_view_rounded
-                  : Icons.view_list_rounded,
-            ),
-          ),
-          IconButton(
-            tooltip: l.sort,
-            onPressed: _chooseSort,
-            icon: const Icon(Icons.sort_rounded),
-          ),
-        ],
-      ),
-      Wrap(
-        spacing: 8,
-        runSpacing: 6,
-        children: [
-          for (final category in LibraryCategory.values)
-            ChoiceChip(
-              label: Text(switch (category) {
-                LibraryCategory.songs => l.songs,
-                LibraryCategory.albums => l.albums,
-                LibraryCategory.artists => l.artists,
-                LibraryCategory.genres => l.genres,
-              }),
-              selected: category == _category,
-              onSelected: (_) => setState(() => _category = category),
-            ),
-        ],
-      ),
-      const SizedBox(height: 16),
-    ];
     final empty = ref.watch(visibleTracksProvider).isEmpty;
+    final last = empty ? null : recent;
+    final header = <Widget>[
+      if (!empty) ...[
+        SearchField(
+          key: const ValueKey('search-input'),
+          controller: _query,
+          hint: l.searchHint,
+        ),
+        const SizedBox(height: 8),
+        if (last != null)
+          Card(
+            key: const ValueKey('library-recent'),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              children: [
+                InkWell(
+                  key: const ValueKey('resume-last'),
+                  onTap: () {
+                    if (ref.read(playbackProvider.notifier).resumeLast()) {
+                      openPlayer(context, ref);
+                    }
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Row(
+                      children: [
+                        CoverArt(art: last.art, size: 96),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                l.lastPlayed,
+                                style: Theme.of(context).textTheme.labelLarge,
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                last.title,
+                                style: Theme.of(context).textTheme.titleLarge,
+                              ),
+                              const SizedBox(height: 4),
+                              Text(last.artist),
+                              const SizedBox(height: 8),
+                              Row(
+                                children: [
+                                  const Icon(Icons.play_arrow_rounded),
+                                  const SizedBox(width: 4),
+                                  Expanded(child: Text(l.resumeSong)),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                ListTile(
+                  key: const ValueKey('open-last-album'),
+                  leading: const Icon(Icons.album_outlined),
+                  title: Text(l.openAlbum),
+                  subtitle: Text(last.album),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => openScreen(
+                    context,
+                    GroupDetailScreen(
+                      name: last.album,
+                      kind: GroupKind.album,
+                      albumId: last.albumId,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                l.songCount(tracks.length),
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+            IconButton(
+              key: const ValueKey('toggle-library-layout'),
+              tooltip: layout == LibraryLayout.list ? l.gridView : l.listView,
+              onPressed: () => ref
+                  .read(preferencesProvider.notifier)
+                  .libraryLayout(
+                    layout == LibraryLayout.list
+                        ? LibraryLayout.grid
+                        : LibraryLayout.list,
+                  ),
+              icon: Icon(
+                layout == LibraryLayout.list
+                    ? Icons.grid_view_rounded
+                    : Icons.view_list_rounded,
+              ),
+            ),
+            IconButton(
+              tooltip: l.sort,
+              onPressed: _chooseSort,
+              icon: const Icon(Icons.sort_rounded),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        FilterChips(
+          options: [
+            (value: LibraryCategory.songs, label: l.songs),
+            (value: LibraryCategory.albums, label: l.albums),
+            (value: LibraryCategory.artists, label: l.artists),
+            (value: LibraryCategory.genres, label: l.genres),
+          ],
+          selected: _category,
+          onSelected: (category) => setState(() => _category = category),
+        ),
+        const SizedBox(height: 16),
+      ],
+    ];
     return Align(
       alignment: Alignment.topCenter,
       child: ConstrainedBox(
@@ -235,24 +233,34 @@ class _LibraryViewState extends ConsumerState<LibraryView> {
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
               sliver: SliverList.list(children: header),
             ),
-            if (empty || tracks.isEmpty)
+            if (empty)
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Center(
+                    child: EmptyState(
+                      key: const ValueKey('library-empty'),
+                      title: l.emptyLibrary,
+                      body: l.emptyLibraryBody,
+                      action: FilledButton.icon(
+                        onPressed: () =>
+                            openScreen(context, const ImportScreen()),
+                        icon: const Icon(Icons.add_rounded),
+                        label: Text(l.importMusic),
+                      ),
+                    ),
+                  ),
+                ),
+              )
+            else if (tracks.isEmpty)
               SliverPadding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 sliver: SliverToBoxAdapter(
-                  child: empty
-                      ? EmptyState(
-                          title: l.emptyLibrary,
-                          body: l.emptyLibraryBody,
-                          action: FilledButton(
-                            onPressed: () =>
-                                openScreen(context, const ImportScreen()),
-                            child: Text(l.importMusic),
-                          ),
-                        )
-                      : EmptyState(
-                          title: l.noResults,
-                          icon: Icons.search_off_rounded,
-                        ),
+                  child: EmptyState(
+                    title: l.noResults,
+                    icon: Icons.search_off_rounded,
+                  ),
                 ),
               )
             else if (group != null)
@@ -308,7 +316,7 @@ class _LibraryViewState extends ConsumerState<LibraryView> {
                   },
                 ),
               ),
-            const SliverToBoxAdapter(child: SizedBox(height: 32)),
+            if (!empty) const SliverToBoxAdapter(child: SizedBox(height: 32)),
           ],
         ),
       ),
@@ -340,7 +348,7 @@ class _LibraryViewState extends ConsumerState<LibraryView> {
     if (_sort == LibrarySort.title) {
       albums.sort((a, b) => searchable(a.name).compareTo(searchable(b.name)));
     }
-    return [for (final album in albums) Card(child: AlbumTile(album: album))];
+    return [for (final album in albums) AlbumTile(album: album)];
   }
 
   List<Widget> _namedGroups(
@@ -355,86 +363,23 @@ class _LibraryViewState extends ConsumerState<LibraryView> {
     }
     return [
       for (final name in names)
-        Card(
-          child: ListTile(
-            contentPadding: const EdgeInsets.all(12),
-            leading: CoverArt(
-              art: tracks.firstWhere((track) => nameOf(track) == name).art,
-              size: 52,
-            ),
-            title: Text(name),
-            subtitle: Text(
-              context.l10n.songCount(
-                tracks.where((track) => nameOf(track) == name).length,
-              ),
-            ),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () =>
-                openScreen(context, GroupDetailScreen(name: name, kind: kind)),
+        ListTile(
+          contentPadding: const EdgeInsets.symmetric(vertical: 4),
+          leading: CoverArt(
+            art: tracks.firstWhere((track) => nameOf(track) == name).art,
+            size: 48,
           ),
+          title: Text(name),
+          subtitle: Text(
+            context.l10n.songCount(
+              tracks.where((track) => nameOf(track) == name).length,
+            ),
+          ),
+          trailing: const Icon(Icons.chevron_right_rounded),
+          onTap: () =>
+              openScreen(context, GroupDetailScreen(name: name, kind: kind)),
         ),
     ];
-  }
-}
-
-class LibrarySearchBar extends StatelessWidget {
-  const LibrarySearchBar({
-    super.key,
-    required this.controller,
-    required this.onAdd,
-  });
-  final TextEditingController controller;
-  final VoidCallback onAdd;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        Expanded(
-          child: Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
-              color: colors.tertiary.withValues(alpha: .03),
-              border: Border.all(color: colors.tertiary.withValues(alpha: .22)),
-            ),
-            child: TextField(
-              key: const ValueKey('search-input'),
-              controller: controller,
-              textInputAction: TextInputAction.search,
-              inputFormatters: [LengthLimitingTextInputFormatter(200)],
-              onSubmitted: (_) => FocusScope.of(context).unfocus(),
-              decoration: InputDecoration(
-                labelText: context.l10n.searchHint,
-                filled: false,
-                border: InputBorder.none,
-                enabledBorder: InputBorder.none,
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(16),
-                  borderSide: BorderSide(color: colors.primary, width: 2),
-                ),
-                prefixIcon: Icon(Icons.search_rounded, color: colors.tertiary),
-                suffixIcon: controller.text.isEmpty
-                    ? null
-                    : IconButton(
-                        tooltip: context.l10n.clearSearch,
-                        onPressed: controller.clear,
-                        icon: const Icon(Icons.close_rounded),
-                      ),
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(width: 8),
-        IconButton(
-          key: const ValueKey('library-add'),
-          tooltip: context.l10n.importMusic,
-          onPressed: onAdd,
-          icon: const Icon(Icons.add_rounded),
-        ),
-      ],
-    );
   }
 }
 
@@ -452,7 +397,7 @@ class TrackGridTile extends StatelessWidget {
   Widget build(BuildContext context) => Material(
     key: ValueKey('grid-track-${track.id}'),
     clipBehavior: Clip.antiAlias,
-    borderRadius: BorderRadius.circular(20),
+    borderRadius: BorderRadius.circular(surfaceRadius),
     color: Theme.of(context).colorScheme.surfaceContainer,
     child: Stack(
       fit: StackFit.expand,
@@ -513,7 +458,7 @@ class TrackGridTile extends StatelessWidget {
               backgroundColor: Colors.black.withValues(alpha: .45),
             ),
             onPressed: onMore,
-            icon: const Icon(Icons.more_horiz),
+            icon: const Icon(Icons.more_horiz_rounded),
           ),
         ),
       ],
@@ -561,8 +506,10 @@ class GroupDetailScreen extends ConsumerWidget {
                 ? context.l10n.removeFavorite
                 : context.l10n.addFavorite,
             icon: Icon(
-              favorite ? Icons.favorite : Icons.favorite_outline,
-              color: favorite ? Colors.redAccent : null,
+              favorite
+                  ? Icons.favorite_rounded
+                  : Icons.favorite_outline_rounded,
+              color: favorite ? Theme.of(context).colorScheme.favorite : null,
             ),
             onPressed: () => ref
                 .read(libraryProvider.notifier)
@@ -615,12 +562,13 @@ class AlbumTile extends StatelessWidget {
         : album.artist;
     return ListTile(
       key: ValueKey(album.id),
+      contentPadding: const EdgeInsets.symmetric(vertical: 4),
       leading: CoverArt(art: album.art, size: 48),
       title: Text(name),
       subtitle: Text(
         '$artist · ${context.l10n.songCount(album.tracks.length)}',
       ),
-      trailing: const Icon(Icons.chevron_right),
+      trailing: const Icon(Icons.chevron_right_rounded),
       onTap: () => openScreen(
         context,
         GroupDetailScreen(name: name, kind: GroupKind.album, albumId: album.id),

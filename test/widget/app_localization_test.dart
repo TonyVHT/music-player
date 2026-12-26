@@ -8,7 +8,7 @@ void main() {
   testWidgets('uses English for an English device locale', (tester) async {
     await pumpLocalizedApp(tester, const [Locale('en', 'US')]);
 
-    expect(find.text('Your music, your way.'), findsOneWidget);
+    expect(find.text('Your library is empty'), findsOneWidget);
     expect(find.text('MusicXFlow'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -18,7 +18,7 @@ void main() {
   ) async {
     await pumpLocalizedApp(tester, const [Locale('es', 'MX')]);
 
-    expect(find.text('Tu música, a tu manera.'), findsOneWidget);
+    expect(find.text('Tu biblioteca está vacía'), findsOneWidget);
     expect(find.text('MusicXFlow'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -31,7 +31,7 @@ void main() {
     final homeContext = tester.element(find.byType(HomeScreen));
 
     expect(Localizations.localeOf(homeContext), const Locale('en'));
-    expect(find.text('Your music, your way.'), findsOneWidget);
+    expect(find.text('Your library is empty'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -43,8 +43,8 @@ void main() {
     tester.binding.platformDispatcher.localesTestValue = const [Locale('es')];
     await tester.pumpAndSettle();
 
-    expect(find.text('Tu música, a tu manera.'), findsOneWidget);
-    expect(find.text('Your music, your way.'), findsNothing);
+    expect(find.text('Tu biblioteca está vacía'), findsOneWidget);
+    expect(find.text('Your library is empty'), findsNothing);
     expect(find.text('MusicXFlow'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

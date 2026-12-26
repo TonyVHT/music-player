@@ -20,13 +20,13 @@ Future<void> showTrackActions(
     (
       value: 'favorite',
       label: favorite ? l.removeFavorite : l.addFavorite,
-      icon: favorite ? Icons.favorite : Icons.favorite_outline,
+      icon: favorite ? Icons.favorite_rounded : Icons.favorite_outline_rounded,
     ),
-    (value: 'next', label: l.playNext, icon: Icons.playlist_play),
-    (value: 'queue', label: l.addQueue, icon: Icons.queue_music),
-    (value: 'playlist', label: l.addPlaylist, icon: Icons.playlist_add),
+    (value: 'next', label: l.playNext, icon: Icons.playlist_play_rounded),
+    (value: 'queue', label: l.addQueue, icon: Icons.queue_music_rounded),
+    (value: 'playlist', label: l.addPlaylist, icon: Icons.playlist_add_rounded),
     if (onEqualizer != null)
-      (value: 'equalizer', label: l.equalizer, icon: Icons.graphic_eq),
+      (value: 'equalizer', label: l.equalizer, icon: Icons.graphic_eq_rounded),
   ]);
   if (!context.mounted || action == null) return;
   final library = ref.read(libraryProvider.notifier);
@@ -57,8 +57,12 @@ Future<void> choosePlaylist(
   final playlists = ref.read(libraryProvider).playlists;
   var id = await chooseOption(context, l.addPlaylist, [
     for (final playlist in playlists)
-      (value: playlist.id, label: playlist.name, icon: Icons.queue_music),
-    (value: '__new', label: l.createPlaylist, icon: Icons.add),
+      (
+        value: playlist.id,
+        label: playlist.name,
+        icon: Icons.queue_music_rounded,
+      ),
+    (value: '__new', label: l.createPlaylist, icon: Icons.add_rounded),
   ]);
   if (!context.mounted || id == null) return;
   if (id == '__new') {

@@ -43,42 +43,29 @@ Future<void> dragRow(
 void main() {
   WidgetController.hitTestWarningShouldBeFatal = true;
 
-  testWidgets(
-    'first visit welcomes; recent artwork resumes the song and opens its album',
-    (tester) async {
-      final container = await mountInterface(tester);
-      expect(find.byKey(const ValueKey('library-welcome')), findsOneWidget);
-      expect(find.byKey(const ValueKey('library-recent')), findsNothing);
-      expect(
-        find.descendant(
-          of: find.byType(AppBar),
-          matching: find.byType(IconButton),
-        ),
-        findsNothing,
-      );
-      await tapVisible(tester, find.byKey(const ValueKey('library-track-t1')));
-      final controller = container.read(playbackProvider.notifier);
-      controller.seek(37);
-      controller.togglePlay();
-      await tester.pumpAndSettle();
-      await tapVisible(tester, find.byKey(const ValueKey('minimize-player')));
-      await top(tester);
-      expect(find.byKey(const ValueKey('library-recent')), findsOneWidget);
-      expect(find.byKey(const ValueKey('library-welcome')), findsNothing);
-      await tapVisible(tester, find.byKey(const ValueKey('open-last-album')));
-      expect(find.byType(GroupDetailScreen), findsOneWidget);
-      expect(container.read(playbackProvider).playing, isFalse);
-      await back(tester);
-      await top(tester);
-      await tapVisible(tester, find.byKey(const ValueKey('resume-last')));
-      expect(
-        container.read(playbackPositionProvider),
-        inInclusiveRange(37, 39),
-      );
-      expect(container.read(playbackProvider).playing, isTrue);
-      expect(find.byType(PlayerScreen), findsOneWidget);
-    },
-  );
+  testWidgets('recent artwork resumes the song and opens its album', (
+    tester,
+  ) async {
+    final container = await mountInterface(tester);
+    expect(find.byKey(const ValueKey('library-recent')), findsNothing);
+    await tapVisible(tester, find.byKey(const ValueKey('library-track-t1')));
+    final controller = container.read(playbackProvider.notifier);
+    controller.seek(37);
+    controller.togglePlay();
+    await tester.pumpAndSettle();
+    await tapVisible(tester, find.byKey(const ValueKey('minimize-player')));
+    await top(tester);
+    expect(find.byKey(const ValueKey('library-recent')), findsOneWidget);
+    await tapVisible(tester, find.byKey(const ValueKey('open-last-album')));
+    expect(find.byType(GroupDetailScreen), findsOneWidget);
+    expect(container.read(playbackProvider).playing, isFalse);
+    await back(tester);
+    await top(tester);
+    await tapVisible(tester, find.byKey(const ValueKey('resume-last')));
+    expect(container.read(playbackPositionProvider), inInclusiveRange(37, 39));
+    expect(container.read(playbackProvider).playing, isTrue);
+    expect(find.byType(PlayerScreen), findsOneWidget);
+  });
 
   testWidgets(
     'inline search clears and list/grid use the same long-press menu',
@@ -211,16 +198,6 @@ void main() {
       expect(container.read(playbackProvider).current?.id, 't2');
       expect(container.read(playbackPositionProvider), greaterThan(0));
       expect(find.byKey(const ValueKey('open-equalizer')), findsNothing);
-      expect(
-        tester.getTopLeft(find.byKey(const ValueKey('open-queue'))).dy,
-        greaterThanOrEqualTo(tester.getBottomRight(slider).dy),
-      );
-      expect(
-        tester.getTopLeft(find.byKey(const ValueKey('open-queue'))).dx,
-        lessThan(
-          tester.getTopLeft(find.byKey(const ValueKey('player-favorite'))).dx,
-        ),
-      );
       final semantics = tester.ensureSemantics();
       try {
         await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
@@ -352,12 +329,12 @@ void main() {
     tester,
   ) async {
     final container = await mountInterface(tester);
-    await tapVisible(tester, find.byKey(const ValueKey('nav-4')));
+    await tapVisible(tester, find.byKey(const ValueKey('open-settings')));
     final setting = find.byKey(const ValueKey('continue-after-album'));
     await tapVisible(tester, setting);
     expect(container.read(playbackProvider).continueAfterAlbum, isFalse);
-    await tapVisible(tester, find.byKey(const ValueKey('nav-0')));
-    await tapVisible(tester, find.byKey(const ValueKey('nav-4')));
+    await back(tester);
+    await tapVisible(tester, find.byKey(const ValueKey('open-settings')));
     await tester.scrollUntilVisible(
       setting,
       180,

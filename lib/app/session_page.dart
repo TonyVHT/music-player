@@ -10,6 +10,7 @@ class SessionPage extends StatelessWidget {
     this.actions = const [],
     this.showMiniPlayer = true,
     this.leading,
+    this.compactTitle = false,
   });
   final String title;
   final Widget child;
@@ -17,13 +18,25 @@ class SessionPage extends StatelessWidget {
   final Widget? leading;
   final bool showMiniPlayer;
 
+  /// Centers a smaller title on screens whose content is the main heading.
+  final bool compactTitle;
+
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(title), actions: actions, leading: leading),
+    appBar: AppBar(
+      title: Text(title),
+      centerTitle: compactTitle ? true : null,
+      titleTextStyle: compactTitle
+          ? Theme.of(context).textTheme.titleSmall
+                ?.copyWith(fontWeight: FontWeight.w600)
+          : null,
+      actions: actions,
+      leading: leading,
+    ),
     body: SafeArea(top: false, bottom: false, child: child),
     bottomNavigationBar:
         showMiniPlayer && MediaQuery.viewInsetsOf(context).bottom == 0
-        ? const SafeArea(top: false, child: MiniPlayer())
+        ? const MiniPlayerDock()
         : null,
   );
 }

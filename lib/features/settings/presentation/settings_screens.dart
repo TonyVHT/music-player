@@ -11,6 +11,13 @@ import '../../library/presentation/library_screens.dart';
 import '../../playback/application/playback_session_controller.dart';
 import '../../playback/presentation/sound_screens.dart';
 
+class SettingsScreen extends StatelessWidget {
+  const SettingsScreen({super.key});
+  @override
+  Widget build(BuildContext context) =>
+      SessionPage(title: context.l10n.settings, child: const SettingsView());
+}
+
 class SettingsView extends ConsumerWidget {
   const SettingsView({super.key});
   Widget _group(BuildContext context, String title, List<Widget> children) =>
@@ -23,8 +30,9 @@ class SettingsView extends ConsumerWidget {
               header: true,
               child: Text(
                 title,
-                style: Theme.of(context).textTheme.titleSmall
-                    ?.copyWith(color: Theme.of(context).colorScheme.primary),
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
             ),
           ),
@@ -48,26 +56,31 @@ class SettingsView extends ConsumerWidget {
     return ReadingList(
       maxWidth: 640,
       children: [
-        Text(l.sessionStorageNotice),
+        Text(
+          l.sessionStorageNotice,
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
         _group(context, l.general, [
           ListTile(
-            leading: const Icon(Icons.language),
+            leading: const Icon(Icons.language_rounded),
             title: Text(l.language),
             subtitle: Text(switch (preferences.language) {
               'es' => 'Español',
               'en' => 'English',
               _ => l.systemLanguage,
             }),
-            trailing: const Icon(Icons.chevron_right),
+            trailing: const Icon(Icons.chevron_right_rounded),
             onTap: () async {
               final language = await chooseOption(context, l.language, [
                 (
                   value: 'system',
                   label: l.systemLanguage,
-                  icon: Icons.phone_android,
+                  icon: Icons.phone_android_rounded,
                 ),
-                (value: 'es', label: 'Español', icon: Icons.language),
-                (value: 'en', label: 'English', icon: Icons.language),
+                (value: 'es', label: 'Español', icon: Icons.language_rounded),
+                (value: 'en', label: 'English', icon: Icons.language_rounded),
               ]);
               if (!context.mounted || language == null) return;
               ref.read(preferencesProvider.notifier).language(language);
@@ -81,13 +94,13 @@ class SettingsView extends ConsumerWidget {
               ThemeMode.light => l.lightTheme,
               ThemeMode.dark => l.darkTheme,
             }),
-            trailing: const Icon(Icons.chevron_right),
+            trailing: const Icon(Icons.chevron_right_rounded),
             onTap: () async {
               final theme = await chooseOption(context, l.appearance, [
                 (
                   value: ThemeMode.system,
                   label: l.systemTheme,
-                  icon: Icons.brightness_auto,
+                  icon: Icons.brightness_auto_rounded,
                 ),
                 (
                   value: ThemeMode.light,
@@ -105,9 +118,9 @@ class SettingsView extends ConsumerWidget {
             },
           ),
           ListTile(
-            leading: const Icon(Icons.graphic_eq),
+            leading: const Icon(Icons.graphic_eq_rounded),
             title: Text(l.equalizer),
-            trailing: const Icon(Icons.chevron_right),
+            trailing: const Icon(Icons.chevron_right_rounded),
             onTap: () => openScreen(context, const EqualizerScreen()),
           ),
         ]),
@@ -126,7 +139,7 @@ class SettingsView extends ConsumerWidget {
           ListTile(
             leading: const Icon(Icons.library_add_outlined),
             title: Text(l.importMusic),
-            trailing: const Icon(Icons.chevron_right),
+            trailing: const Icon(Icons.chevron_right_rounded),
             onTap: () => openScreen(context, const ImportScreen()),
           ),
           ListTile(
@@ -152,13 +165,13 @@ class SettingsView extends ConsumerWidget {
           ListTile(
             leading: const Icon(Icons.system_update_outlined),
             title: Text(l.updates),
-            trailing: const Icon(Icons.chevron_right),
+            trailing: const Icon(Icons.chevron_right_rounded),
             onTap: () => openScreen(context, const UpdatesScreen()),
           ),
           ListTile(
-            leading: const Icon(Icons.info_outline),
+            leading: const Icon(Icons.info_outline_rounded),
             title: Text(l.about),
-            trailing: const Icon(Icons.chevron_right),
+            trailing: const Icon(Icons.chevron_right_rounded),
             onTap: () => openScreen(context, const AboutScreen()),
           ),
         ]),
@@ -172,12 +185,7 @@ class UpdatesScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SessionPage(
     title: context.l10n.updates,
-    child: ReadingList(
-      children: [
-        SectionTitle(context.l10n.updates),
-        Text(context.l10n.updatesNotConfigured),
-      ],
-    ),
+    child: ReadingList(children: [Text(context.l10n.updatesNotConfigured)]),
   );
 }
 
@@ -211,7 +219,7 @@ class AboutScreen extends StatelessWidget {
           ListTile(
             leading: const Icon(Icons.description_outlined),
             title: Text(l.license),
-            trailing: const Icon(Icons.chevron_right),
+            trailing: const Icon(Icons.chevron_right_rounded),
             onTap: () => openScreen(
               context,
               LegalTextScreen(title: l.license, asset: 'LICENSE'),
@@ -238,7 +246,7 @@ class AboutScreen extends StatelessWidget {
           ListTile(
             leading: const Icon(Icons.balance_outlined),
             title: Text(l.licenses),
-            trailing: const Icon(Icons.chevron_right),
+            trailing: const Icon(Icons.chevron_right_rounded),
             onTap: () => openScreen(context, const LicensesScreen()),
           ),
         ],

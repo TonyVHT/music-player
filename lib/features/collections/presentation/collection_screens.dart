@@ -1,4 +1,3 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -6,8 +5,10 @@ import '../../../app/session_page.dart';
 import '../../../core/music/music_models.dart';
 import '../../../shared/localization.dart';
 import '../../../shared/widgets/common.dart';
+import '../../../shared/widgets/filter_chips.dart';
 import '../../../shared/widgets/input_sheet.dart';
 import '../../../shared/widgets/reorderable_reading_list.dart';
+import '../../../shared/widgets/search_field.dart';
 import '../../library/application/library_controller.dart';
 import '../../library/presentation/library_screens.dart';
 import '../../playback/presentation/playback_widgets.dart';
@@ -36,11 +37,17 @@ class PlaylistsView extends ConsumerWidget {
     final l = context.l10n;
     return ReadingList(
       children: [
-        SectionTitle(l.playlists, subtitle: l.playlistCaption),
+        Text(
+          l.playlistCaption,
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 16),
         FilledButton.icon(
           key: const ValueKey('create-playlist'),
           onPressed: () => _create(context, ref),
-          icon: const Icon(Icons.add),
+          icon: const Icon(Icons.add_rounded),
           label: Text(l.createPlaylist),
         ),
         SectionTitle(l.yourPlaylists),
@@ -52,39 +59,42 @@ class PlaylistsView extends ConsumerWidget {
               leading: const Icon(Icons.queue_music_rounded, size: 32),
               title: Text(playlist.name),
               subtitle: Text(l.songCount(playlist.trackIds.length)),
-              trailing: const Icon(Icons.chevron_right),
+              trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () =>
                   openScreen(context, PlaylistDetailScreen(id: playlist.id)),
             ),
           ),
-        SectionTitle(l.automaticCollections),
-        SectionTitle(l.albums),
-        for (final album in state.albums.values) AlbumTile(album: album),
-        for (final group in [
-          (
-            kind: GroupKind.artist,
-            label: l.artists,
-            icon: Icons.person_outline,
-            names: state.tracks.map((track) => track.artist).toSet(),
-          ),
-          (
-            kind: GroupKind.genre,
-            label: l.genres,
-            icon: Icons.category_outlined,
-            names: state.tracks.map((track) => track.genre).toSet(),
-          ),
-        ]) ...[
-          SectionTitle(group.label),
-          for (final name in group.names)
-            ListTile(
-              leading: Icon(group.icon),
-              title: Text(name),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => openScreen(
-                context,
-                GroupDetailScreen(name: name, kind: group.kind),
-              ),
+        if (state.tracks.isNotEmpty) ...[
+          SectionTitle(l.automaticCollections),
+          SectionTitle(l.albums),
+          for (final album in state.albums.values) AlbumTile(album: album),
+          for (final group in [
+            (
+              kind: GroupKind.artist,
+              label: l.artists,
+              icon: Icons.person_outline_rounded,
+              names: state.tracks.map((track) => track.artist).toSet(),
             ),
+            (
+              kind: GroupKind.genre,
+              label: l.genres,
+              icon: Icons.category_outlined,
+              names: state.tracks.map((track) => track.genre).toSet(),
+            ),
+          ]) ...[
+            SectionTitle(group.label),
+            for (final name in group.names)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(group.icon),
+                title: Text(name),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => openScreen(
+                  context,
+                  GroupDetailScreen(name: name, kind: group.kind),
+                ),
+              ),
+          ],
         ],
       ],
     );
@@ -103,7 +113,7 @@ class PlaylistDetailScreen extends ConsumerWidget {
     final l = context.l10n;
     final action = await chooseOption(context, playlist.name, [
       (value: 'rename', label: l.rename, icon: Icons.edit_outlined),
-      (value: 'delete', label: l.delete, icon: Icons.delete_outline),
+      (value: 'delete', label: l.delete, icon: Icons.delete_outline_rounded),
     ]);
     if (!context.mounted || action == null) return;
     if (action == 'rename') {
@@ -143,11 +153,12 @@ class PlaylistDetailScreen extends ConsumerWidget {
       (
         value: 'remove',
         label: l.removePlaylistTrack,
-        icon: Icons.remove_circle_outline,
+        icon: Icons.remove_circle_outline_rounded,
       ),
-      if (index > 0) (value: 'up', label: l.moveUp, icon: Icons.arrow_upward),
+      if (index > 0)
+        (value: 'up', label: l.moveUp, icon: Icons.arrow_upward_rounded),
       if (index < playlist.entries.length - 1)
-        (value: 'down', label: l.moveDown, icon: Icons.arrow_downward),
+        (value: 'down', label: l.moveDown, icon: Icons.arrow_downward_rounded),
     ]);
     if (!context.mounted || action == null) return;
     final controller = ref.read(libraryProvider.notifier);
@@ -191,7 +202,7 @@ class PlaylistDetailScreen extends ConsumerWidget {
         IconButton(
           tooltip: l.more,
           onPressed: () => _actions(context, ref, playlist),
-          icon: const Icon(Icons.more_horiz),
+          icon: const Icon(Icons.more_horiz_rounded),
         ),
       ],
       child: ReorderableReadingList(
@@ -220,7 +231,7 @@ class PlaylistDetailScreen extends ConsumerWidget {
                 key: const ValueKey('add-songs'),
                 onPressed: () =>
                     openScreen(context, SelectSongsScreen(playlistId: id)),
-                icon: const Icon(Icons.add),
+                icon: const Icon(Icons.add_rounded),
                 label: Text(l.addSongs),
               ),
             ],
@@ -248,7 +259,7 @@ class PlaylistDetailScreen extends ConsumerWidget {
                   children: [
                     IconButton(
                       tooltip: l.more,
-                      icon: const Icon(Icons.more_horiz),
+                      icon: const Icon(Icons.more_horiz_rounded),
                       onPressed: () =>
                           _trackActions(context, ref, playlist, i, track),
                     ),
@@ -280,7 +291,7 @@ class PlaylistDetailScreen extends ConsumerWidget {
                   onPressed: () => ref
                       .read(libraryProvider.notifier)
                       .removePlaylistTrack(id, i),
-                  icon: const Icon(Icons.remove_circle_outline),
+                  icon: const Icon(Icons.remove_circle_outline_rounded),
                 ),
               ),
         ],
@@ -299,6 +310,15 @@ class SelectSongsScreen extends ConsumerStatefulWidget {
 class _SelectSongsScreenState extends ConsumerState<SelectSongsScreen> {
   final _selected = <String>{};
   final _search = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _search.addListener(_queryChanged);
+  }
+
+  void _queryChanged() => setState(() {});
+
   @override
   void dispose() {
     _search.dispose();
@@ -320,15 +340,7 @@ class _SelectSongsScreenState extends ConsumerState<SelectSongsScreen> {
       title: l.selectSongs,
       child: ReadingList(
         children: [
-          TextField(
-            controller: _search,
-            inputFormatters: [LengthLimitingTextInputFormatter(200)],
-            decoration: InputDecoration(
-              labelText: l.search,
-              prefixIcon: const Icon(Icons.search),
-            ),
-            onChanged: (_) => setState(() {}),
-          ),
+          SearchField(controller: _search, hint: l.searchHint),
           const SizedBox(height: 12),
           FilledButton(
             key: const ValueKey('confirm-add-songs'),
@@ -350,6 +362,7 @@ class _SelectSongsScreenState extends ConsumerState<SelectSongsScreen> {
           for (final track in tracks)
             CheckboxListTile(
               key: ValueKey('select-${track.id}'),
+              contentPadding: EdgeInsets.zero,
               value: _selected.contains(track.id),
               title: Text(track.title),
               subtitle: Text(track.artist),
@@ -397,26 +410,22 @@ class _FavoritesViewState extends ConsumerState<FavoritesView> {
     ];
     return ReadingList(
       children: [
-        SectionTitle(l.favorites),
-        Wrap(
-          spacing: 8,
-          children: [
-            ChoiceChip(
-              label: Text(l.songs),
-              selected: !_albums,
-              onSelected: (_) => setState(() => _albums = false),
-            ),
-            ChoiceChip(
-              label: Text(l.albums),
-              selected: _albums,
-              onSelected: (_) => setState(() => _albums = true),
-            ),
+        FilterChips(
+          options: [
+            (value: false, label: l.songs),
+            (value: true, label: l.albums),
           ],
+          selected: _albums,
+          onSelected: (albums) => setState(() => _albums = albums),
         ),
+        const SizedBox(height: 12),
         if ((_albums && albums.isEmpty) || (!_albums && tracks.isEmpty))
-          EmptyState(title: l.emptyFavorites, icon: Icons.favorite_outline),
+          EmptyState(
+            title: l.emptyFavorites,
+            icon: Icons.favorite_outline_rounded,
+          ),
         if (_albums)
-          for (final album in albums) Card(child: AlbumTile(album: album))
+          for (final album in albums) AlbumTile(album: album)
         else
           for (final track in tracks)
             TrackTile(
@@ -460,24 +469,17 @@ class _RecentViewState extends ConsumerState<RecentView> {
     ];
     return ReadingList(
       children: [
-        SectionTitle(l.recent),
-        Wrap(
-          spacing: 8,
-          children: [
-            ChoiceChip(
-              label: Text(l.songs),
-              selected: !_albums,
-              onSelected: (_) => setState(() => _albums = false),
-            ),
-            ChoiceChip(
-              label: Text(l.albums),
-              selected: _albums,
-              onSelected: (_) => setState(() => _albums = true),
-            ),
+        FilterChips(
+          options: [
+            (value: false, label: l.songs),
+            (value: true, label: l.albums),
           ],
+          selected: _albums,
+          onSelected: (albums) => setState(() => _albums = albums),
         ),
+        const SizedBox(height: 12),
         if (_albums ? albums.isEmpty : tracks.isEmpty)
-          EmptyState(title: l.emptyRecent, icon: Icons.history_rounded),
+          EmptyState(title: l.emptyRecent, icon: Icons.watch_later_outlined),
         if (_albums) ...[
           for (final album in albums) AlbumTile(album: album),
         ] else ...[

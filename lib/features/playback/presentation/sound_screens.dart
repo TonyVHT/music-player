@@ -84,7 +84,7 @@ class EqualizerScreen extends ConsumerWidget {
             child: ListTile(
               title: Text(l.presets),
               subtitle: Text(presetName(context, state.preset, state)),
-              trailing: const Icon(Icons.chevron_right),
+              trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () => openScreen(context, const PresetsScreen()),
             ),
           ),
@@ -205,7 +205,7 @@ class PresetsScreen extends ConsumerWidget {
     final action = await chooseOption(context, preset.name, [
       (value: 'update', label: l.updatePreset, icon: Icons.save_outlined),
       (value: 'rename', label: l.rename, icon: Icons.edit_outlined),
-      (value: 'delete', label: l.delete, icon: Icons.delete_outline),
+      (value: 'delete', label: l.delete, icon: Icons.delete_outline_rounded),
     ]);
     if (!context.mounted || action == null) return;
     if (action == 'update') {
@@ -248,7 +248,7 @@ class PresetsScreen extends ConsumerWidget {
             ListTile(
               title: Text(presetName(context, id, state)),
               trailing: state.preset == id
-                  ? const Icon(Icons.check_circle_outline)
+                  ? const Icon(Icons.check_circle_outline_rounded)
                   : null,
               selected: state.preset == id,
               onTap: () =>
@@ -262,12 +262,12 @@ class PresetsScreen extends ConsumerWidget {
               selected: state.preset == preset.id,
               leading: Icon(
                 state.preset == preset.id
-                    ? Icons.check_circle_outline
-                    : Icons.bookmark_outline,
+                    ? Icons.check_circle_outline_rounded
+                    : Icons.bookmark_outline_rounded,
               ),
               trailing: IconButton(
                 tooltip: l.more,
-                icon: const Icon(Icons.more_horiz),
+                icon: const Icon(Icons.more_horiz_rounded),
                 onPressed: () => _actions(context, ref, preset),
               ),
               onTap: () =>
@@ -276,7 +276,7 @@ class PresetsScreen extends ConsumerWidget {
           const SizedBox(height: 16),
           FilledButton.icon(
             onPressed: () => saveEqualizerPreset(context, ref),
-            icon: const Icon(Icons.add),
+            icon: const Icon(Icons.add_rounded),
             label: Text(l.savePreset),
           ),
         ],

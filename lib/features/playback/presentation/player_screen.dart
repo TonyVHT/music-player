@@ -1,7 +1,10 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/session_page.dart';
+import '../../../app/theme.dart';
 import '../../../core/audio/audio_engine_failure.dart';
 import '../../../core/music/music_models.dart';
 import '../../../shared/localization.dart';
@@ -88,6 +91,8 @@ class _PlayerPage extends ConsumerWidget {
         child: ReadingList(children: [EmptyState(title: l.queueEmpty)]),
       );
     }
+    final colors = Theme.of(context).colorScheme;
+    final secondary = colors.onSurfaceVariant;
     final favorite = ref.watch(
       libraryProvider.select((s) => s.favorites.contains(track.id)),
     );
@@ -114,147 +119,186 @@ class _PlayerPage extends ConsumerWidget {
       size: size,
     );
 
-    final controls = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
+    // Text and artwork sit on 20 px margins. Icon rows use 8 px because each
+    // 48 px target already insets its 24 px glyph by 12.
+    const textMargin = EdgeInsets.symmetric(horizontal: 20);
+    const iconMargin = EdgeInsets.symmetric(horizontal: 8);
+    Widget details([Widget? trailing]) => Padding(
+      padding: const EdgeInsets.only(left: 20, right: 8, top: 16),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  track.title,
+                  key: ValueKey(
+                    displayTrack == null
+                        ? 'player-track-title'
+                        : 'preview-track-title',
+                  ),
+                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -.5,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '${track.artist} · ${track.album}',
+                  style: Theme.of(context).textTheme.bodyLarge
+                      ?.copyWith(color: secondary),
+                ),
+                if (displayTrack == null && state.skippedCount > 0)
+                  Text(
+                    l.skippedTracks(state.skippedCount),
+                    key: const ValueKey('skipped-tracks'),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          IconButton(
+            key: const ValueKey('player-favorite'),
+            tooltip: favorite ? l.removeFavorite : l.addFavorite,
+            onPressed: () =>
+                ref.read(libraryProvider.notifier).toggleFavorite(track.id),
+            icon: Icon(
+              favorite
+                  ? Icons.favorite_rounded
+                  : Icons.favorite_outline_rounded,
+              color: favorite ? Theme.of(context).colorScheme.favorite : null,
+            ),
+          ),
+          ?trailing,
+        ],
+      ),
+    );
+    final progress = Column(
       children: [
-        Text(
-          track.title,
-          key: ValueKey(
-            displayTrack == null ? 'player-track-title' : 'preview-track-title',
-          ),
-          style: Theme.of(context).textTheme.headlineMedium
-              ?.copyWith(fontWeight: FontWeight.w700),
+        SliderTheme(
+          data: SliderTheme.of(context)
+              .copyWith(trackShape: const _SeekTrackShape()),
+          child: displayTrack == null
+              ? const _SeekBar()
+              : Slider(
+                  value: 0,
+                  max: track.seconds.toDouble(),
+                  onChanged: null,
+                ),
         ),
-        const SizedBox(height: 8),
-        Text('${track.artist} · ${track.album}'),
-        const SizedBox(height: 16),
-        if (displayTrack == null && state.skippedCount > 0)
-          Text(
-            l.skippedTracks(state.skippedCount),
-            key: const ValueKey('skipped-tracks'),
-          ),
-        if (displayTrack == null)
-          const _SeekBar()
-        else
-          Slider(value: 0, max: track.seconds.toDouble(), onChanged: null),
-        Row(
-          children: [
-            Expanded(
-              child: displayTrack == null
-                  ? const _PlaybackTime()
-                  : Text('0:00 / ${formatTime(track.seconds)}'),
-            ),
-            IconButton(
-              key: const ValueKey('open-queue'),
-              tooltip: l.queue,
-              onPressed: () => openScreen(context, const QueueScreen()),
-              icon: const Icon(Icons.queue_music_rounded),
-            ),
-            IconButton(
-              key: const ValueKey('player-favorite'),
-              tooltip: favorite ? l.removeFavorite : l.addFavorite,
-              onPressed: () =>
-                  ref.read(libraryProvider.notifier).toggleFavorite(track.id),
-              icon: Icon(
-                favorite ? Icons.favorite : Icons.favorite_outline,
-                color: favorite ? Colors.redAccent : null,
+        Padding(
+          padding: textMargin,
+          child: displayTrack == null
+              ? const _PlaybackTime()
+              : _TimeLabels(position: 0, duration: track.seconds),
+        ),
+      ],
+    );
+    final transport = Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(8, 16, 8, 0),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              IconButton(
+                tooltip: l.shuffle,
+                isSelected: state.shuffle,
+                color: state.shuffle ? colors.primary : secondary,
+                selectedIcon: const Icon(Icons.shuffle_on_rounded),
+                onPressed: controller.toggleShuffle,
+                icon: const Icon(Icons.shuffle_rounded),
               ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        Wrap(
-          alignment: WrapAlignment.center,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 4,
-          runSpacing: 8,
-          children: [
-            IconButton(
-              tooltip: l.shuffle,
-              isSelected: state.shuffle,
-              selectedIcon: const Icon(Icons.shuffle_on_rounded),
-              onPressed: controller.toggleShuffle,
-              icon: const Icon(Icons.shuffle_rounded),
-            ),
-            IconButton(
-              key: const ValueKey('player-previous'),
-              tooltip: l.previous,
-              onPressed:
-                  state.canNavigate &&
-                      !state.isOpening &&
-                      (state.hasPrevious || !blocked)
-                  ? () {
-                      if (!blocked && (!state.hasPrevious || canRestart)) {
-                        controller.skip(-1);
-                      } else {
-                        navigate(-1);
+              IconButton(
+                key: const ValueKey('player-previous'),
+                tooltip: l.previous,
+                onPressed:
+                    state.canNavigate &&
+                        !state.isOpening &&
+                        (state.hasPrevious || !blocked)
+                    ? () {
+                        if (!blocked && (!state.hasPrevious || canRestart)) {
+                          controller.skip(-1);
+                        } else {
+                          navigate(-1);
+                        }
                       }
-                    }
-                  : null,
-              icon: const Icon(Icons.skip_previous_rounded, size: 36),
-            ),
-            FilledButton(
-              key: const ValueKey('player-play'),
-              style: FilledButton.styleFrom(
-                minimumSize: const Size(72, 72),
-                shape: const CircleBorder(),
-                padding: EdgeInsets.zero,
+                    : null,
+                icon: const Icon(Icons.skip_previous_rounded, size: 36),
               ),
-              onPressed: blocked ? null : controller.togglePlay,
-              child: Tooltip(
-                message: state.playing ? l.pause : l.play,
-                child: Icon(
-                  state.playing
-                      ? Icons.pause_rounded
-                      : Icons.play_arrow_rounded,
-                  size: 42,
-                  semanticLabel: state.playing ? l.pause : l.play,
+              FilledButton(
+                key: const ValueKey('player-play'),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(72, 72),
+                  shape: const CircleBorder(),
+                  padding: EdgeInsets.zero,
+                ),
+                onPressed: blocked ? null : controller.togglePlay,
+                child: Tooltip(
+                  message: state.playing ? l.pause : l.play,
+                  child: Icon(
+                    state.playing
+                        ? Icons.pause_rounded
+                        : Icons.play_arrow_rounded,
+                    size: 42,
+                    semanticLabel: state.playing ? l.pause : l.play,
+                  ),
                 ),
               ),
-            ),
-            IconButton(
-              key: const ValueKey('player-next'),
-              tooltip: l.next,
-              onPressed: state.hasNext && state.canNavigate
-                  ? () => navigate(1)
-                  : null,
-              icon: const Icon(Icons.skip_next_rounded, size: 36),
-            ),
-            IconButton(
-              tooltip: switch (state.repeat) {
-                PlaybackRepeatMode.off => l.repeatOff,
-                PlaybackRepeatMode.queue => l.repeatAll,
-                PlaybackRepeatMode.one => l.repeatOne,
-              },
-              isSelected: state.repeat != PlaybackRepeatMode.off,
-              selectedIcon: Icon(
-                state.repeat == PlaybackRepeatMode.one
-                    ? Icons.repeat_one_rounded
-                    : Icons.repeat_on_rounded,
+              IconButton(
+                key: const ValueKey('player-next'),
+                tooltip: l.next,
+                onPressed: state.hasNext && state.canNavigate
+                    ? () => navigate(1)
+                    : null,
+                icon: const Icon(Icons.skip_next_rounded, size: 36),
               ),
-              onPressed: controller.cycleRepeat,
-              icon: Icon(
-                state.repeat == PlaybackRepeatMode.one
-                    ? Icons.repeat_one_rounded
-                    : Icons.repeat_rounded,
+              IconButton(
+                tooltip: switch (state.repeat) {
+                  PlaybackRepeatMode.off => l.repeatOff,
+                  PlaybackRepeatMode.queue => l.repeatAll,
+                  PlaybackRepeatMode.one => l.repeatOne,
+                },
+                isSelected: state.repeat != PlaybackRepeatMode.off,
+                color: state.repeat != PlaybackRepeatMode.off
+                    ? colors.primary
+                    : secondary,
+                selectedIcon: Icon(
+                  state.repeat == PlaybackRepeatMode.one
+                      ? Icons.repeat_one_rounded
+                      : Icons.repeat_on_rounded,
+                ),
+                onPressed: controller.cycleRepeat,
+                icon: Icon(
+                  state.repeat == PlaybackRepeatMode.one
+                      ? Icons.repeat_one_rounded
+                      : Icons.repeat_rounded,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
         if (blocked) ...[
           const SizedBox(height: 16),
-          Text(switch (state.failure) {
-            AudioEngineFailure.unsupportedSource ||
-            AudioEngineFailure.unsupportedFormat ||
-            AudioEngineFailure.sourceUnavailable => l.libraryUnavailable,
-            AudioEngineFailure.storageUnavailable => l.storageUnavailable,
-            AudioEngineFailure.outputUnavailable ||
-            AudioEngineFailure.initializationFailed ||
-            AudioEngineFailure.operationFailed ||
-            AudioEngineFailure.disposed => l.playbackError,
-            null => '',
-          }, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+          Padding(
+            padding: textMargin,
+            child: Text(
+              switch (state.failure) {
+                AudioEngineFailure.unsupportedSource ||
+                AudioEngineFailure.unsupportedFormat ||
+                AudioEngineFailure.sourceUnavailable => l.libraryUnavailable,
+                AudioEngineFailure.storageUnavailable => l.storageUnavailable,
+                AudioEngineFailure.outputUnavailable ||
+                AudioEngineFailure.initializationFailed ||
+                AudioEngineFailure.operationFailed ||
+                AudioEngineFailure.disposed => l.playbackError,
+                null => '',
+              },
+              textAlign: TextAlign.center,
+              style: TextStyle(color: colors.error),
+            ),
+          ),
           TextButton(
             onPressed: () {
               if (!controller.retry()) {
@@ -272,9 +316,16 @@ class _PlayerPage extends ConsumerWidget {
         ],
       ],
     );
+    final queueButton = IconButton(
+      key: const ValueKey('open-queue'),
+      tooltip: l.queue,
+      onPressed: () => openScreen(context, const QueueScreen()),
+      icon: const Icon(Icons.queue_music_rounded),
+    );
     return SessionPage(
       title: l.nowPlaying,
       showMiniPlayer: false,
+      compactTitle: true,
       leading: IconButton(
         key: const ValueKey('minimize-player'),
         tooltip: l.minimizePlayer,
@@ -286,37 +337,104 @@ class _PlayerPage extends ConsumerWidget {
           key: const ValueKey('player-more'),
           tooltip: l.more,
           onPressed: more,
-          icon: const Icon(Icons.more_horiz),
+          icon: const Icon(Icons.more_horiz_rounded),
         ),
       ],
       child: LayoutBuilder(
-        builder: (context, constraints) => ReadingList(
-          maxWidth: 1000,
-          physics: physics,
-          children: [
-            if (constraints.maxWidth >= 700)
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+        builder: (context, constraints) {
+          final insets = EdgeInsets.only(
+            top: 12,
+            bottom: 12 + MediaQuery.paddingOf(context).bottom,
+          );
+          final width = constraints.maxWidth;
+          final height = math.max(0.0, constraints.maxHeight - insets.vertical);
+          final wide = width >= 560 && width > constraints.maxHeight;
+          final Widget content;
+          if (wide) {
+            content = ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1000),
+              child: Row(
                 children: [
                   Padding(
-                    padding: const EdgeInsets.only(right: 28, top: 12),
+                    padding: const EdgeInsets.only(left: 20, right: 8),
                     child: artwork(
-                      (constraints.maxWidth * .32).clamp(180, 280),
+                      math.min<double>(width * .4, height).clamp(120.0, 400.0),
                     ),
                   ),
-                  Expanded(child: controls),
+                  Expanded(
+                    child: Column(
+                      children: [details(queueButton), progress, transport],
+                    ),
+                  ),
                 ],
-              )
-            else ...[
-              Center(
-                child: artwork((constraints.maxWidth - 64).clamp(120, 300)),
               ),
-              const SizedBox(height: 24),
-              controls,
-            ],
-          ],
-        ),
+            );
+          } else {
+            // Fixed controls plus three scaled text lines; artwork takes the
+            // rest, so controls stay visible on short screens.
+            final reserved =
+                224 + MediaQuery.textScalerOf(context).scale(80).toDouble();
+            final double cover = math
+                .min<double>(math.min(width, 600) - 40, height - reserved)
+                .clamp(120.0, 480.0);
+            content = ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: 600,
+                // Spread spare height between blocks, up to a point where the
+                // page would stop reading as one group on tall tablets.
+                minHeight: math.min(height, cover + reserved + 160),
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  artwork(cover),
+                  details(),
+                  progress,
+                  transport,
+                  Padding(
+                    padding: iconMargin,
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: queueButton,
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }
+          return SingleChildScrollView(
+            physics: physics,
+            padding: insets,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: height),
+              child: Center(child: content),
+            ),
+          );
+        },
       ),
+    );
+  }
+}
+
+/// Aligns the track with the page's text margin while keeping the slider's
+/// full 48 px touch height.
+class _SeekTrackShape extends RoundedRectSliderTrackShape {
+  const _SeekTrackShape();
+
+  @override
+  Rect getPreferredRect({
+    required RenderBox parentBox,
+    Offset offset = Offset.zero,
+    required SliderThemeData sliderTheme,
+    bool isEnabled = false,
+    bool isDiscrete = false,
+  }) {
+    final height = sliderTheme.trackHeight!;
+    return Rect.fromLTWH(
+      offset.dx + 20,
+      offset.dy + (parentBox.size.height - height) / 2,
+      parentBox.size.width - 40,
+      height,
     );
   }
 }
@@ -336,11 +454,12 @@ class QueueScreen extends ConsumerWidget {
       (
         value: 'remove',
         label: l.removeQueue,
-        icon: Icons.remove_circle_outline,
+        icon: Icons.remove_circle_outline_rounded,
       ),
-      if (index > 0) (value: 'up', label: l.moveUp, icon: Icons.arrow_upward),
+      if (index > 0)
+        (value: 'up', label: l.moveUp, icon: Icons.arrow_upward_rounded),
       if (index < state.entries.length - 1)
-        (value: 'down', label: l.moveDown, icon: Icons.arrow_downward),
+        (value: 'down', label: l.moveDown, icon: Icons.arrow_downward_rounded),
     ]);
     if (!context.mounted || action == null) return;
     final controller = ref.read(playbackProvider.notifier);
@@ -360,7 +479,13 @@ class QueueScreen extends ConsumerWidget {
       title: l.queue,
       child: ReorderableReadingList(
         header: [
-          SectionTitle(l.queue, subtitle: l.queueCaption),
+          Text(
+            l.queueCaption,
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 12),
           if (state.entries.isEmpty) EmptyState(title: l.queueEmpty),
         ],
         onMove: controller.moveQueue,
@@ -378,7 +503,7 @@ class QueueScreen extends ConsumerWidget {
                   children: [
                     IconButton(
                       tooltip: l.more,
-                      icon: const Icon(Icons.more_horiz),
+                      icon: const Icon(Icons.more_horiz_rounded),
                       onPressed: () => _actions(context, ref, i, track),
                     ),
                     TrackDragHandle(
@@ -490,6 +615,27 @@ class _PlaybackTime extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final seconds = ref.watch(playbackDurationProvider);
     final position = ref.watch(playbackPositionProvider);
-    return Text('${formatTime(position)} / ${formatTime(seconds)}');
+    return _TimeLabels(position: position, duration: seconds);
+  }
+}
+
+class _TimeLabels extends StatelessWidget {
+  const _TimeLabels({required this.position, required this.duration});
+  final int position, duration;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = TextStyle(
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
+      // Equal-width digits keep the label still while time advances.
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(formatTime(position), style: style),
+        Text(formatTime(duration), style: style),
+      ],
+    );
   }
 }
