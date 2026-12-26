@@ -6,6 +6,7 @@ const _nativeAdapters = {'lib/core/audio/mpv_audio_engine.dart'};
 const _declarationsOnly = {
   'lib/core/audio/audio_engine.dart',
   'lib/core/audio/audio_engine_failure.dart',
+  'lib/features/equalizer/application/built_in_presets.dart',
 };
 
 void main(List<String> arguments) {

@@ -4,6 +4,7 @@ enum AudioEngineFailure implements Exception {
   unsupportedSource,
   unsupportedFormat,
   sourceUnavailable,
+  storageUnavailable,
   operationFailed,
   disposed,
 }

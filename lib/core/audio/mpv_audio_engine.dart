@@ -3,7 +3,7 @@ import 'package:mpv_audio_kit/mpv_audio_kit.dart' as mpv;
 import 'audio_engine.dart';
 import 'audio_engine_failure.dart';
 
-final class MpvAudioEngine implements AudioEngine {
+final class MpvAudioEngine implements AudioEngine, AudioEngineCompletionEvents {
   /// Takes ownership of [player] and releases it through [dispose].
   MpvAudioEngine(mpv.PlayerApi player) : _player = player;
 
@@ -17,6 +17,10 @@ final class MpvAudioEngine implements AudioEngine {
 
   @override
   Stream<Duration> get duration => _player.stream.duration;
+
+  @override
+  Stream<void> get completed =>
+      _player.stream.completed.distinct().where((value) => value).map((_) {});
 
   @override
   Stream<AudioEngineFailure> get failures =>

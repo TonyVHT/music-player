@@ -7,6 +7,7 @@ environment:
   sdk: ^3.14.4
 
 dependencies:
+  characters: 1.4.1
   flutter:
     sdk: flutter
   flutter_localizations:
@@ -15,6 +16,7 @@ dependencies:
   intl: ^0.20.3
   material_ui: 1.14.0
   mpv_audio_kit: ^0.9.4
+  unorm_dart: 0.3.2
 
 dev_dependencies:
   flutter_test:
@@ -24,3 +26,6 @@ dev_dependencies:
 flutter:
   generate: true
   uses-material-design: true
+  assets:
+    - LICENSE
+    - assets/legal/

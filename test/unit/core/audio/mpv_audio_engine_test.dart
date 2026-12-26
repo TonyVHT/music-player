@@ -34,6 +34,26 @@ void main() {
   }
 
   group('playback state streams', () {
+    test(
+      'emits one completion for each transition to a completed track',
+      () async {
+        final player = _createPlayer();
+        final engine = MpvAudioEngine(player);
+        final received = expectLater(
+          engine.completed,
+          emitsInOrder([null, null, emitsDone]),
+        );
+
+        player.emitCompleted(false);
+        player.emitCompleted(true);
+        player.emitCompleted(true);
+        player.emitCompleted(false);
+        player.emitCompleted(true);
+        await player.closeStreams();
+        await received;
+      },
+    );
+
     test('forwards current playback intent and subsequent changes', () async {
       final player = _createPlayer();
       final engine = MpvAudioEngine(player);
@@ -428,6 +448,7 @@ void main() {
       expectLater(engine.playWhenReady, emitsInOrder([false, emitsDone])),
       expectLater(engine.position, emitsInOrder([Duration.zero, emitsDone])),
       expectLater(engine.duration, emitsInOrder([Duration.zero, emitsDone])),
+      expectLater(engine.completed, emitsDone),
     ]);
 
     await engine.dispose();
@@ -449,6 +470,7 @@ _FakePlayer _createPlayer() {
 
 class _FakePlayer extends Fake implements mpv.PlayerApi {
   final _errors = StreamController<mpv.PlayerError>.broadcast();
+  final _completed = StreamController<bool>.broadcast();
   final _playWhenReady = FakeState(false);
   final _position = FakeState(Duration.zero);
   final _duration = FakeState(Duration.zero);
@@ -475,15 +497,18 @@ class _FakePlayer extends Fake implements mpv.PlayerApi {
     playWhenReady: _playWhenReady.stream,
     position: _position.stream,
     duration: _duration.stream,
+    completed: _completed.stream,
   );
 
   bool get hasErrorListener => _errors.hasListener;
 
   void emitFailure(mpv.PlayerError error) => _errors.add(error);
+  void emitCompleted(bool completed) => _completed.add(completed);
 
   Future<void> closeStreams() async {
     await Future.wait<void>([
       _errors.close(),
+      _completed.close(),
       _playWhenReady.close(),
       _position.close(),
       _duration.close(),
@@ -551,6 +576,7 @@ class _FakePlayerStream extends Fake implements mpv.PlayerStream {
     required this.playWhenReady,
     required this.position,
     required this.duration,
+    required this.completed,
   });
 
   @override
@@ -564,4 +590,7 @@ class _FakePlayerStream extends Fake implements mpv.PlayerStream {
 
   @override
   final Stream<Duration> duration;
+
+  @override
+  final Stream<bool> completed;
 }

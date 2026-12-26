@@ -41,6 +41,8 @@ void main() {
           'abstract interface class AudioEngine {}',
       'lib/core/audio/audio_engine_failure.dart':
           'enum AudioEngineFailure { unavailable }',
+      'lib/features/equalizer/application/built_in_presets.dart':
+          'const builtInGains = <String, List<double>>{};',
       'lib/core/audio/mpv_audio_engine.dart': 'void nativeAdapter() {}',
       'lib/core/generated.g.dart': 'void generated() {}',
       'lib/features/home/presentation/home_screen.dart': 'void render() {}',

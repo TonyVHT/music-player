@@ -28,3 +28,9 @@ abstract interface class AudioEngine {
 
   Future<void> dispose();
 }
+
+/// Optional natural-completion events used by the app-owned queue coordinator.
+/// Opening, pausing and failures must not emit a completion.
+abstract interface class AudioEngineCompletionEvents {
+  Stream<void> get completed;
+}
