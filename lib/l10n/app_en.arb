@@ -1,11 +1,664 @@
 {
   "@@locale": "en",
+  "library": "Library",
+  "@library": {
+    "description": "Bottom navigation destination and section title for indexed local music."
+  },
+  "playlists": "Playlists",
+  "@playlists": {
+    "description": "Bottom navigation destination and heading for custom listening collections."
+  },
+  "favorites": "Favorites",
+  "@favorites": {
+    "description": "Bottom navigation destination and heading for favorite songs and albums."
+  },
+  "recent": "Recently played",
+  "@recent": {
+    "description": "Bottom navigation destination and heading for recent listening history."
+  },
+  "settings": "Settings",
+  "@settings": {
+    "description": "Bottom navigation destination for application preferences and legal information."
+  },
+  "songs": "Songs",
+  "@songs": {
+    "description": "Category chip for individual tracks; used in library, favorites and recents."
+  },
+  "albums": "Albums",
+  "@albums": {
+    "description": "Category chip and grouping heading for albums, identified by title and album artist."
+  },
+  "artists": "Artists",
+  "@artists": {
+    "description": "Library category and automatic-collection heading for track artists."
+  },
+  "genres": "Genres",
+  "@genres": {
+    "description": "Library category and automatic-collection heading for musical genres."
+  },
+  "search": "Search",
+  "@search": {
+    "description": "Label of the song-selection search field when adding tracks to a playlist."
+  },
+  "searchHint": "Songs, artists or albums",
+  "@searchHint": {
+    "description": "Inline library search hint listing the three searchable metadata fields."
+  },
+  "noResults": "No matches. Try another search.",
+  "@noResults": {
+    "description": "Empty search results message; encourages changing the query."
+  },
+  "sort": "Sort",
+  "@sort": {
+    "description": "Tooltip and option-sheet title for choosing the library ordering."
+  },
+  "sortTitle": "Title",
+  "@sortTitle": {
+    "description": "Sorting option that orders tracks alphabetically by song title."
+  },
+  "sortArtist": "Artist",
+  "@sortArtist": {
+    "description": "Sorting option that orders tracks alphabetically by artist name."
+  },
+  "sortAdded": "Recently added",
+  "@sortAdded": {
+    "description": "Sorting option that shows the most recently added library tracks first."
+  },
+  "play": "Play",
+  "@play": {
+    "description": "Accessible label and button text to start or resume the selected track or collection."
+  },
+  "pause": "Pause",
+  "@pause": {
+    "description": "Accessible label of the control that pauses audio while retaining its position."
+  },
+  "next": "Next",
+  "@next": {
+    "description": "Accessible label of the playback command that advances to another queue occurrence."
+  },
+  "previous": "Previous",
+  "@previous": {
+    "description": "Accessible playback command that restarts the current track or returns to the preceding visited occurrence."
+  },
+  "nowPlaying": "Now playing",
+  "@nowPlaying": {
+    "description": "Player page heading when track metadata is not available."
+  },
+  "progress": "Playback position",
+  "@progress": {
+    "description": "Accessible label for the playback-position slider, distinct from loading progress."
+  },
+  "queue": "Queue",
+  "@queue": {
+    "description": "Player action and page title for the current ordered playback occurrences."
+  },
+  "queueEmpty": "Your queue is empty",
+  "@queueEmpty": {
+    "description": "Empty state when no track occurrences are queued for playback."
+  },
+  "queueCaption": "Arrange what comes next.",
+  "@queueCaption": {
+    "description": "Short introductory caption above the editable playback queue."
+  },
+  "playNext": "Play next",
+  "@playNext": {
+    "description": "Track-menu action inserting an occurrence immediately after the current one."
+  },
+  "addQueue": "Add to queue",
+  "@addQueue": {
+    "description": "Track-menu action appending another occurrence to the playback queue."
+  },
+  "removeQueue": "Remove from queue",
+  "@removeQueue": {
+    "description": "Queue-menu action removing only this occurrence, without deleting the audio file."
+  },
+  "shuffle": "Shuffle",
+  "@shuffle": {
+    "description": "Accessible label of the switch that randomizes the upcoming queue order."
+  },
+  "repeatOff": "Repeat off",
+  "@repeatOff": {
+    "description": "Accessible repeat-control label when automatic repetition is disabled."
+  },
+  "repeatAll": "Repeat queue",
+  "@repeatAll": {
+    "description": "Accessible repeat-control label when the whole queue repeats."
+  },
+  "repeatOne": "Repeat song",
+  "@repeatOne": {
+    "description": "Accessible repeat-control label when natural completion repeats the current track."
+  },
+  "moveUp": "Move up",
+  "@moveUp": {
+    "description": "Queue/playlist action moving this occurrence one place earlier; also a custom accessibility action."
+  },
+  "moveDown": "Move down",
+  "@moveDown": {
+    "description": "Queue/playlist action moving this occurrence one place later; also a custom accessibility action."
+  },
+  "addFavorite": "Add to favorites",
+  "@addFavorite": {
+    "description": "Action marking a track or album as a favorite without copying its file."
+  },
+  "removeFavorite": "Remove from favorites",
+  "@removeFavorite": {
+    "description": "Action clearing a track or album favorite flag without deleting its file."
+  },
+  "more": "More actions",
+  "@more": {
+    "description": "Accessible label opening the additional actions for a song, playlist or preset."
+  },
+  "close": "Close",
+  "@close": {
+    "description": "Dialog action dismissing informational or legal-availability content."
+  },
+  "emptyLibrary": "Make room for your music",
+  "@emptyLibrary": {
+    "description": "Friendly heading displayed when no local music has been indexed."
+  },
+  "emptyLibraryBody": "Add local music to start listening.",
+  "@emptyLibraryBody": {
+    "description": "Empty-library explanation inviting the listener to add local audio."
+  },
+  "playbackError": "Audio output unavailable. Try opening a song again.",
+  "@playbackError": {
+    "description": "Recoverable audio-output failure shown in the player; suggests opening or retrying a song."
+  },
+  "retry": "Try again",
+  "@retry": {
+    "description": "Player error action that explicitly retries playback; never implies automatic resumption."
+  },
+  "createPlaylist": "Create playlist",
+  "@createPlaylist": {
+    "description": "Button and name-sheet title for creating a custom playlist."
+  },
+  "rename": "Rename",
+  "@rename": {
+    "description": "Action and name-sheet title for changing an existing playlist or preset name."
+  },
+  "delete": "Delete",
+  "@delete": {
+    "description": "Destructive confirmation action removing a playlist or preset, not audio files."
+  },
+  "name": "Name",
+  "@name": {
+    "description": "Text-field label in the shared playlist/preset name editor."
+  },
+  "save": "Save",
+  "@save": {
+    "description": "Name-editor submission button committing a validated display name."
+  },
+  "cancel": "Cancel",
+  "@cancel": {
+    "description": "Name-editor or confirmation action dismissing the operation without saving."
+  },
+  "emptyName": "Enter a name.",
+  "@emptyName": {
+    "description": "Validation error when a playlist or preset name contains only whitespace."
+  },
+  "invalidName": "Use 1–25 characters without line breaks.",
+  "@invalidName": {
+    "description": "Name validation error for more than 25 grapheme clusters or embedded line breaks."
+  },
+  "duplicateName": "That name is already in use.",
+  "@duplicateName": {
+    "description": "Name validation error for a Unicode-normalized, case-folded duplicate in the same entity type."
+  },
+  "playlistCaption": "A soundtrack for every moment.",
+  "@playlistCaption": {
+    "description": "Short descriptive tagline at the top of the playlists destination."
+  },
+  "yourPlaylists": "Made by you",
+  "@yourPlaylists": {
+    "description": "Section heading separating listener-created playlists from automatic metadata groups."
+  },
+  "automaticCollections": "Made from your library",
+  "@automaticCollections": {
+    "description": "Heading for album, artist and genre groups derived from existing library metadata."
+  },
+  "emptyPlaylists": "Create your first playlist",
+  "@emptyPlaylists": {
+    "description": "Empty state encouraging creation of the first custom playlist."
+  },
+  "emptyPlaylist": "A fresh start. Add some songs.",
+  "@emptyPlaylist": {
+    "description": "Empty custom-playlist message inviting the listener to add songs."
+  },
+  "addSongs": "Add songs",
+  "@addSongs": {
+    "description": "Playlist detail action opening the multiple-song selection page."
+  },
+  "addPlaylist": "Add to playlist",
+  "@addPlaylist": {
+    "description": "Track-menu action choosing a playlist to receive the selected song."
+  },
+  "selectSongs": "Select songs",
+  "@selectSongs": {
+    "description": "Title of the page for selecting multiple library tracks to add to a playlist."
+  },
+  "addSelected": "Add selected songs",
+  "@addSelected": {
+    "description": "Song-selection confirmation button adding the checked tracks atomically."
+  },
+  "removePlaylistTrack": "Remove from playlist",
+  "@removePlaylistTrack": {
+    "description": "Playlist-menu action removing one occurrence while retaining the underlying audio."
+  },
+  "playlistLimit": "A playlist can contain up to 1,000 songs.",
+  "@playlistLimit": {
+    "description": "Validation notice when an addition would exceed 1000 playlist occurrences."
+  },
+  "deletePlaylistBody": "Delete this playlist? Your audio files will be preserved.",
+  "@deletePlaylistBody": {
+    "description": "Confirmation body explaining that deleting the playlist preserves original audio files."
+  },
+  "emptyFavorites": "Keep the music you love close",
+  "@emptyFavorites": {
+    "description": "Friendly empty state when the selected favorites category has no items."
+  },
+  "emptyRecent": "Your listening story starts here",
+  "@emptyRecent": {
+    "description": "Empty listening-history message for the selected songs/albums category."
+  },
+  "equalizer": "Equalizer",
+  "@equalizer": {
+    "description": "Settings/player navigation label and title of the sound-adjustment editor."
+  },
+  "eqCaption": "Shape your sound.",
+  "@eqCaption": {
+    "description": "Short tagline above the equalizer controls; the separate development notice explains DSP availability."
+  },
+  "eqEnabled": "Equalizer enabled",
+  "@eqEnabled": {
+    "description": "Equalizer master-switch label describing enabled processing."
+  },
+  "eqDisabled": "Equalizer bypassed",
+  "@eqDisabled": {
+    "description": "Equalizer master-switch label describing bypassed processing."
+  },
+  "presets": "Sound presets",
+  "@presets": {
+    "description": "Equalizer selector label and page title for saved band/preamp configurations."
+  },
+  "builtInPresets": "Built-in",
+  "@builtInPresets": {
+    "description": "Section heading for predefined presets that cannot be overwritten or deleted."
+  },
+  "customPresets": "Your presets",
+  "@customPresets": {
+    "description": "Section heading for listener-created equalizer presets."
+  },
+  "customAdjustment": "Unsaved adjustment",
+  "@customAdjustment": {
+    "description": "Active preset label when current gains have unsaved edits."
+  },
+  "flat": "Flat",
+  "@flat": {
+    "description": "Display name of the built-in preset with zero gain in all frequency bands."
+  },
+  "classical": "Classical",
+  "@classical": {
+    "description": "Display name of the built-in preset intended for classical music."
+  },
+  "bassBoost": "Bass boost",
+  "@bassBoost": {
+    "description": "Display name of the built-in preset emphasizing low frequencies."
+  },
+  "trebleBoost": "Treble boost",
+  "@trebleBoost": {
+    "description": "Display name of the built-in preset emphasizing high frequencies."
+  },
+  "vocal": "Vocal",
+  "@vocal": {
+    "description": "Display name of the built-in preset emphasizing voice frequencies."
+  },
+  "preamp": "Preamp",
+  "@preamp": {
+    "description": "Equalizer section heading for gain applied before the frequency bands."
+  },
+  "automaticPreamp": "Automatic preamp",
+  "@automaticPreamp": {
+    "description": "Switch label for automatically compensating the largest positive band gain."
+  },
+  "reset": "Reset bands",
+  "@reset": {
+    "description": "Equalizer action returning all bands to zero and enabling automatic preamp."
+  },
+  "savePreset": "Save as new preset",
+  "@savePreset": {
+    "description": "Action and name-sheet title for saving the current equalizer adjustment as a new preset."
+  },
+  "updatePreset": "Save preset changes",
+  "@updatePreset": {
+    "description": "Custom-preset menu action explicitly replacing its saved gain/preamp settings."
+  },
+  "presetLimit": "You can save up to 20 custom presets.",
+  "@presetLimit": {
+    "description": "Validation notice explaining the maximum of 20 custom sound presets."
+  },
+  "deletePresetBody": "Delete this preset? The current sound adjustment will be preserved.",
+  "@deletePresetBody": {
+    "description": "Confirmation body explaining that deleting a preset retains the current unsaved adjustment."
+  },
+  "bandGain": "Band gain",
+  "@bandGain": {
+    "description": "Accessible term identifying gain for one equalizer frequency band."
+  },
+  "importMusic": "Add music",
+  "@importMusic": {
+    "description": "Navigation/button label for adding local audio through scan/import."
+  },
+  "scanAndroid": "Scan Android library",
+  "@scanAndroid": {
+    "description": "Import-page heading for discovery of local Android audio files."
+  },
+  "importIos": "Import from Files on iOS",
+  "@importIos": {
+    "description": "Import-page heading for selecting files through the iOS Files interface."
+  },
+  "general": "General",
+  "@general": {
+    "description": "Settings section heading containing language, appearance and equalizer navigation."
+  },
+  "language": "Language",
+  "@language": {
+    "description": "Settings row and option-sheet title for interface-language selection."
+  },
+  "systemLanguage": "System",
+  "@systemLanguage": {
+    "description": "Language option following the supported device locale rather than a fixed user choice."
+  },
+  "appearance": "Appearance",
+  "@appearance": {
+    "description": "Settings row and option-sheet title for light/dark theme selection."
+  },
+  "systemTheme": "System theme",
+  "@systemTheme": {
+    "description": "Appearance option following the device brightness preference."
+  },
+  "darkTheme": "Dark",
+  "@darkTheme": {
+    "description": "Appearance option using a dark interface regardless of the device preference."
+  },
+  "lightTheme": "Light",
+  "@lightTheme": {
+    "description": "Appearance option using a light interface regardless of the device preference."
+  },
+  "updates": "Updates",
+  "@updates": {
+    "description": "Settings navigation label and page title for application update checks."
+  },
+  "installedVersion": "Development build",
+  "@installedVersion": {
+    "description": "Build-status label on About; this development build has no published release identifier."
+  },
+  "about": "About MusicXFlow",
+  "@about": {
+    "description": "Settings navigation label and title of the application information page; preserve the MusicXFlow brand."
+  },
+  "aboutDescription": "An offline music player for your local audio files.",
+  "@aboutDescription": {
+    "description": "Short product description on About: playback of the listener’s local audio files."
+  },
+  "licenses": "Third-party licenses",
+  "@licenses": {
+    "description": "About navigation label for the offline license browser covering bundled third-party software."
+  },
+  "license": "GNU GPL v3 or later",
+  "@license": {
+    "description": "Label opening the original full application GPL text; preserve the GPL version and or-later meaning."
+  },
+  "sourceCode": "Source code",
+  "@sourceCode": {
+    "description": "About action showing availability of corresponding application source."
+  },
+  "sourcePending": "A published source link for this development build is not configured yet.",
+  "@sourcePending": {
+    "description": "Informational dialog explaining that this development build has no configured published source link."
+  },
+  "noWarranty": "Free software, without warranty. Redistribution is subject to the license terms.",
+  "@noWarranty": {
+    "description": "About summary of no warranty and redistribution under license terms; it does not replace the original license."
+  },
+  "legalLoadError": "The legal text could not be loaded.",
+  "@legalLoadError": {
+    "description": "Recoverable message when an offline legal-text asset cannot be loaded."
+  },
+  "permissionInfo": "Permissions",
+  "@permissionInfo": {
+    "description": "Settings action and dialog title explaining access to local audio."
+  },
+  "done": "Done",
+  "@done": {
+    "description": "Short completion action label confirming that the current interaction is finished."
+  },
+  "operationComplete": "Done. Your collection was updated.",
+  "@operationComplete": {
+    "description": "Temporary success notice after a collection or preset operation."
+  },
+  "libraryUnavailable": "This song is temporarily unavailable.",
+  "@libraryUnavailable": {
+    "description": "Player/track notice for a temporarily unreadable, unsupported or missing source; does not imply deletion."
+  },
+  "emptyCustomPresets": "Save an adjustment to create your first preset.",
+  "@emptyCustomPresets": {
+    "description": "Empty sound-preset list explanation inviting the first saved adjustment."
+  },
+  "songCount": "{count, plural, =0{No songs} one{1 song} other{{count} songs}}",
+  "@songCount": {
+    "description": "Pluralized count of songs in a library/group/playlist; zero is an empty count, not an error.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "welcomeTitle": "Welcome to MusicXFlow",
+  "@welcomeTitle": {
+    "description": "First-library-visit welcome heading; preserve the MusicXFlow brand."
+  },
+  "lastPlayed": "Pick up your rhythm",
+  "@lastPlayed": {
+    "description": "Heading of the home card offering the most recently opened song."
+  },
+  "resumeSong": "Resume song",
+  "@resumeSong": {
+    "description": "Recent-song card action continuing playback from its retained position when possible."
+  },
+  "openAlbum": "Open album",
+  "@openAlbum": {
+    "description": "Recent-song card action opening that song’s album without starting playback."
+  },
+  "gridView": "Tile view",
+  "@gridView": {
+    "description": "Library layout toggle tooltip for switching to square cover-art tiles."
+  },
+  "listView": "List view",
+  "@listView": {
+    "description": "Library layout toggle tooltip for switching to track rows."
+  },
+  "clearSearch": "Clear search",
+  "@clearSearch": {
+    "description": "Search-field suffix action clearing the query and restoring browsing."
+  },
+  "continuePlayback": "Continue after the album",
+  "@continuePlayback": {
+    "description": "Playback setting for choosing another library song after the current collection ends."
+  },
+  "continuePlaybackDescription": "Play another library song when the queue ends or its remaining tracks are unavailable.",
+  "@continuePlaybackDescription": {
+    "description": "Explains library continuation after natural queue exhaustion or unavailable remaining tracks."
+  },
+  "playbackSettings": "Playback",
+  "@playbackSettings": {
+    "description": "Settings section heading for playback policies such as automatic continuation."
+  },
+  "minimizePlayer": "Minimize player",
+  "@minimizePlayer": {
+    "description": "Accessible action closing the expanded player while keeping the session active."
+  },
+  "expandPlayer": "Expand player",
+  "@expandPlayer": {
+    "description": "Accessible mini-player action opening the expanded playback page."
+  },
+  "playerGestureHint": "Swipe right for next, left for previous, or down to minimize. Buttons offer the same actions.",
+  "@playerGestureHint": {
+    "description": "Screen-reader hint describing expanded-player swipes; retain the stated right/left/down directions."
+  },
+  "miniGestureHint": "Swipe up to expand, right for next, or left for previous.",
+  "@miniGestureHint": {
+    "description": "Screen-reader hint describing mini-player swipes; retain the stated up/right/left directions."
+  },
+  "reorderItem": "Reorder {title}",
+  "@reorderItem": {
+    "description": "Accessible drag-handle label; title is the listener-provided song title and must remain unchanged.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "appTitle": "MusicXFlow",
   "@appTitle": {
-    "description": "Application name. Keep the brand unchanged."
+    "description": "Application brand used for the window title; keep MusicXFlow unchanged."
   },
   "welcomeMessage": "Your music, your way.",
   "@welcomeMessage": {
-    "description": "Welcome message on the initial screen."
+    "description": "Short welcoming tagline on the first library visit."
+  },
+  "libraryIntegrationPending": "Music scanning and file import are not available in this development build yet.",
+  "equalizerIntegrationPending": "You can edit preset drafts here. These adjustments are not applied to audio yet.",
+  "updatesNotConfigured": "Update checking is not configured for this build.",
+  "sessionStorageNotice": "Your collections and settings are kept for this session. Permanent storage is not available yet.",
+  "permissionInfoBody": "MusicXFlow reads local audio files with your permission. Import and permission controls will be available with library discovery.",
+  "@libraryIntegrationPending": {
+    "description": "Development notice explaining that native music scanning/import has not been implemented yet."
+  },
+  "@equalizerIntegrationPending": {
+    "description": "Development notice distinguishing editable preset drafts from DSP applied to audio."
+  },
+  "@updatesNotConfigured": {
+    "description": "Availability message when no update-feed service is configured for this build."
+  },
+  "@sessionStorageNotice": {
+    "description": "Settings notice explaining that collections/preferences are in memory and do not yet survive restart."
+  },
+  "@permissionInfoBody": {
+    "description": "Local-audio access explanation; native import and permission controls still require library discovery integration."
+  },
+  "rockPreset": "Rock",
+  "popPreset": "Pop",
+  "jazzPreset": "Jazz",
+  "electronicPreset": "Electronic",
+  "hipHopPreset": "Hip-hop",
+  "@rockPreset": {
+    "description": "Display name of the built-in equalizer profile for rock music."
+  },
+  "@popPreset": {
+    "description": "Display name of the built-in equalizer profile for pop music."
+  },
+  "@jazzPreset": {
+    "description": "Display name of the built-in equalizer profile for jazz music."
+  },
+  "@electronicPreset": {
+    "description": "Display name of the built-in equalizer profile for electronic music."
+  },
+  "@hipHopPreset": {
+    "description": "Display name of the built-in equalizer profile for hip-hop music."
+  },
+  "unknownAlbum": "Unknown album",
+  "@unknownAlbum": {
+    "description": "Album display fallback for absent title metadata; never use this translation as an identity key."
+  },
+  "unknownArtist": "Unknown artist",
+  "@unknownArtist": {
+    "description": "Artist display fallback for absent metadata; never use this translation as an identity key."
+  },
+  "skippedTracks": "{count, plural, one{Skipped 1 unavailable track.} other{Skipped {count} unavailable tracks.}}",
+  "@skippedTracks": {
+    "description": "Pluralized recovery feedback counting failed source attempts; skipped files and library records are preserved.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "usesLibmpv": "Audio playback uses libmpv under LGPL-3.0-or-later.",
+  "@usesLibmpv": {
+    "description": "About attribution naming the native playback library and its original LGPL license identifier."
+  },
+  "gainInDecibels": "{value} dB",
+  "@gainInDecibels": {
+    "description": "Equalizer gain with one locale-formatted decimal digit; dB is the decibel unit.",
+    "placeholders": {
+      "value": {
+        "type": "double",
+        "format": "decimalPatternDigits",
+        "optionalParameters": {
+          "decimalDigits": 1
+        },
+        "description": "Gain in decibels; display with exactly one decimal digit."
+      }
+    }
+  },
+  "signedGainInDecibels": "{sign}{value} dB",
+  "@signedGainInDecibels": {
+    "description": "Band gain or adjustment amount. The sign is + for a positive value and empty otherwise; the number includes its own minus sign.",
+    "placeholders": {
+      "sign": {
+        "type": "String",
+        "description": "Plus sign for positive changes, otherwise an empty string."
+      },
+      "value": {
+        "type": "double",
+        "format": "decimalPatternDigits",
+        "optionalParameters": {
+          "decimalDigits": 1
+        },
+        "description": "Gain in decibels; display with exactly one decimal digit."
+      }
+    }
+  },
+  "bandGainAdjustment": "{band} {gain}",
+  "@bandGainAdjustment": {
+    "description": "Tooltip for an equalizer increment/decrement button, combining its frequency label and already formatted decibel change.",
+    "placeholders": {
+      "band": {
+        "type": "String",
+        "description": "Frequency label such as 31 Hz or 1 kHz."
+      },
+      "gain": {
+        "type": "String",
+        "description": "Already localized numeric gain and dB unit."
+      }
+    }
+  },
+  "bandGainAnnouncement": "Band gain {band}: {gain}",
+  "@bandGainAnnouncement": {
+    "description": "Screen-reader announcement for an equalizer band, including its frequency and locale-formatted gain.",
+    "placeholders": {
+      "band": {
+        "type": "String",
+        "description": "Frequency label such as 31 Hz or 1 kHz."
+      },
+      "gain": {
+        "type": "String",
+        "description": "Already localized numeric gain and dB unit."
+      }
+    }
+  },
+  "preampGainAnnouncement": "Preamp: {gain}",
+  "@preampGainAnnouncement": {
+    "description": "Screen-reader announcement of the locale-formatted preamp gain.",
+    "placeholders": {
+      "gain": {
+        "type": "String",
+        "description": "Already localized numeric gain and dB unit."
+      }
+    }
+  },
+  "storageUnavailable": "Storage is temporarily unavailable. Reinsert the SD card or restore access, then try again.",
+  "@storageUnavailable": {
+    "description": "Playback error after confirmed storage-volume loss. Reinserting media permits manual retry; it does not resume audio automatically."
   }
 }

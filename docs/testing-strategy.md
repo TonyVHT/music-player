@@ -19,9 +19,10 @@ The Flutter scaffold exists. Configure the commands below as their corresponding
 flutter pub get --enforce-lockfile
 flutter gen-l10n
 dart run build_runner build --delete-conflicting-outputs
-dart format --output=none --set-exit-if-changed lib test integration_test
+dart format --output=none --set-exit-if-changed lib test tool integration_test
 flutter analyze --fatal-infos --fatal-warnings
 flutter test --coverage test/unit
+dart run tool/check_coverage.dart
 flutter test test/widget
 ```
 
@@ -35,11 +36,36 @@ Test naming validation, Unicode normalization, capacity limits, album identity, 
 
 Use fake repositories, a fake `AudioEngine`, a controlled clock, and a seeded random source. Do not use timing sleeps to assert asynchronous state changes. Test loading, empty, unavailable, and error states. Verify English and Spanish messages, placeholders, plural forms, screen-reader labels, and locale persistence.
 
+Cover shuffled visit history independently of queue order, duplicate occurrence
+identity, and removal of previously visited entries. Verify localized equalizer
+decimals in values, tooltips, preamp labels, and accessibility announcements.
+Use fake storage-channel events to test volume identity and file-root matching,
+malformed events, monitoring failure, removal during a pending open, retained
+references, and explicit retry after reinsertion. An all-unreadable 2,000-track
+fixture must leave the original queue intact with at most one provisional
+continuation candidate, even when no volume event identifies the access loss.
+Distinguish an active SD removal from reaching a track on an already absent card:
+mixed phone/SD queues skip the latter on completion, selection, and manual Next,
+including while paused. Repeated removal events must not stop that traversal.
+After active removal, verify manual navigation to phone storage in both locales.
+Retry tests must distinguish the selected source from the last accepted engine
+source: a failed switch starts at zero, while retry of that same opened source
+retains its position. Keep ordered Previous navigation covered separately from
+shuffled visit history.
+
 ## Coverage gate
 
 The threshold is **at least 80% line coverage** for first-party Dart files in `lib/features/**/domain/`, `lib/features/**/application/`, `lib/features/**/data/repositories/`, and handwritten `lib/core/` code. All business-rule logic must live in this scope. CI must list the included paths and calculate covered executable lines divided by total executable lines from LCOV; an empty measured scope is a setup failure once business logic exists.
 
 Exclude generated `.g.dart`, `.freezed.dart`, generated localization files, and vendored code. Widgets and native adapters are verified by widget and integration tests but do not change this business-logic denominator. Document and review additional exclusions; do not exclude difficult logic to meet the threshold. Widget or integration results must not be presented as unit-test coverage.
+
+Run `dart run tool/check_coverage.dart` after the unit suite. It discovers scoped Dart files independently of test imports, lists measured paths, merges duplicate LCOV line records, and fails below 80%, when a required file is absent or has no executable records, or when the measured scope is empty. Vendored sources are identified by `vendor/` or `vendored/` directories. CI runs this gate before the separate widget suite.
+
+The declaration-only `lib/core/audio/audio_engine.dart` and `lib/core/audio/audio_engine_failure.dart` are exempt from the required-file inventory because LCOV reports no executable lines for them. Remove that exemption if either gains executable members. New declaration-only exemptions require review and documentation; missing library coverage must not be silently ignored.
+
+`lib/features/equalizer/application/built_in_presets.dart` is also exempt from the required-file inventory: it contains only a compile-time constant table, which produces no executable LCOV records. Unit tests select every built-in preset and verify the ten-band payload through `EqualizerController`; the controller remains in the measured scope. Remove this exemption if executable code is added to the table library.
+
+The native adapter `lib/core/audio/mpv_audio_engine.dart` is explicitly excluded from this business-logic denominator. Its Dart boundary behavior remains covered by unit tests, while bundled-engine and device behavior require the separate native checks above.
 
 The percentage does not waive explicit tests for data loss, permission loss, playback interruption, duplicate imports, and migration behavior.
 
@@ -54,6 +80,16 @@ Inject failures before and after temporary copy, final rename, database commit, 
 Test Android API 26, API 32, API 33, and the chosen target API, plus the minimum supported iOS version and the current supported iOS version at release. Record exact versions in the report. Emulators can cover permission flows and layout; real reference devices are required for audio timing, interruptions, and performance.
 
 Cover first scan, rescan, iOS file/folder import, cancellation, insufficient storage, removal, restart recovery, background and lock-screen controls, wired/Bluetooth disconnection, transient/permanent audio focus loss, and manual pause during interruptions. Test notification permission both granted and denied. A revoked permission is not a deleted library.
+
+On Android reference devices with removable storage, verify orderly eject,
+unexpected SD removal, unmount, and reinsertion during playback and a pending
+open. Include API 26, API 30, and API 33 or later to cover volume identity and
+receiver registration branches. Check file URIs, volume-specific MediaStore
+URIs, and legacy aggregate MediaStore URIs tagged with their source volume by
+discovery. Assert that the queue does not grow, references and position survive,
+and reinsertion waits for explicit retry. Channel fakes and APK compilation do
+not establish that native broadcasts are delivered correctly on a device; this
+physical SD validation remains pending.
 
 ### Native format checks
 
@@ -85,11 +121,13 @@ Cold-start time runs from OS launch request to the first usable library screen, 
 
 ## CI and release builds
 
-The initial workflow in [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs on pull requests targeting `main`, pushes to `main`, and manual dispatch. It uses Flutter 3.50.4 on Ubuntu and checks locked dependencies, localization generation, formatting, static analysis, and the existing widget tests. Keep its Flutter version aligned with the approved local SDK. This workflow does not publish the app. Configure `Flutter checks` as a required status check in the branch rules to block merging when it fails.
+The initial workflow in [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs on pull requests targeting `main`, pushes to `main`, and manual dispatch. It uses Flutter 3.50.4 on Ubuntu and checks locked dependencies, localization generation, formatting, static analysis, unit tests with LCOV collection, and widget tests. Keep its Flutter version aligned with the approved local SDK. This workflow does not publish the app. Configure `Flutter checks` as a required status check in the branch rules to block merging when it fails.
 
 Actions are pinned to full commit SHAs. Verify upstream commits when updating those pins. The workflow uses read-only repository permissions and does not persist checkout credentials. New runs cancel superseded runs for the same pull request; pushes to `main` and manual runs use separate concurrency groups for each run.
 
-Translation completeness checks, business-logic unit tests and their coverage gate, documentation checks, and native release builds remain pending. Add those checks as their tooling and suites are introduced; the initial workflow does not establish full compliance with this strategy.
+The unit suite verifies the audio adapter, the engine provider, and the playback controller using fake engines and replaying state streams. Controller checks cover unknown duration, initialization failures, serialized commands across controller recreation, asynchronous failures, cancellation, and stale completions after disposal or engine replacement. The command queue shares the engine's app scope rather than the controller's lifecycle. CI enforces the business-logic coverage gate. Translation completeness checks, documentation checks, and native release builds remain pending; the workflow does not establish full compliance with this strategy.
+
+Output-device failures, including the SDK's fallback-to-null error signal, must reach the application's failure stream. A failed open or playback failure blocks queued play/seek commands until a new open succeeds; pause remains available. Test both these policies with fakes before native-device validation. Media-session commands must use the same coordinator policies when that integration is added.
 
 Run automated application checks on code pull requests and on the resulting `main` commit. Documentation-only changes use documentation checks. A green check on the previous target-branch commit does not validate an incoming change.
 

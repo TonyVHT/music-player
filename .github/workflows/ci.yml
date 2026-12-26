@@ -40,10 +40,16 @@ jobs:
         run: flutter gen-l10n
 
       - name: Check formatting
-        run: dart format --output=none --set-exit-if-changed lib test
+        run: dart format --output=none --set-exit-if-changed lib test tool
 
       - name: Analyze code
         run: flutter analyze --fatal-infos --fatal-warnings
+
+      - name: Run unit tests
+        run: flutter test --coverage test/unit
+
+      - name: Enforce business-logic coverage
+        run: dart run tool/check_coverage.dart
 
       - name: Run widget tests
         run: flutter test test/widget

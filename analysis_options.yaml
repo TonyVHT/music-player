@@ -9,3 +9,7 @@ analyzer:
     - build/**
     - android/**
     - ios/**
+
+linter:
+  rules:
+    directives_ordering: true

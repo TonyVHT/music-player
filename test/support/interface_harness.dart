@@ -1,0 +1,128 @@
+import 'dart:async';
+import 'dart:math';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:musixflow/app/app.dart';
+import 'package:musixflow/app/audio_engine_provider.dart';
+import 'package:musixflow/app/preferences.dart';
+import 'package:musixflow/app/storage_availability_provider.dart';
+import 'package:musixflow/core/audio/audio_engine.dart';
+import 'package:musixflow/core/music/music_models.dart';
+import 'package:musixflow/core/storage/storage_availability.dart';
+import 'package:musixflow/features/library/application/library_controller.dart';
+import 'package:musixflow/features/playback/application/playback_controller.dart';
+import 'package:musixflow/features/playback/application/playback_session_controller.dart';
+
+import 'fake_audio_engine.dart';
+import 'library_fixture.dart';
+
+class InterfaceAudioEngine extends FakeAudioEngine
+    implements AudioEngineCompletionEvents {
+  InterfaceAudioEngine() {
+    onOpen = (source) async {
+      intent.update(false);
+      positionState.update(Duration.zero);
+      final track = sampleTracks
+          .where((track) => track.source == source)
+          .firstOrNull;
+      durationState.update(Duration(seconds: track?.seconds ?? 30));
+    };
+    onPlay = () async => intent.update(true);
+    onPause = () async => intent.update(false);
+    onSeek = (position) async => positionState.update(position);
+  }
+
+  final _completed = StreamController<void>.broadcast();
+  @override
+  Stream<void> get completed => _completed.stream;
+  void completeTrack() {
+    intent.update(false);
+    _completed.add(null);
+  }
+
+  @override
+  Future<void> dispose() async {
+    await _completed.close();
+    await super.dispose();
+  }
+}
+
+ProviderContainer interfaceContainer({
+  InterfaceAudioEngine? engine,
+  List<Track>? tracks,
+  Stream<StorageVolumeStatus>? storageEvents,
+}) => ProviderContainer(
+  overrides: [
+    if (storageEvents != null)
+      storageEventsProvider.overrideWithValue(storageEvents),
+    libraryTracksProvider.overrideWithValue(tracks ?? sampleTracks),
+    shuffleRandomProvider.overrideWithValue(Random(7)),
+    audioEngineFactoryProvider.overrideWithValue(
+      () => engine ?? InterfaceAudioEngine(),
+    ),
+  ],
+);
+
+Future<ProviderContainer> mountInterface(
+  WidgetTester tester, {
+  String language = 'es',
+  List<Track>? tracks,
+  InterfaceAudioEngine? engine,
+  Stream<StorageVolumeStatus>? storageEvents,
+}) async {
+  tester.view.physicalSize = const Size(430, 932);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  final container = interfaceContainer(
+    tracks: tracks,
+    engine: engine,
+    storageEvents: storageEvents,
+  );
+  container.read(preferencesProvider.notifier).language(language);
+  addTearDown(container.dispose);
+  await tester.pumpWidget(
+    UncontrolledProviderScope(container: container, child: const App()),
+  );
+  await tester.pumpAndSettle();
+  return container;
+}
+
+Future<void> tapVisible(WidgetTester tester, Finder finder) async {
+  if (finder.evaluate().isEmpty) {
+    await tester.scrollUntilVisible(
+      finder,
+      200,
+      scrollable: find.byType(Scrollable).first,
+      maxScrolls: 40,
+    );
+  }
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
+}
+
+Future<void> back(WidgetTester tester) async {
+  final minimize = find.byKey(const ValueKey('minimize-player'));
+  await tester.tap(
+    minimize.evaluate().isEmpty ? find.byType(BackButton) : minimize,
+  );
+  await tester.pumpAndSettle();
+}
+
+Future<void> waitForSource(ProviderContainer container, Uri? source) async {
+  final done = Completer<void>();
+  final subscription = container.listen(playbackControllerProvider, (_, next) {
+    if (next.source == source && !next.isOpening && !done.isCompleted) {
+      done.complete();
+    }
+  }, fireImmediately: true);
+  try {
+    await done.future;
+    await container.pump();
+  } finally {
+    subscription.close();
+  }
+}

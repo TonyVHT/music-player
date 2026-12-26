@@ -7,7 +7,7 @@
 - **License:** GNU GPL v3 or later (`GPL-3.0-or-later`, copyleft open source)
 - **Specification Version:** 1.5
 - **Date:** December 24, 2026
-- **Status:** Flutter scaffold created; feature implementation and device validation pending
+- **Status:** Prototype interface integrated; native library discovery, persistence, DSP, and device validation pending
 - **Interface Languages:** English (`en`) and Spanish (`es`)
 - **Development Language:** English for code, identifiers, comments, tests, and developer documentation
 
@@ -45,6 +45,7 @@ Each document owns a different part of the specification. Update related rules, 
 | [audio-formats.md](./audio-formats.md) | Native format matrix, metadata, lossless sources, output policy, and mixed-format corpus | `NFR-05` / Audio |
 | [coding-standards.md](./coding-standards.md) | Language, naming, formatting, errors, resource ownership, and localization | Development |
 | [testing-strategy.md](./testing-strategy.md) | Test scope, coverage calculation, migrations, devices, and CI | Verification |
+| [interface-integration.md](./interface-integration.md) | Integrated prototype screens, interaction checks, and remaining service integrations | Implementation status |
 | [release-and-licensing.md](./release-and-licensing.md) | GPLv3 compliance, Google Play 16 KB/SDK/manifest rules, iOS store note, public repo checklist | Policy |
 
 See the repository [README](../README.md), [contribution guide](../CONTRIBUTING.md), and [license](../LICENSE) for project status and participation.

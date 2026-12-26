@@ -104,6 +104,12 @@ Each story describes a user outcome and the scenarios that verify it. All storie
   - **Given** access was lost and later restored,
     **when** a complete retry succeeds,
     **then** available tracks recover their existing references without duplicate entities or automatic playback.
+  - **Given** music is playing from a removable SD card,
+    **when** the card is ejected, unmounted, or removed unexpectedly,
+    **then** playback pauses with a localized access error, affected tracks appear unavailable, and the current position, library, playlists, favorites, history, and existing queue references are retained.
+  - **Given** that SD card is inserted again,
+    **when** its volume becomes readable,
+    **then** availability is restored without resuming playback; an explicit retry reopens the selected source at the retained position.
 
 ### US-06: Delete imported audio copies on iOS
 - **Use Case:** `UC-15` | **Rules:** `BR-13`, `BR-16` | **NFRs:** `NFR-06`
@@ -171,6 +177,15 @@ Each story describes a user outcome and the scenarios that verify it. All storie
   - **Given** the current position is greater than 3 seconds,
     **when** Previous is pressed,
     **then** the current track restarts at `0:00`; at 3 seconds or less it selects the preceding occurrence, if present.
+  - **Given** the first occurrence is opened without a blocking error,
+    **when** Previous is pressed at `0:00` or during its first 3 seconds,
+    **then** it resets to `0:00` without reopening or replacing the occurrence, and retains its playing/paused state.
+  - **Given** shuffle is enabled and the Listener jumps from `t1` to `t7` using the queue,
+    **when** Previous is pressed at 3 seconds or less,
+    **then** it returns to the visited `t1` occurrence rather than `t7`'s queue neighbor; reordering the queue does not change that visit history.
+  - **Given** shuffle is disabled and the Listener jumps from `t1` to `t6` in an ordered queue,
+    **when** Previous is pressed at 3 seconds or less,
+    **then** it selects the preceding queued `t5` occurrence.
   - **Given** playback is paused,
     **when** the Listener seeks or selects Next/Previous,
     **then** the resulting position/track follows `BR-17` and remains paused.
@@ -270,12 +285,33 @@ Each story describes a user outcome and the scenarios that verify it. All storie
   - **Given** a queue is playing and the next track's file has been deleted from the phone or is corrupted,
     **when** that track's turn arrives,
     **then** MusicXFlow skips it, informs the Listener, and plays the next playable track.
-  - **Given** no playable tracks remain in the queue,
-    **when** all remaining tracks fail to load,
-    **then** playback stops cleanly and the app never crashes.
+  - **Given** a mixed queue contains phone track `a`, SD track `b`, and phone track `c`, and the SD is already unavailable while `a` plays,
+    **when** `a` completes or the Listener selects Next,
+    **then** `b` is skipped without opening it, `c` plays, the original queue references remain, and the SD error does not block navigation. Manual skipping while paused keeps `c` paused.
+  - **Given** an SD removal paused its active song in a mixed queue,
+    **when** the Listener presses Next to select a phone track,
+    **then** navigation remains usable and selects the phone track at `0:00` paused, without automatic resumption.
+  - **Given** `a` is at 30 seconds and selecting `b` fails before its source opens,
+    **when** access or the file is repaired and the Listener retries `b`,
+    **then** `b` starts at `0:00`; retry of the same previously opened source instead restores its retained position.
+  - **Given** the last song of an album is missing, corrupt, or unsupported and Continue after the album is enabled,
+    **when** recovery exhausts eligible queue occurrences,
+    **then** MusicXFlow informs the Listener and continues with the next library track outside the current queue, skipping failed library candidates within a bounded snapshot (`BR-17`).
+  - **Given** no playable tracks remain in the eligible queue and continuation is disabled or its candidate snapshot has no playable track,
+    **when** recovery exhausts those candidates,
+    **then** playback stops cleanly, the error remains visible, and the app never crashes.
   - **Given** all remaining occurrences fail while repeat-one or repeat-queue is enabled,
     **when** error recovery traverses the queue,
-    **then** each occurrence is tried at most once before playback stops and an error is shown (`BR-17`).
+    **then** each queued occurrence is tried at most once before eligible library continuation is attempted; each new snapshot candidate is also tried at most once, and playback stops with an error if none succeeds (`BR-17`).
+  - **Given** the session is paused or an output/device failure occurs,
+    **when** recovery cannot continue in the queue,
+    **then** the app does not automatically extend the queue or start playback through library continuation.
+  - **Given** every library candidate becomes unreadable without a volume event,
+    **when** automatic continuation tries its bounded snapshot,
+    **then** failed provisional candidates are removed, the original queue is retained, and at most one extra candidate is present at a time.
+  - **Given** a removable volume containing the active source becomes unavailable,
+    **when** the app receives the volume event during playback or recovery,
+    **then** recovery stops immediately with a temporary-access error instead of probing the rest of the card or classifying its songs as corrupt (`BR-16`).
 
 ---
 
