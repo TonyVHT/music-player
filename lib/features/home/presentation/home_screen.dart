@@ -1,24 +1,38 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../shared/localization.dart';
 import '../../../shared/widgets/common.dart';
 import '../../collections/presentation/collection_screens.dart';
+import '../../library/application/library_controller.dart';
 import '../../library/presentation/library_screens.dart';
 import '../../playback/presentation/playback_widgets.dart';
 import '../../settings/presentation/settings_screens.dart';
 
-class HomeScreen extends StatefulWidget {
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
   @override
-  State<HomeScreen> createState() => _HomeScreenState();
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends ConsumerState<HomeScreen> {
   int _tab = 0;
   final _visitedTabs = <int>{0};
+  void _selectTab(int index) {
+    FocusScope.of(context).unfocus();
+    ScaffoldMessenger.of(context).removeCurrentSnackBar();
+    setState(() {
+      _visitedTabs.add(index);
+      _tab = index;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
+    final hasTracks = ref.watch(
+      visibleTracksProvider.select((tracks) => tracks.isNotEmpty),
+    );
     final destinations = [
       (
         title: l.appTitle,
@@ -45,14 +59,42 @@ class _HomeScreenState extends State<HomeScreen> {
         selectedIcon: Icons.watch_later_rounded,
       ),
     ];
-    final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
-    return Scaffold(
+    final media = MediaQuery.of(context);
+    final keyboard = media.viewInsets.bottom > 0;
+    final rail =
+        media.size.width >= 600 ||
+        (media.size.width > media.size.height && media.size.height < 480);
+    final textScale = media.textScaler.scale(22) / 22;
+    final railLabelStyle = Theme.of(context).textTheme.labelSmall!
+        .copyWith(fontWeight: FontWeight.w700);
+    final labelMeasurement = TextPainter(
+      textDirection: Directionality.of(context),
+      textScaler: media.textScaler,
+    );
+    var railWidth = 96.0;
+    var railLabelHeight = 0.0;
+    for (final destination in destinations) {
+      labelMeasurement.text = TextSpan(
+        text: destination.label,
+        style: railLabelStyle,
+      );
+      labelMeasurement.layout();
+      if (labelMeasurement.height > railLabelHeight) {
+        railLabelHeight = labelMeasurement.height;
+      }
+      if (labelMeasurement.width + 24 > railWidth) {
+        railWidth = labelMeasurement.width + 24;
+      }
+    }
+    labelMeasurement.dispose();
+    final content = Scaffold(
       appBar: AppBar(
-        titleSpacing: 20,
-        title: Text(destinations[_tab].title),
+        titleSpacing: 24,
+        toolbarHeight: 56 * textScale.clamp(1, 1.8),
+        title: Text(destinations[_tab].title, maxLines: 2),
         actionsPadding: const EdgeInsets.only(right: 8),
         actions: [
-          if (_tab == 0)
+          if (_tab == 0 && hasTracks)
             IconButton(
               key: const ValueKey('library-add'),
               tooltip: l.importMusic,
@@ -63,7 +105,7 @@ class _HomeScreenState extends State<HomeScreen> {
             key: const ValueKey('open-settings'),
             tooltip: l.settings,
             onPressed: () => openScreen(context, const SettingsScreen()),
-            icon: const Icon(Icons.tune_rounded),
+            icon: const Icon(Icons.settings_outlined),
           ),
         ],
       ),
@@ -73,11 +115,11 @@ class _HomeScreenState extends State<HomeScreen> {
         child: IndexedStack(
           index: _tab,
           children: [
-            for (final (index, screen) in const <Widget>[
-              LibraryView(),
-              PlaylistsView(),
-              FavoritesView(),
-              RecentView(),
+            for (final (index, screen) in <Widget>[
+              const LibraryView(),
+              const PlaylistsView(),
+              FavoritesView(onExplore: () => _selectTab(0)),
+              RecentView(onExplore: () => _selectTab(0)),
             ].indexed)
               TickerMode(
                 enabled: index == _tab,
@@ -90,6 +132,8 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
       bottomNavigationBar: keyboard
           ? null
+          : rail
+          ? const MiniPlayerDock()
           : BottomDock(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -97,14 +141,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   const MiniPlayer(),
                   NavigationBar(
                     selectedIndex: _tab,
-                    onDestinationSelected: (index) {
-                      FocusScope.of(context).unfocus();
-                      ScaffoldMessenger.of(context).removeCurrentSnackBar();
-                      setState(() {
-                        _visitedTabs.add(index);
-                        _tab = index;
-                      });
-                    },
+                    onDestinationSelected: _selectTab,
                     destinations: [
                       for (var i = 0; i < destinations.length; i++)
                         NavigationDestination(
@@ -118,6 +155,86 @@ class _HomeScreenState extends State<HomeScreen> {
                 ],
               ),
             ),
+    );
+    return ColoredBox(
+      color: Theme.of(context).colorScheme.surface,
+      child: SafeArea(
+        top: rail,
+        bottom: false,
+        left: rail,
+        right: rail,
+        child: Row(
+          children: [
+            if (rail)
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  // material_ui's labeled M3 rail reserves 8 dp at the top and,
+                  // per item, a 24 dp icon, 4 dp gap, and 12 dp bottom spacing.
+                  final availableHeight =
+                      (constraints.maxHeight -
+                              MediaQuery.paddingOf(context).vertical -
+                              8)
+                          .clamp(0.0, double.infinity);
+                  final itemHeight = 24 + 4 + railLabelHeight + 12;
+                  final destinationPadding =
+                      ((availableHeight / destinations.length - itemHeight) / 2)
+                          .clamp(4.0, double.infinity);
+                  return NavigationRail(
+                    scrollable: true,
+                    useIndicator: false,
+                    minWidth: railWidth,
+                    labelType: NavigationRailLabelType.all,
+                    selectedIconTheme: IconThemeData(
+                      size: 24,
+                      color: Theme.of(context).colorScheme.onSurface,
+                    ),
+                    unselectedIconTheme: IconThemeData(
+                      size: 24,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                    selectedLabelTextStyle: railLabelStyle.copyWith(
+                      color: Theme.of(context).colorScheme.onSurface,
+                    ),
+                    unselectedLabelTextStyle: railLabelStyle.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w500,
+                    ),
+                    backgroundColor: Theme.of(context)
+                        .colorScheme
+                        .surfaceContainerLowest,
+                    selectedIndex: _tab,
+                    onDestinationSelected: _selectTab,
+                    destinations: [
+                      for (var i = 0; i < destinations.length; i++)
+                        NavigationRailDestination(
+                          padding: EdgeInsets.symmetric(
+                            vertical: destinationPadding,
+                            horizontal: 8,
+                          ),
+                          icon: Tooltip(
+                            message: destinations[i].label,
+                            child: Icon(
+                              destinations[i].icon,
+                              key: ValueKey('nav-$i'),
+                            ),
+                          ),
+                          selectedIcon: Tooltip(
+                            message: destinations[i].label,
+                            child: Icon(
+                              destinations[i].selectedIcon,
+                              key: ValueKey('nav-$i'),
+                            ),
+                          ),
+                          label: Text(destinations[i].label),
+                        ),
+                    ],
+                  );
+                },
+              ),
+            Expanded(key: const ValueKey('home-content'), child: content),
+          ],
+        ),
+      ),
     );
   }
 }

@@ -96,59 +96,186 @@ class SectionTitle extends StatelessWidget {
   );
 }
 
+/// Centers an empty state in the remaining viewport and scrolls when it grows.
+class EmptyStatePage extends StatelessWidget {
+  const EmptyStatePage({
+    super.key,
+    required this.title,
+    this.body,
+    this.action,
+    this.icon = Icons.music_note_outlined,
+  });
+  final String title;
+  final String? body;
+  final Widget? action;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final horizontal =
+          constraints.maxWidth >= 440 &&
+          constraints.maxHeight < 400 &&
+          MediaQuery.textScalerOf(context).scale(14) <= 21;
+      return Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: horizontal ? 760 : 368),
+          child: CustomScrollView(
+            slivers: [
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 24,
+                    vertical: horizontal ? 12 : 24,
+                  ),
+                  child: Align(
+                    alignment: const Alignment(0, -.12),
+                    child: EmptyState(
+                      title: title,
+                      body: body,
+                      action: action,
+                      icon: icon,
+                      horizontal: horizontal,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+}
+
 class EmptyState extends StatelessWidget {
   const EmptyState({
     super.key,
     required this.title,
     this.body,
     this.action,
-    this.icon = Icons.music_note_rounded,
+    this.icon = Icons.music_note_outlined,
+    this.horizontal = false,
   });
   final String title;
   final String? body;
   final Widget? action;
   final IconData icon;
+  final bool horizontal;
+
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 32),
-    child: Column(
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final artwork = ExcludeSemantics(
+      child: Container(
+        width: 76,
+        height: 76,
+        decoration: BoxDecoration(
+          color: theme.colorScheme.surfaceContainerLow,
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: theme.colorScheme.outlineVariant),
+        ),
+        child: Icon(icon, size: 32, color: theme.colorScheme.onSurface),
+      ),
+    );
+    final textAlign = horizontal ? TextAlign.start : TextAlign.center;
+    final actionStyle = ButtonStyle(
+      minimumSize: const WidgetStatePropertyAll(Size(48, 48)),
+      padding: const WidgetStatePropertyAll(
+        EdgeInsets.symmetric(horizontal: 24, vertical: 10),
+      ),
+      textStyle: WidgetStatePropertyAll(
+        theme.textTheme.labelLarge?.copyWith(
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+      iconSize: const WidgetStatePropertyAll(20),
+    );
+    final descriptionWidth =
+        (horizontal ? 320 : 260) *
+        MediaQuery.textScalerOf(context).scale(14) /
+        14;
+    final copy = Column(
+      crossAxisAlignment: horizontal
+          ? CrossAxisAlignment.start
+          : CrossAxisAlignment.center,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          width: 72,
-          height: 72,
-          decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surfaceContainerLow,
-            borderRadius: BorderRadius.circular(surfaceRadius),
-            border: Border.all(
-              color: Theme.of(context).colorScheme.outlineVariant,
+        Semantics(
+          header: true,
+          child: Text(
+            title,
+            textAlign: textAlign,
+            style: theme.textTheme.titleLarge?.copyWith(
+              fontSize: 22,
+              fontWeight: FontWeight.w600,
+              letterSpacing: -.3,
             ),
           ),
-          child: Icon(icon, size: 32),
-        ),
-        const SizedBox(height: 24),
-        Text(
-          title,
-          textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.titleLarge
-              ?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -.3),
         ),
         if (body != null)
           Padding(
-            padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
-            child: Text(
-              body!,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
+            padding: const EdgeInsets.only(top: 12),
+            // Intrinsic sizing must use the wrapped width too, so the empty
+            // state's sliver reserves the full paragraph height at large text.
+            child: ConstraintsTransformBox(
+              alignment: horizontal
+                  ? AlignmentDirectional.centerStart
+                  : Alignment.center,
+              constraintsTransform: (constraints) => constraints.enforce(
+                BoxConstraints(maxWidth: descriptionWidth),
+              ),
+              child: Text(
+                body!,
+                textAlign: textAlign,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                  height: 1.5,
+                ),
               ),
             ),
           ),
         if (action != null)
-          Padding(padding: const EdgeInsets.only(top: 28), child: action),
+          Padding(
+            padding: const EdgeInsets.only(top: 24),
+            child: Theme(
+              data: theme.copyWith(
+                filledButtonTheme: FilledButtonThemeData(
+                  style:
+                      theme.filledButtonTheme.style?.merge(actionStyle) ??
+                      actionStyle,
+                ),
+                outlinedButtonTheme: OutlinedButtonThemeData(
+                  style:
+                      theme.outlinedButtonTheme.style?.merge(actionStyle) ??
+                      actionStyle,
+                ),
+              ),
+              child: action!,
+            ),
+          ),
       ],
-    ),
-  );
+    );
+    return Padding(
+      padding: EdgeInsets.symmetric(vertical: horizontal ? 8 : 24),
+      child: horizontal
+          ? Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                artwork,
+                const SizedBox(width: 24),
+                Flexible(child: copy),
+              ],
+            )
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [artwork, const SizedBox(height: 24), copy],
+            ),
+    );
+  }
 }
 
 class CoverArt extends StatelessWidget {

@@ -89,12 +89,56 @@ Future<ProviderContainer> mountInterface(
   return container;
 }
 
+Future<ProviderContainer> mountAdaptiveInterface(
+  WidgetTester tester, {
+  required Size size,
+  required double scale,
+  required String language,
+  required ThemeMode theme,
+  List<Track> tracks = const [],
+}) async {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  tester.view.padding = const FakeViewPadding(top: 24, bottom: 24);
+  addTearDown(tester.view.reset);
+  final container = interfaceContainer(tracks: tracks);
+  addTearDown(container.dispose);
+  container.read(preferencesProvider.notifier)
+    ..language(language)
+    ..theme(theme);
+  await tester.pumpWidget(
+    UncontrolledProviderScope(
+      container: container,
+      child: MediaQuery.fromView(
+        view: tester.view,
+        child: Builder(
+          builder: (context) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.linear(scale)),
+            child: const App(),
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+  return container;
+}
+
 Future<void> tapVisible(WidgetTester tester, Finder finder) async {
   if (finder.evaluate().isEmpty) {
     await tester.scrollUntilVisible(
       finder,
       200,
-      scrollable: find.byType(Scrollable).first,
+      scrollable: find
+          .byElementPredicate(
+            (element) =>
+                element.widget is Scrollable &&
+                (element.widget as Scrollable).axisDirection ==
+                    AxisDirection.down &&
+                element.findAncestorWidgetOfExactType<NavigationRail>() == null,
+          )
+          .first,
       maxScrolls: 40,
     );
   }

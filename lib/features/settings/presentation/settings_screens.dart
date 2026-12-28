@@ -40,7 +40,15 @@ class SettingsView extends ConsumerWidget {
             clipBehavior: Clip.antiAlias,
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Column(children: children),
+              child: Column(
+                children: [
+                  for (var i = 0; i < children.length; i++) ...[
+                    if (i > 0)
+                      const Divider(height: 1, indent: 56, endIndent: 16),
+                    children[i],
+                  ],
+                ],
+              ),
             ),
           ),
         ],
@@ -56,10 +64,29 @@ class SettingsView extends ConsumerWidget {
     return ReadingList(
       maxWidth: 640,
       children: [
-        Text(
-          l.sessionStorageNotice,
-          style: TextStyle(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  Icons.info_outline_rounded,
+                  size: 20,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    l.sessionStorageNotice,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      height: 1.5,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
         _group(context, l.general, [
@@ -127,6 +154,7 @@ class SettingsView extends ConsumerWidget {
         _group(context, l.playbackSettings, [
           SwitchListTile(
             key: const ValueKey('continue-after-album'),
+            secondary: const Icon(Icons.playlist_play_rounded),
             title: Text(l.continuePlayback),
             subtitle: Text(l.continuePlaybackDescription),
             value: continueAfterAlbum,
@@ -145,6 +173,7 @@ class SettingsView extends ConsumerWidget {
           ListTile(
             leading: const Icon(Icons.folder_outlined),
             title: Text(l.permissionInfo),
+            trailing: const Icon(Icons.chevron_right_rounded),
             onTap: () => showDialog<void>(
               context: context,
               builder: (context) => AlertDialog(
