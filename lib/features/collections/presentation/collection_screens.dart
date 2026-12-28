@@ -35,35 +35,95 @@ class PlaylistsView extends ConsumerWidget {
       ),
     );
     final l = context.l10n;
+    final createButton = FilledButton.icon(
+      key: const ValueKey('create-playlist'),
+      onPressed: () => _create(context, ref),
+      icon: const Icon(Icons.add_rounded),
+      label: Text(l.createPlaylist),
+    );
+    if (state.playlists.isEmpty && state.tracks.isEmpty) {
+      return EmptyStatePage(
+        title: l.emptyPlaylists,
+        body: l.playlistCaption,
+        icon: Icons.playlist_add_rounded,
+        action: createButton,
+      );
+    }
     return ReadingList(
       children: [
-        Text(
-          l.playlistCaption,
-          style: TextStyle(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
-        ),
-        const SizedBox(height: 16),
-        FilledButton.icon(
-          key: const ValueKey('create-playlist'),
-          onPressed: () => _create(context, ref),
-          icon: const Icon(Icons.add_rounded),
-          label: Text(l.createPlaylist),
-        ),
-        SectionTitle(l.yourPlaylists),
-        if (state.playlists.isEmpty) EmptyState(title: l.emptyPlaylists),
-        for (final playlist in state.playlists)
-          Card(
-            child: ListTile(
-              contentPadding: const EdgeInsets.all(12),
-              leading: const Icon(Icons.queue_music_rounded, size: 32),
-              title: Text(playlist.name),
-              subtitle: Text(l.songCount(playlist.trackIds.length)),
-              trailing: const Icon(Icons.chevron_right_rounded),
-              onTap: () =>
-                  openScreen(context, PlaylistDetailScreen(id: playlist.id)),
+        if (state.playlists.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      l.playlistCount(state.playlists.length),
+                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        letterSpacing: .6,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                IconButton.filled(
+                  key: const ValueKey('create-playlist'),
+                  tooltip: l.createPlaylist,
+                  style: IconButton.styleFrom(
+                    foregroundColor: Theme.of(context).colorScheme.onPrimary,
+                    backgroundColor: Theme.of(context).colorScheme.primary,
+                  ),
+                  constraints: const BoxConstraints(
+                    minWidth: 48,
+                    minHeight: 48,
+                  ),
+                  onPressed: () => _create(context, ref),
+                  icon: const Icon(Icons.add_rounded),
+                ),
+              ],
             ),
           ),
+        if (state.playlists.isEmpty)
+          EmptyState(
+            title: l.emptyPlaylists,
+            body: l.playlistCaption,
+            icon: Icons.playlist_add_rounded,
+            action: createButton,
+          )
+        else ...[
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final scaled = MediaQuery.textScalerOf(context).scale(14) / 14;
+              final columns = (constraints.maxWidth / (160 * scaled))
+                  .floor()
+                  .clamp(1, 4);
+              if (columns == 1) {
+                return Column(
+                  children: [
+                    for (final playlist in state.playlists)
+                      _PlaylistCard(playlist: playlist, compact: true),
+                  ],
+                );
+              }
+              final width =
+                  (constraints.maxWidth - (columns - 1) * 16) / columns;
+              return Wrap(
+                spacing: 16,
+                runSpacing: 20,
+                children: [
+                  for (final playlist in state.playlists)
+                    SizedBox(
+                      width: width,
+                      child: _PlaylistCard(playlist: playlist),
+                    ),
+                ],
+              );
+            },
+          ),
+        ],
         if (state.tracks.isNotEmpty) ...[
           SectionTitle(l.automaticCollections),
           SectionTitle(l.albums),
@@ -97,6 +157,60 @@ class PlaylistsView extends ConsumerWidget {
           ],
         ],
       ],
+    );
+  }
+}
+
+class _PlaylistCard extends StatelessWidget {
+  const _PlaylistCard({required this.playlist, this.compact = false});
+  final Playlist playlist;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final title = Text(playlist.name, style: theme.textTheme.titleMedium);
+    final count = Text(
+      context.l10n.songCount(playlist.trackIds.length),
+      style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
+    );
+    void open() => openScreen(context, PlaylistDetailScreen(id: playlist.id));
+    return Card(
+      key: ValueKey('playlist-${playlist.id}'),
+      clipBehavior: Clip.antiAlias,
+      child: compact
+          ? ListTile(
+              contentPadding: const EdgeInsets.all(12),
+              leading: const Icon(Icons.queue_music_rounded, size: 28),
+              title: title,
+              subtitle: count,
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: open,
+            )
+          : InkWell(
+              onTap: open,
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    AspectRatio(
+                      aspectRatio: 1,
+                      child: ExcludeSemantics(
+                        child: Icon(
+                          Icons.queue_music_rounded,
+                          size: 48,
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                    title,
+                    const SizedBox(height: 4),
+                    count,
+                  ],
+                ),
+              ),
+            ),
     );
   }
 }
@@ -381,7 +495,8 @@ class _SelectSongsScreenState extends ConsumerState<SelectSongsScreen> {
 }
 
 class FavoritesView extends ConsumerStatefulWidget {
-  const FavoritesView({super.key});
+  const FavoritesView({super.key, this.onExplore});
+  final VoidCallback? onExplore;
   @override
   ConsumerState<FavoritesView> createState() => _FavoritesViewState();
 }
@@ -408,22 +523,26 @@ class _FavoritesViewState extends ConsumerState<FavoritesView> {
       for (final id in state.favoriteAlbums)
         if (state.albums[id] case final Album album) album,
     ];
-    return ReadingList(
+    final filters = FilterSegments(
+      options: [(value: false, label: l.songs), (value: true, label: l.albums)],
+      selected: _albums,
+      onSelected: (albums) => setState(() => _albums = albums),
+    );
+    return _CollectionPage(
+      header: filters,
+      emptyState: (horizontal) => EmptyState(
+        title: l.emptyFavorites,
+        body: _albums ? l.emptyFavoriteAlbumsBody : l.emptyFavoriteSongsBody,
+        icon: Icons.favorite_outline_rounded,
+        horizontal: horizontal,
+        action: widget.onExplore == null
+            ? null
+            : OutlinedButton(
+                onPressed: widget.onExplore,
+                child: Text(l.exploreLibrary),
+              ),
+      ),
       children: [
-        FilterChips(
-          options: [
-            (value: false, label: l.songs),
-            (value: true, label: l.albums),
-          ],
-          selected: _albums,
-          onSelected: (albums) => setState(() => _albums = albums),
-        ),
-        const SizedBox(height: 12),
-        if ((_albums && albums.isEmpty) || (!_albums && tracks.isEmpty))
-          EmptyState(
-            title: l.emptyFavorites,
-            icon: Icons.favorite_outline_rounded,
-          ),
         if (_albums)
           for (final album in albums) AlbumTile(album: album)
         else
@@ -439,7 +558,8 @@ class _FavoritesViewState extends ConsumerState<FavoritesView> {
 }
 
 class RecentView extends ConsumerStatefulWidget {
-  const RecentView({super.key});
+  const RecentView({super.key, this.onExplore});
+  final VoidCallback? onExplore;
   @override
   ConsumerState<RecentView> createState() => _RecentViewState();
 }
@@ -467,30 +587,89 @@ class _RecentViewState extends ConsumerState<RecentView> {
       for (final id in state.albumHistory)
         if (state.albums[id] case final Album album) album,
     ];
-    return ReadingList(
+    final filters = FilterSegments(
+      options: [(value: false, label: l.songs), (value: true, label: l.albums)],
+      selected: _albums,
+      onSelected: (albums) => setState(() => _albums = albums),
+    );
+    return _CollectionPage(
+      header: filters,
+      emptyState: (horizontal) => EmptyState(
+        title: l.emptyRecent,
+        body: _albums ? l.emptyRecentAlbumsBody : l.emptyRecentSongsBody,
+        icon: Icons.watch_later_outlined,
+        horizontal: horizontal,
+        action: widget.onExplore == null
+            ? null
+            : OutlinedButton(
+                onPressed: widget.onExplore,
+                child: Text(l.exploreLibrary),
+              ),
+      ),
       children: [
-        FilterChips(
-          options: [
-            (value: false, label: l.songs),
-            (value: true, label: l.albums),
-          ],
-          selected: _albums,
-          onSelected: (albums) => setState(() => _albums = albums),
-        ),
-        const SizedBox(height: 12),
-        if (_albums ? albums.isEmpty : tracks.isEmpty)
-          EmptyState(title: l.emptyRecent, icon: Icons.watch_later_outlined),
-        if (_albums) ...[
-          for (final album in albums) AlbumTile(album: album),
-        ] else ...[
+        if (_albums)
+          for (final album in albums) AlbumTile(album: album)
+        else
           for (final track in tracks)
             TrackTile(
               track: track,
               collection: tracks,
               onMore: () => showTrackActions(context, ref, track),
             ),
-        ],
       ],
     );
   }
+}
+
+/// Keeps filters mounted and aligned while collection content changes.
+class _CollectionPage extends StatelessWidget {
+  const _CollectionPage({
+    required this.header,
+    required this.children,
+    required this.emptyState,
+  });
+  final Widget header;
+  final List<Widget> children;
+  final EmptyState Function(bool horizontal) emptyState;
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: Alignment.topCenter,
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 760),
+      child: LayoutBuilder(
+        builder: (context, constraints) => CustomScrollView(
+          slivers: [
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+              sliver: SliverToBoxAdapter(child: header),
+            ),
+            if (children.isEmpty)
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 12,
+                  ),
+                  child: Align(
+                    alignment: const Alignment(0, -.12),
+                    child: emptyState(
+                      constraints.maxWidth >= 440 &&
+                          constraints.maxHeight < 400 &&
+                          MediaQuery.textScalerOf(context).scale(14) <= 21,
+                    ),
+                  ),
+                ),
+              )
+            else
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
+                sliver: SliverList.list(children: children),
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
 }

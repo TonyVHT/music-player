@@ -97,129 +97,140 @@ class _LibraryViewState extends ConsumerState<LibraryView> {
     final tracks = _matchingTracks(ref.watch(visibleTracksProvider), query);
     final group = _category.group;
     final empty = ref.watch(visibleTracksProvider).isEmpty;
-    final last = empty ? null : recent;
-    final header = <Widget>[
-      if (!empty) ...[
-        SearchField(
-          key: const ValueKey('search-input'),
-          controller: _query,
-          hint: l.searchHint,
+    if (empty) {
+      return EmptyStatePage(
+        key: const ValueKey('library-empty'),
+        title: l.emptyLibrary,
+        body: l.emptyLibraryBody,
+        icon: Icons.library_music_outlined,
+        action: FilledButton.icon(
+          onPressed: () => openScreen(context, const ImportScreen()),
+          icon: const Icon(Icons.add_rounded),
+          label: Text(l.importMusic),
         ),
-        const SizedBox(height: 8),
-        if (last != null)
-          Card(
-            key: const ValueKey('library-recent'),
-            clipBehavior: Clip.antiAlias,
-            child: Column(
-              children: [
-                InkWell(
-                  key: const ValueKey('resume-last'),
-                  onTap: () {
-                    if (ref.read(playbackProvider.notifier).resumeLast()) {
-                      openPlayer(context, ref);
-                    }
-                  },
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Row(
-                      children: [
-                        CoverArt(art: last.art, size: 96),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                l.lastPlayed,
-                                style: Theme.of(context).textTheme.labelLarge,
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                last.title,
-                                style: Theme.of(context).textTheme.titleLarge,
-                              ),
-                              const SizedBox(height: 4),
-                              Text(last.artist),
-                              const SizedBox(height: 8),
-                              Row(
-                                children: [
-                                  const Icon(Icons.play_arrow_rounded),
-                                  const SizedBox(width: 4),
-                                  Expanded(child: Text(l.resumeSong)),
-                                ],
-                              ),
-                            ],
-                          ),
+      );
+    }
+    final last = recent;
+    final header = <Widget>[
+      SearchField(
+        key: const ValueKey('search-input'),
+        controller: _query,
+        hint: l.searchHint,
+      ),
+      const SizedBox(height: 8),
+      if (last != null)
+        Card(
+          key: const ValueKey('library-recent'),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            children: [
+              InkWell(
+                key: const ValueKey('resume-last'),
+                onTap: () {
+                  if (ref.read(playbackProvider.notifier).resumeLast()) {
+                    openPlayer(context, ref);
+                  }
+                },
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Row(
+                    children: [
+                      CoverArt(art: last.art, size: 96),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              l.lastPlayed,
+                              style: Theme.of(context).textTheme.labelLarge,
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              last.title,
+                              style: Theme.of(context).textTheme.titleLarge,
+                            ),
+                            const SizedBox(height: 4),
+                            Text(last.artist),
+                            const SizedBox(height: 8),
+                            Row(
+                              children: [
+                                const Icon(Icons.play_arrow_rounded),
+                                const SizedBox(width: 4),
+                                Expanded(child: Text(l.resumeSong)),
+                              ],
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
-                ListTile(
-                  key: const ValueKey('open-last-album'),
-                  leading: const Icon(Icons.album_outlined),
-                  title: Text(l.openAlbum),
-                  subtitle: Text(last.album),
-                  trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: () => openScreen(
-                    context,
-                    GroupDetailScreen(
-                      name: last.album,
-                      kind: GroupKind.album,
-                      albumId: last.albumId,
-                    ),
+              ),
+              ListTile(
+                key: const ValueKey('open-last-album'),
+                leading: const Icon(Icons.album_outlined),
+                title: Text(l.openAlbum),
+                subtitle: Text(last.album),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => openScreen(
+                  context,
+                  GroupDetailScreen(
+                    name: last.album,
+                    kind: GroupKind.album,
+                    albumId: last.albumId,
                   ),
                 ),
-              ],
+              ),
+            ],
+          ),
+        ),
+      const SizedBox(height: 8),
+      Row(
+        children: [
+          Expanded(
+            child: Text(
+              l.songCount(tracks.length),
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
           ),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                l.songCount(tracks.length),
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+          IconButton(
+            key: const ValueKey('toggle-library-layout'),
+            tooltip: layout == LibraryLayout.list ? l.gridView : l.listView,
+            onPressed: () => ref
+                .read(preferencesProvider.notifier)
+                .libraryLayout(
+                  layout == LibraryLayout.list
+                      ? LibraryLayout.grid
+                      : LibraryLayout.list,
                 ),
-              ),
+            icon: Icon(
+              layout == LibraryLayout.list
+                  ? Icons.grid_view_rounded
+                  : Icons.view_list_rounded,
             ),
-            IconButton(
-              key: const ValueKey('toggle-library-layout'),
-              tooltip: layout == LibraryLayout.list ? l.gridView : l.listView,
-              onPressed: () => ref
-                  .read(preferencesProvider.notifier)
-                  .libraryLayout(
-                    layout == LibraryLayout.list
-                        ? LibraryLayout.grid
-                        : LibraryLayout.list,
-                  ),
-              icon: Icon(
-                layout == LibraryLayout.list
-                    ? Icons.grid_view_rounded
-                    : Icons.view_list_rounded,
-              ),
-            ),
-            IconButton(
-              tooltip: l.sort,
-              onPressed: _chooseSort,
-              icon: const Icon(Icons.sort_rounded),
-            ),
-          ],
-        ),
-        const SizedBox(height: 4),
-        FilterChips(
-          options: [
-            (value: LibraryCategory.songs, label: l.songs),
-            (value: LibraryCategory.albums, label: l.albums),
-            (value: LibraryCategory.artists, label: l.artists),
-            (value: LibraryCategory.genres, label: l.genres),
-          ],
-          selected: _category,
-          onSelected: (category) => setState(() => _category = category),
-        ),
-        const SizedBox(height: 16),
-      ],
+          ),
+          IconButton(
+            tooltip: l.sort,
+            onPressed: _chooseSort,
+            icon: const Icon(Icons.sort_rounded),
+          ),
+        ],
+      ),
+      const SizedBox(height: 4),
+      FilterChips(
+        options: [
+          (value: LibraryCategory.songs, label: l.songs),
+          (value: LibraryCategory.albums, label: l.albums),
+          (value: LibraryCategory.artists, label: l.artists),
+          (value: LibraryCategory.genres, label: l.genres),
+        ],
+        selected: _category,
+        onSelected: (category) => setState(() => _category = category),
+      ),
+      const SizedBox(height: 16),
     ];
     return Align(
       alignment: Alignment.topCenter,
@@ -233,27 +244,7 @@ class _LibraryViewState extends ConsumerState<LibraryView> {
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
               sliver: SliverList.list(children: header),
             ),
-            if (empty)
-              SliverFillRemaining(
-                hasScrollBody: false,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: Center(
-                    child: EmptyState(
-                      key: const ValueKey('library-empty'),
-                      title: l.emptyLibrary,
-                      body: l.emptyLibraryBody,
-                      action: FilledButton.icon(
-                        onPressed: () =>
-                            openScreen(context, const ImportScreen()),
-                        icon: const Icon(Icons.add_rounded),
-                        label: Text(l.importMusic),
-                      ),
-                    ),
-                  ),
-                ),
-              )
-            else if (tracks.isEmpty)
+            if (tracks.isEmpty)
               SliverPadding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 sliver: SliverToBoxAdapter(
@@ -316,7 +307,7 @@ class _LibraryViewState extends ConsumerState<LibraryView> {
                   },
                 ),
               ),
-            if (!empty) const SliverToBoxAdapter(child: SizedBox(height: 32)),
+            const SliverToBoxAdapter(child: SizedBox(height: 32)),
           ],
         ),
       ),
@@ -585,14 +576,14 @@ class ImportScreen extends StatelessWidget {
     final ios = Theme.of(context).platform == TargetPlatform.iOS;
     return SessionPage(
       title: l.importMusic,
-      child: ReadingList(
-        children: [
-          SectionTitle(ios ? l.importIos : l.scanAndroid),
-          const SizedBox(height: 24),
-          const Icon(Icons.library_add_outlined, size: 80),
-          const SizedBox(height: 24),
-          Text(l.libraryIntegrationPending),
-        ],
+      child: EmptyStatePage(
+        title: ios ? l.importIos : l.scanLocalLibrary,
+        body: l.libraryIntegrationPending,
+        icon: Icons.library_add_outlined,
+        action: OutlinedButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l.goBack),
+        ),
       ),
     );
   }

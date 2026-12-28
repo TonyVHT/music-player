@@ -21,7 +21,17 @@ import '../support/library_fixture.dart';
 Future<void> inspectScrollable(WidgetTester tester) async {
   expect(tester.takeException(), isNull);
   for (var i = 0; i < 4; i++) {
-    final scroll = tester.state<ScrollableState>(find.byType(Scrollable).first);
+    final scroll = tester.state<ScrollableState>(
+      find
+          .byElementPredicate(
+            (element) =>
+                element.widget is Scrollable &&
+                (element.widget as Scrollable).axisDirection ==
+                    AxisDirection.down &&
+                element.findAncestorWidgetOfExactType<NavigationRail>() == null,
+          )
+          .first,
+    );
     scroll.position.jumpTo(scroll.position.maxScrollExtent);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
@@ -33,6 +43,9 @@ void main() {
   for (final configuration in [
     (size: const Size(360, 760), scale: 1.0, platform: TargetPlatform.android),
     (size: const Size(320, 568), scale: 2.0, platform: TargetPlatform.android),
+    (size: const Size(568, 320), scale: 1.0, platform: TargetPlatform.android),
+    (size: const Size(568, 320), scale: 1.5, platform: TargetPlatform.android),
+    (size: const Size(568, 320), scale: 2.0, platform: TargetPlatform.android),
     (size: const Size(800, 360), scale: 1.3, platform: TargetPlatform.android),
     (size: const Size(640, 320), scale: 1.3, platform: TargetPlatform.iOS),
     (size: const Size(430, 932), scale: 1.0, platform: TargetPlatform.iOS),

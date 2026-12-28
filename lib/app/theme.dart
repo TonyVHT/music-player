@@ -18,7 +18,7 @@ const _darkColors = ColorScheme(
   onError: Color(0xFF000000),
   surface: Color(0xFF000000),
   onSurface: Color(0xFFF5F5F7),
-  onSurfaceVariant: Color(0xFF8E8E93),
+  onSurfaceVariant: Color(0xFFA1A1AA),
   surfaceDim: Color(0xFF000000),
   surfaceBright: Color(0xFF2A2A2F),
   surfaceContainerLowest: Color(0xFF0A0A0C),
@@ -26,7 +26,7 @@ const _darkColors = ColorScheme(
   surfaceContainer: Color(0xFF141416),
   surfaceContainerHigh: Color(0xFF202024),
   surfaceContainerHighest: Color(0xFF2A2A2F),
-  outline: Color(0xFF8E8E93),
+  outline: Color(0xFFA1A1AA),
   outlineVariant: Color(0xFF2A2A2F),
   inverseSurface: Color(0xFFF5F5F7),
   onInverseSurface: Color(0xFF000000),
@@ -69,10 +69,8 @@ extension AppColors on ColorScheme {
   Color get favorite =>
       brightness == Brightness.dark ? Colors.redAccent : error;
 
-  /// Light surfaces are too close to the page color to stand out unoutlined.
-  BorderSide get surfaceBorder => brightness == Brightness.dark
-      ? BorderSide.none
-      : BorderSide(color: outlineVariant);
+  /// Subtle outlines separate grouped controls from the page in both themes.
+  BorderSide get surfaceBorder => BorderSide(color: outlineVariant);
 }
 
 ThemeData appTheme(Brightness brightness) {
@@ -115,7 +113,7 @@ ThemeData appTheme(Brightness brightness) {
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
         backgroundColor: colors.surfaceContainerHigh,
         foregroundColor: colors.onSurface,
-        side: BorderSide.none,
+        side: colors.surfaceBorder,
         shape: const StadiumBorder(),
       ),
     ),

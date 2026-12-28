@@ -6,6 +6,8 @@ import 'package:musixflow/app/preferences.dart';
 
 import 'package:musixflow/features/library/application/library_controller.dart';
 
+import '../support/interface_harness.dart';
+
 void main() {
   WidgetController.hitTestWarningShouldBeFatal = true;
   for (final size in [
@@ -41,8 +43,10 @@ void main() {
           await tester.pumpAndSettle();
           await tester.tap(find.byKey(const ValueKey('nav-1')));
           await tester.pumpAndSettle();
-          await tester.tap(find.byKey(const ValueKey('create-playlist')));
-          await tester.pumpAndSettle();
+          await tapVisible(
+            tester,
+            find.byKey(const ValueKey('create-playlist')),
+          );
           tester.view.viewInsets = FakeViewPadding(
             bottom: size.height > 400 ? 300 : 200,
           );

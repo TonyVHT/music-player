@@ -212,15 +212,11 @@
   "@playlistCaption": {
     "description": "Short descriptive tagline at the top of the playlists destination."
   },
-  "yourPlaylists": "Made by you",
-  "@yourPlaylists": {
-    "description": "Section heading separating listener-created playlists from automatic metadata groups."
-  },
   "automaticCollections": "Made from your library",
   "@automaticCollections": {
     "description": "Heading for album, artist and genre groups derived from existing library metadata."
   },
-  "emptyPlaylists": "Create your first playlist",
+  "emptyPlaylists": "No playlists yet",
   "@emptyPlaylists": {
     "description": "Empty state encouraging creation of the first custom playlist."
   },
@@ -324,11 +320,11 @@
   "@automaticPreamp": {
     "description": "Switch label for automatically compensating the largest positive band gain."
   },
-  "reset": "Reset bands",
+  "reset": "Reset",
   "@reset": {
     "description": "Equalizer action returning all bands to zero and enabling automatic preamp."
   },
-  "savePreset": "Save as new preset",
+  "savePreset": "Save preset",
   "@savePreset": {
     "description": "Action and name-sheet title for saving the current equalizer adjustment as a new preset."
   },
@@ -344,17 +340,9 @@
   "@deletePresetBody": {
     "description": "Confirmation body explaining that deleting a preset retains the current unsaved adjustment."
   },
-  "bandGain": "Band gain",
-  "@bandGain": {
-    "description": "Accessible term identifying gain for one equalizer frequency band."
-  },
   "importMusic": "Add music",
   "@importMusic": {
     "description": "Navigation/button label for adding local audio through scan/import."
-  },
-  "scanAndroid": "Scan Android library",
-  "@scanAndroid": {
-    "description": "Import-page heading for discovery of local Android audio files."
   },
   "importIos": "Import from Files on iOS",
   "@importIos": {
@@ -656,5 +644,59 @@
   "storageUnavailable": "Storage is temporarily unavailable. Reinsert the SD card or restore access, then try again.",
   "@storageUnavailable": {
     "description": "Playback error after confirmed storage-volume loss. Reinserting media permits manual retry; it does not resume audio automatically."
+  },
+  "scanLocalLibrary": "Scan local library",
+  "@scanLocalLibrary": {
+    "description": "Platform-neutral local library heading."
+  },
+  "goBack": "Go back",
+  "@goBack": {
+    "description": "Return to the previous screen."
+  },
+  "exploreLibrary": "Explore library",
+  "@exploreLibrary": {
+    "description": "Open the library tab."
+  },
+  "emptyRecentSongsBody": "Songs you play will appear here.",
+  "@emptyRecentSongsBody": {
+    "description": "Explanation shown when this collection is empty."
+  },
+  "emptyRecentAlbumsBody": "Albums you play will appear here.",
+  "@emptyRecentAlbumsBody": {
+    "description": "Explanation shown when this collection is empty."
+  },
+  "emptyFavoriteSongsBody": "Mark songs with a heart to find them here.",
+  "@emptyFavoriteSongsBody": {
+    "description": "Explanation shown when this collection is empty."
+  },
+  "emptyFavoriteAlbumsBody": "Mark albums with a heart to find them here.",
+  "@emptyFavoriteAlbumsBody": {
+    "description": "Explanation shown when this collection is empty."
+  },
+  "bands": "Bands",
+  "@bands": {
+    "description": "Equalizer frequency band section."
+  },
+  "playlistCount": "{count, plural, =1{1 playlist} other{{count} playlists}}",
+  "@playlistCount": {
+    "description": "Playlist collection count.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "equalizerDraftNotice": "Draft only. Not applied to audio.",
+  "@equalizerDraftNotice": {
+    "description": "Compact landscape notice explaining that equalizer controls only edit drafts while audio processing is unavailable."
+  },
+  "activePresetName": "Sound preset: {name}",
+  "@activePresetName": {
+    "description": "Tooltip identifying the equalizer preset shown in the compact toolbar, including full custom names.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   }
 }
