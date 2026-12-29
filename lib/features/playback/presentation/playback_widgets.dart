@@ -8,6 +8,7 @@ import '../../../core/music/music_models.dart';
 import '../../../shared/localization.dart';
 import '../../../shared/widgets/common.dart';
 import '../../../shared/widgets/playback_gestures.dart';
+import '../application/playback_progress.dart';
 import '../application/playback_session_controller.dart';
 
 void playTrack(
@@ -31,13 +32,15 @@ class TrackTile extends ConsumerWidget {
   const TrackTile({
     super.key,
     required this.track,
-    required this.collection,
+    this.collection,
     this.onMore,
     this.onTap,
     this.trailing,
-  });
+  }) : assert(collection != null || onTap != null);
   final Track track;
-  final List<Track> collection;
+
+  /// Queue started by the default tap action; unused when [onTap] is set.
+  final List<Track>? collection;
   final VoidCallback? onMore, onTap;
   final Widget? trailing;
   @override
@@ -86,9 +89,30 @@ class TrackTile extends ConsumerWidget {
                   icon: const Icon(Icons.more_horiz_rounded),
                 )),
       onLongPress: onMore,
-      onTap: onTap ?? () => playTrack(context, ref, collection, track),
+      onTap: onTap ?? () => playTrack(context, ref, collection!, track),
     );
   }
+}
+
+class UnavailableTrackTile extends StatelessWidget {
+  const UnavailableTrackTile({
+    super.key,
+    required this.removeLabel,
+    required this.onRemove,
+  });
+  final String removeLabel;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+    leading: const Icon(Icons.music_off_outlined),
+    title: Text(context.l10n.libraryUnavailable),
+    trailing: IconButton(
+      tooltip: removeLabel,
+      onPressed: onRemove,
+      icon: const Icon(Icons.remove_circle_outline_rounded),
+    ),
+  );
 }
 
 class _TrackCover extends StatelessWidget {

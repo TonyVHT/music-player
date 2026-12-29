@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:musixflow/features/collections/presentation/collection_screens.dart';
+import 'package:musixflow/features/collections/presentation/playlist_screens.dart';
 import 'package:musixflow/features/equalizer/application/equalizer_controller.dart';
 import 'package:musixflow/features/home/presentation/home_screen.dart';
 import 'package:musixflow/features/library/application/library_controller.dart';

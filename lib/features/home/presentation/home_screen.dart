@@ -4,10 +4,19 @@ import 'package:material_ui/material_ui.dart';
 import '../../../shared/localization.dart';
 import '../../../shared/widgets/common.dart';
 import '../../collections/presentation/collection_screens.dart';
+import '../../collections/presentation/playlist_screens.dart';
 import '../../library/application/library_controller.dart';
-import '../../library/presentation/library_screens.dart';
+import '../../library/presentation/import_screen.dart';
+import '../../library/presentation/library_view.dart';
 import '../../playback/presentation/playback_widgets.dart';
 import '../../settings/presentation/settings_screens.dart';
+
+typedef _Destination = ({
+  String title,
+  String label,
+  IconData icon,
+  IconData selectedIcon,
+});
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -18,6 +27,14 @@ class HomeScreen extends ConsumerStatefulWidget {
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   int _tab = 0;
   final _visitedTabs = <int>{0};
+
+  // Stable instances, so keyboard and rotation frames do not rebuild each tab.
+  late final _screens = <Widget>[
+    const LibraryView(),
+    const PlaylistsView(),
+    FavoritesView(onExplore: () => _selectTab(0)),
+    RecentView(onExplore: () => _selectTab(0)),
+  ];
   void _selectTab(int index) {
     FocusScope.of(context).unfocus();
     ScaffoldMessenger.of(context).removeCurrentSnackBar();
@@ -65,28 +82,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         media.size.width >= 600 ||
         (media.size.width > media.size.height && media.size.height < 480);
     final textScale = media.textScaler.scale(22) / 22;
-    final railLabelStyle = Theme.of(context).textTheme.labelSmall!
-        .copyWith(fontWeight: FontWeight.w700);
-    final labelMeasurement = TextPainter(
-      textDirection: Directionality.of(context),
-      textScaler: media.textScaler,
-    );
-    var railWidth = 96.0;
-    var railLabelHeight = 0.0;
-    for (final destination in destinations) {
-      labelMeasurement.text = TextSpan(
-        text: destination.label,
-        style: railLabelStyle,
-      );
-      labelMeasurement.layout();
-      if (labelMeasurement.height > railLabelHeight) {
-        railLabelHeight = labelMeasurement.height;
-      }
-      if (labelMeasurement.width + 24 > railWidth) {
-        railWidth = labelMeasurement.width + 24;
-      }
-    }
-    labelMeasurement.dispose();
     final content = Scaffold(
       appBar: AppBar(
         titleSpacing: 24,
@@ -115,12 +110,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         child: IndexedStack(
           index: _tab,
           children: [
-            for (final (index, screen) in <Widget>[
-              const LibraryView(),
-              const PlaylistsView(),
-              FavoritesView(onExplore: () => _selectTab(0)),
-              RecentView(onExplore: () => _selectTab(0)),
-            ].indexed)
+            for (final (index, screen) in _screens.indexed)
               TickerMode(
                 enabled: index == _tab,
                 child: _visitedTabs.contains(index)
@@ -166,75 +156,112 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         child: Row(
           children: [
             if (rail)
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  // material_ui's labeled M3 rail reserves 8 dp at the top and,
-                  // per item, a 24 dp icon, 4 dp gap, and 12 dp bottom spacing.
-                  final availableHeight =
-                      (constraints.maxHeight -
-                              MediaQuery.paddingOf(context).vertical -
-                              8)
-                          .clamp(0.0, double.infinity);
-                  final itemHeight = 24 + 4 + railLabelHeight + 12;
-                  final destinationPadding =
-                      ((availableHeight / destinations.length - itemHeight) / 2)
-                          .clamp(4.0, double.infinity);
-                  return NavigationRail(
-                    scrollable: true,
-                    useIndicator: false,
-                    minWidth: railWidth,
-                    labelType: NavigationRailLabelType.all,
-                    selectedIconTheme: IconThemeData(
-                      size: 24,
-                      color: Theme.of(context).colorScheme.onSurface,
-                    ),
-                    unselectedIconTheme: IconThemeData(
-                      size: 24,
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-                    selectedLabelTextStyle: railLabelStyle.copyWith(
-                      color: Theme.of(context).colorScheme.onSurface,
-                    ),
-                    unselectedLabelTextStyle: railLabelStyle.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      fontWeight: FontWeight.w500,
-                    ),
-                    backgroundColor: Theme.of(context)
-                        .colorScheme
-                        .surfaceContainerLowest,
-                    selectedIndex: _tab,
-                    onDestinationSelected: _selectTab,
-                    destinations: [
-                      for (var i = 0; i < destinations.length; i++)
-                        NavigationRailDestination(
-                          padding: EdgeInsets.symmetric(
-                            vertical: destinationPadding,
-                            horizontal: 8,
-                          ),
-                          icon: Tooltip(
-                            message: destinations[i].label,
-                            child: Icon(
-                              destinations[i].icon,
-                              key: ValueKey('nav-$i'),
-                            ),
-                          ),
-                          selectedIcon: Tooltip(
-                            message: destinations[i].label,
-                            child: Icon(
-                              destinations[i].selectedIcon,
-                              key: ValueKey('nav-$i'),
-                            ),
-                          ),
-                          label: Text(destinations[i].label),
-                        ),
-                    ],
-                  );
-                },
+              _HomeRail(
+                destinations: destinations,
+                selectedIndex: _tab,
+                onSelected: _selectTab,
               ),
             Expanded(key: const ValueKey('home-content'), child: content),
           ],
         ),
       ),
+    );
+  }
+}
+
+class _HomeRail extends StatelessWidget {
+  const _HomeRail({
+    required this.destinations,
+    required this.selectedIndex,
+    required this.onSelected,
+  });
+  final List<_Destination> destinations;
+  final int selectedIndex;
+  final ValueChanged<int> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final railLabelStyle = Theme.of(context).textTheme.labelSmall!
+        .copyWith(fontWeight: FontWeight.w700);
+    final labelMeasurement = TextPainter(
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    );
+    var railWidth = 96.0;
+    var railLabelHeight = 0.0;
+    for (final destination in destinations) {
+      labelMeasurement.text = TextSpan(
+        text: destination.label,
+        style: railLabelStyle,
+      );
+      labelMeasurement.layout();
+      if (labelMeasurement.height > railLabelHeight) {
+        railLabelHeight = labelMeasurement.height;
+      }
+      if (labelMeasurement.width + 24 > railWidth) {
+        railWidth = labelMeasurement.width + 24;
+      }
+    }
+    labelMeasurement.dispose();
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // material_ui's labeled M3 rail reserves 8 dp at the top and,
+        // per item, a 24 dp icon, 4 dp gap, and 12 dp bottom spacing.
+        final availableHeight =
+            (constraints.maxHeight - MediaQuery.paddingOf(context).vertical - 8)
+                .clamp(0.0, double.infinity);
+        final itemHeight = 24 + 4 + railLabelHeight + 12;
+        final destinationPadding =
+            ((availableHeight / destinations.length - itemHeight) / 2).clamp(
+              4.0,
+              double.infinity,
+            );
+        return NavigationRail(
+          scrollable: true,
+          useIndicator: false,
+          minWidth: railWidth,
+          labelType: NavigationRailLabelType.all,
+          selectedIconTheme: IconThemeData(
+            size: 24,
+            color: Theme.of(context).colorScheme.onSurface,
+          ),
+          unselectedIconTheme: IconThemeData(
+            size: 24,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+          selectedLabelTextStyle: railLabelStyle.copyWith(
+            color: Theme.of(context).colorScheme.onSurface,
+          ),
+          unselectedLabelTextStyle: railLabelStyle.copyWith(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+            fontWeight: FontWeight.w500,
+          ),
+          backgroundColor: Theme.of(context).colorScheme.surfaceContainerLowest,
+          selectedIndex: selectedIndex,
+          onDestinationSelected: onSelected,
+          destinations: [
+            for (var i = 0; i < destinations.length; i++)
+              NavigationRailDestination(
+                padding: EdgeInsets.symmetric(
+                  vertical: destinationPadding,
+                  horizontal: 8,
+                ),
+                icon: Tooltip(
+                  message: destinations[i].label,
+                  child: Icon(destinations[i].icon, key: ValueKey('nav-$i')),
+                ),
+                selectedIcon: Tooltip(
+                  message: destinations[i].label,
+                  child: Icon(
+                    destinations[i].selectedIcon,
+                    key: ValueKey('nav-$i'),
+                  ),
+                ),
+                label: Text(destinations[i].label),
+              ),
+          ],
+        );
+      },
     );
   }
 }

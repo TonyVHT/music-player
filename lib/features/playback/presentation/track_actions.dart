@@ -75,5 +75,8 @@ Future<void> choosePlaylist(
     id = ref.read(libraryProvider.notifier).createPlaylist(name);
   }
   final added = ref.read(libraryProvider.notifier).addTracks(id, [track.id]);
-  notice(context, added ? l.operationComplete : l.playlistLimit);
+  notice(
+    context,
+    added ? l.operationComplete : l.playlistLimit(maxPlaylistTracks),
+  );
 }

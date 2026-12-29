@@ -41,11 +41,25 @@ class NoticeObserver extends NavigatorObserver {
 class ReadingList extends StatelessWidget {
   const ReadingList({
     super.key,
-    required this.children,
+    required List<Widget> children,
+    this.maxWidth = 760,
+    this.physics,
+  }) : header = children,
+       itemCount = 0,
+       itemBuilder = null;
+
+  /// Builds the items after [header] on demand, for lists of library size.
+  const ReadingList.builder({
+    super.key,
+    required this.header,
+    required this.itemCount,
+    required NullableIndexedWidgetBuilder this.itemBuilder,
     this.maxWidth = 760,
     this.physics,
   });
-  final List<Widget> children;
+  final List<Widget> header;
+  final int itemCount;
+  final NullableIndexedWidgetBuilder? itemBuilder;
   final double maxWidth;
   final ScrollPhysics? physics;
   @override
@@ -53,11 +67,32 @@ class ReadingList extends StatelessWidget {
     alignment: Alignment.topCenter,
     child: ConstrainedBox(
       constraints: BoxConstraints(maxWidth: maxWidth),
-      child: ListView(
+      child: ListView.builder(
         physics: physics,
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        children: children,
+        itemCount: header.length + itemCount,
+        itemBuilder: (context, index) => index < header.length
+            ? header[index]
+            : itemBuilder!(context, index - header.length),
+      ),
+    ),
+  );
+}
+
+/// Aligns the actions docked below a page with its content.
+class DockedActions extends StatelessWidget {
+  const DockedActions({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+    child: Center(
+      heightFactor: 1,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 760),
+        child: child,
       ),
     ),
   );

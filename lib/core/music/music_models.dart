@@ -2,6 +2,11 @@ import '../text/text_normalization.dart';
 
 typedef AlbumId = ({String? name, String? artist});
 
+// Unicode normalization is costly and tracks are immutable, so each track's
+// derived keys are computed once and released with it.
+final _albumIds = Expando<AlbumId>();
+final _searchKeys = Expando<String>();
+
 class Track {
   const Track(
     this.id,
@@ -25,12 +30,14 @@ class Track {
   final String? storageVolumeId;
   String get effectiveAlbumArtist =>
       albumArtist?.trim().isNotEmpty == true ? albumArtist! : artist;
-  AlbumId get albumId => (
+  AlbumId get albumId => _albumIds[this] ??= (
     name: album.trim().isEmpty ? null : identityKey(album),
     artist: effectiveAlbumArtist.trim().isEmpty
         ? null
         : identityKey(effectiveAlbumArtist),
   );
+  String get searchKey =>
+      _searchKeys[this] ??= searchable('$title $artist $album');
   Track withAddedOrder(int value) => Track(
     id,
     title,

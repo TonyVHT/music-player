@@ -82,48 +82,40 @@ class EqualizerScreen extends ConsumerWidget {
           onChanged: (value) => controller.setBand(i, value),
         ),
     ];
-    final equalizerActions = Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-      child: Center(
-        heightFactor: 1,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 760),
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final reset = OutlinedButton(
-                key: const ValueKey('reset-equalizer'),
-                onPressed:
-                    state.gains.every((gain) => gain == 0) &&
-                        state.automaticPreamp
-                    ? null
-                    : controller.resetEq,
-                child: Text(l.reset, textAlign: TextAlign.center),
-              );
-              final save = FilledButton(
-                key: const ValueKey('save-equalizer'),
-                onPressed: () => saveEqualizerPreset(context, ref),
-                child: Text(l.savePreset, textAlign: TextAlign.center),
-              );
-              if (constraints.maxWidth < 320) {
-                return Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [reset, const SizedBox(height: 8), save],
-                );
-              }
-              return IntrinsicHeight(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Expanded(child: reset),
-                    const SizedBox(width: 12),
-                    Expanded(child: save),
-                  ],
-                ),
-              );
-            },
-          ),
-        ),
+    final equalizerActions = DockedActions(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final reset = OutlinedButton(
+            key: const ValueKey('reset-equalizer'),
+            onPressed:
+                state.gains.every((gain) => gain == 0) && state.automaticPreamp
+                ? null
+                : controller.resetEq,
+            child: Text(l.reset, textAlign: TextAlign.center),
+          );
+          final save = FilledButton(
+            key: const ValueKey('save-equalizer'),
+            onPressed: () => saveEqualizerPreset(context, ref),
+            child: Text(l.savePreset, textAlign: TextAlign.center),
+          );
+          if (constraints.maxWidth < 320) {
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [reset, const SizedBox(height: 8), save],
+            );
+          }
+          return IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: reset),
+                const SizedBox(width: 12),
+                Expanded(child: save),
+              ],
+            ),
+          );
+        },
       ),
     );
     return SessionPage(

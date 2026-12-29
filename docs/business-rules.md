@@ -11,7 +11,7 @@ These rules define valid data and behavior across MusicXFlow. Acceptance scenari
 | **BR-01** | Fact | No Account Required | No account creation or sign-in is required to use the app. |
 | **BR-02** | Constraint | Named Entity Length | Playlist and custom preset names are 1–25 Unicode grapheme clusters after trimming. |
 | **BR-03** | Constraint | Named Entity Characters & Uniqueness | Any language, digits, spaces, punctuation, and emojis allowed; no line breaks; case-insensitive uniqueness. |
-| **BR-04** | Constraint | Custom Playlist Capacity | A custom playlist holds at most 1,000 tracks. |
+| **BR-04** | Constraint | Custom Playlist Capacity | A custom playlist holds at most 10,000 tracks. |
 | **BR-05** | Action Enabler | Missing Metadata Fallbacks | Fallback values for missing title, artist, album, genre, and artwork. |
 | **BR-06** | Action Enabler | Listening History Retention | History keeps up to 50 tracks and 20 albums, deduplicated and ordered by recency; 10-second play threshold. |
 | **BR-07** | Constraint | Non-Destructive Library Actions | Deleting a playlist or unfavoriting never deletes the underlying audio file. |
@@ -54,7 +54,7 @@ These rules define valid data and behavior across MusicXFlow. Acceptance scenari
 
 #### BR-04 — Custom Playlist Capacity
 - **Category:** Constraint
-- **Rule:** A custom playlist can contain up to **1,000 tracks**.
+- **Rule:** A custom playlist can contain up to **10,000 tracks**.
 
 ---
 

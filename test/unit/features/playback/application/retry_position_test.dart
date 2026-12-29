@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:musixflow/core/audio/audio_engine_failure.dart';
 import 'package:musixflow/core/music/music_models.dart';
 import 'package:musixflow/core/storage/storage_availability.dart';
+import 'package:musixflow/features/playback/application/playback_progress.dart';
 import 'package:musixflow/features/playback/application/playback_session_controller.dart';
 
 import '../../../../support/interface_harness.dart';

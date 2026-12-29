@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musixflow/core/audio/audio_engine_failure.dart';
+import 'package:musixflow/features/playback/application/playback_progress.dart';
 import 'package:musixflow/features/playback/application/playback_session_controller.dart';
 import 'package:musixflow/features/playback/presentation/playback_widgets.dart';
 import 'package:musixflow/l10n/generated/app_localizations.dart';

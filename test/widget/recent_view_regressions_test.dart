@@ -5,7 +5,7 @@ import 'package:musixflow/app/app.dart';
 import 'package:musixflow/app/preferences.dart';
 import 'package:musixflow/core/music/music_models.dart';
 import 'package:musixflow/features/library/application/library_controller.dart';
-import 'package:musixflow/features/library/presentation/library_screens.dart';
+import 'package:musixflow/features/library/presentation/group_detail_screen.dart';
 import 'package:musixflow/features/playback/presentation/playback_widgets.dart';
 import 'package:musixflow/l10n/generated/app_localizations.dart';
 

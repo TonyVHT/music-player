@@ -4,11 +4,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musixflow/app/preferences.dart';
 import 'package:musixflow/features/collections/presentation/collection_screens.dart';
+import 'package:musixflow/features/collections/presentation/playlist_screens.dart';
 import 'package:musixflow/features/library/application/library_controller.dart';
-import 'package:musixflow/features/library/presentation/library_screens.dart';
+import 'package:musixflow/features/library/presentation/library_view.dart';
+import 'package:musixflow/features/playback/application/playback_progress.dart';
 import 'package:musixflow/features/playback/application/playback_session_controller.dart';
 import 'package:musixflow/features/playback/presentation/playback_widgets.dart';
 import 'package:musixflow/features/playback/presentation/player_screen.dart';
+import 'package:musixflow/features/playback/presentation/queue_screen.dart';
 
 import '../support/interface_harness.dart';
 import '../support/library_fixture.dart';

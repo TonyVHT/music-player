@@ -7,7 +7,7 @@ import '../../../app/session_page.dart';
 import '../../../shared/localization.dart';
 import '../../../shared/widgets/common.dart';
 import '../../../shared/widgets/input_sheet.dart';
-import '../../library/presentation/library_screens.dart';
+import '../../library/presentation/import_screen.dart';
 import '../../playback/application/playback_session_controller.dart';
 import '../../playback/presentation/sound_screens.dart';
 

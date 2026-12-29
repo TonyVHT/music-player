@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/music/music_models.dart';
 import '../../../core/text/name_policy.dart';
+import 'library_index.dart';
 
 export '../../../core/text/text_normalization.dart' show searchable;
 
@@ -16,6 +17,9 @@ final visibleTracksProvider = Provider<List<Track>>(
   (ref) => ref.watch(visibleLibraryProvider.select((value) => value.tracks)),
 );
 
+/// Occurrences allowed in one custom playlist (BR-04).
+const maxPlaylistTracks = 10000;
+
 class LibraryState {
   factory LibraryState({
     Iterable<Track> tracks = const [],
@@ -25,24 +29,17 @@ class LibraryState {
     Iterable<AlbumId> albumHistory = const [],
     Iterable<String> history = const [],
     String lastPlayedId = '',
-  }) {
-    final items = List<Track>.unmodifiable(tracks);
-    return LibraryState._(
-      items,
-      Map.unmodifiable({for (final t in items) t.id: t}),
-      groupAlbums(items),
-      List.unmodifiable(playlists),
-      Set.unmodifiable(favorites),
-      Set.unmodifiable(favoriteAlbums),
-      List.unmodifiable(history),
-      List.unmodifiable(albumHistory),
-      lastPlayedId,
-    );
-  }
+  }) => LibraryState._(
+    LibraryIndex(tracks),
+    List.unmodifiable(playlists),
+    Set.unmodifiable(favorites),
+    Set.unmodifiable(favoriteAlbums),
+    List.unmodifiable(history),
+    List.unmodifiable(albumHistory),
+    lastPlayedId,
+  );
   const LibraryState._(
-    this.tracks,
-    this.lookup,
-    this.albums,
+    this.index,
     this.playlists,
     this.favorites,
     this.favoriteAlbums,
@@ -50,15 +47,16 @@ class LibraryState {
     this.albumHistory,
     this.lastPlayedId,
   );
-  final List<Track> tracks;
-  final Map<String, Track> lookup;
+  final LibraryIndex index;
   final List<Playlist> playlists;
-  final Map<AlbumId, Album> albums;
   final Set<String> favorites;
   final Set<AlbumId> favoriteAlbums;
   final List<AlbumId> albumHistory;
   final List<String> history;
   final String lastPlayedId;
+  List<Track> get tracks => index.tracks;
+  Map<String, Track> get lookup => index.lookup;
+  Map<AlbumId, Album> get albums => index.albums;
   Track? track(String id) => lookup[id];
   Track? get lastPlayed => track(lastPlayedId);
 
@@ -71,15 +69,8 @@ class LibraryState {
     Iterable<String>? history,
     String? lastPlayedId,
   }) {
-    final items = tracks == null
-        ? this.tracks
-        : List<Track>.unmodifiable(tracks);
     return LibraryState._(
-      items,
-      tracks == null
-          ? lookup
-          : Map.unmodifiable({for (final t in items) t.id: t}),
-      tracks == null ? albums : groupAlbums(items),
+      tracks == null ? index : LibraryIndex(tracks),
       playlists == null ? this.playlists : List.unmodifiable(playlists),
       favorites == null ? this.favorites : Set.unmodifiable(favorites),
       favoriteAlbums == null
@@ -162,7 +153,9 @@ class LibraryController extends Notifier<LibraryState> {
   bool addTracks(String id, Iterable<String> ids) {
     final playlist = state.playlists.firstWhere((p) => p.id == id);
     final additions = ids.toList();
-    if (playlist.entries.length + additions.length > 1000) return false;
+    if (playlist.entries.length + additions.length > maxPlaylistTracks) {
+      return false;
+    }
     state = state.copyWith(
       playlists: state.playlists.map(
         (p) => p.id == id

@@ -7,10 +7,15 @@ class ReorderableReadingList extends StatelessWidget {
   const ReorderableReadingList({
     super.key,
     required this.header,
-    required this.children,
+    required this.itemCount,
+    required this.itemBuilder,
     required this.onMove,
   });
-  final List<Widget> header, children;
+  final List<Widget> header;
+  final int itemCount;
+
+  /// Every built item needs a key that stays stable across moves.
+  final IndexedWidgetBuilder itemBuilder;
   final void Function(int from, int to) onMove;
 
   @override
@@ -18,7 +23,7 @@ class ReorderableReadingList extends StatelessWidget {
     alignment: Alignment.topCenter,
     child: ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 760),
-      child: ReorderableListView(
+      child: ReorderableListView.builder(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
         buildDefaultDragHandles: false,
         header: Column(
@@ -28,7 +33,8 @@ class ReorderableReadingList extends StatelessWidget {
         onReorderItem: (from, to) {
           if (to != from) onMove(from, to);
         },
-        children: children,
+        itemCount: itemCount,
+        itemBuilder: itemBuilder,
       ),
     ),
   );

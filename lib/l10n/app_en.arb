@@ -236,17 +236,33 @@
   "@selectSongs": {
     "description": "Title of the page for selecting multiple library tracks to add to a playlist."
   },
-  "addSelected": "Add selected songs",
+  "addSelected": "{count, plural, =0{Add selected songs} one{Add 1 song} other{Add {count} songs}}",
   "@addSelected": {
-    "description": "Song-selection confirmation button adding the checked tracks atomically."
+    "description": "Song-selection confirmation button adding the checked tracks atomically; disabled at zero.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "selectAll": "Select all",
+  "@selectAll": {
+    "description": "Song-selection checkbox marking or clearing every song in the current search results."
   },
   "removePlaylistTrack": "Remove from playlist",
   "@removePlaylistTrack": {
     "description": "Playlist-menu action removing one occurrence while retaining the underlying audio."
   },
-  "playlistLimit": "A playlist can contain up to 1,000 songs.",
+  "playlistLimit": "A playlist can contain up to {limit} songs.",
   "@playlistLimit": {
-    "description": "Validation notice when an addition would exceed 1000 playlist occurrences."
+    "description": "Validation notice when an addition would exceed the playlist capacity.",
+    "placeholders": {
+      "limit": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
   },
   "deletePlaylistBody": "Delete this playlist? Your audio files will be preserved.",
   "@deletePlaylistBody": {
@@ -441,7 +457,8 @@
     "description": "Pluralized count of songs in a library/group/playlist; zero is an empty count, not an error.",
     "placeholders": {
       "count": {
-        "type": "int"
+        "type": "int",
+        "format": "decimalPattern"
       }
     }
   },

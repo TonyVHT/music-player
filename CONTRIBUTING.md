@@ -1,10 +1,10 @@
 # Contributing to MusicXFlow
 
-MusicXFlow is in the specification stage. Documentation corrections, reproducible bug reports, and implementation proposals are welcome. Check the [specification index](docs/README.md) before starting a change.
+MusicXFlow has an integrated prototype interface; native library discovery, persistence, and device validation are still pending. Documentation corrections, reproducible bug reports, and implementation proposals are welcome. Check the [specification index](docs/README.md) before starting a change.
 
 ## Reporting problems
 
-For a documentation problem, identify the file or requirement and explain the inconsistency. For an application bug once builds exist, include reproduction steps, expected and actual behavior, app version, device, and OS version. Remove personal paths, metadata, and credentials from logs. Share audio fixtures only when you have permission to redistribute them.
+For a documentation problem, identify the file or requirement and explain the inconsistency. For an application bug, include reproduction steps, expected and actual behavior, app version, device, and OS version. Remove personal paths, metadata, and credentials from logs. Share audio fixtures only when you have permission to redistribute them.
 
 Describe proposed changes in an issue when they affect platforms, product behavior, dependencies, or licensing. Small corrections can go directly into a pull request. Issues and pull requests should use English; reports in Spanish are also welcome.
 
@@ -19,7 +19,7 @@ Local branches do not have to be pushed. Push a branch or use a fork when you wa
 
 ## Current development status
 
-The repository has no Flutter application yet. Documentation contributions should check relative links, anchors, requirement references, and consistency. Once Flutter is initialized, the commands and CI gates in the testing strategy become required. Do not report tests, device checks, or builds as passed without running them.
+The Flutter application runs with an empty library until native discovery is implemented; the [interface integration inventory](docs/interface-integration.md) lists what remains. Code changes must pass the commands and CI gates in the [testing strategy](docs/testing-strategy.md). Documentation contributions should check relative links, anchors, requirement references, and consistency. Do not report tests, device checks, or builds as passed without running them.
 
 The audio engine prototype gates adoption of the engine. Repository setup, documentation, and work independent of that decision can proceed while the prototype is evaluated.
 

@@ -64,6 +64,10 @@ Cards, secondary buttons, and search fields have a subtle outline in both themes
   and disabled master switch into the toolbar only with at least 500 px of safe
   width. Narrow windows keep these controls in the content scroll, preserving
   title space; full preset names remain available in tooltips.
+- Song selection docks its confirmation, labeled with the selected count, above
+  the mini-player. Select all applies to the current search results and keeps
+  songs chosen in other searches. The mini-player hides below 500 px of safe
+  height or above 150% body text, leaving that space to the list.
 - Settings groups have inset dividers, consistent navigation chevrons, and a
   contained session-storage notice.
 - The mini-player sits on the same bordered dock on main and secondary screens.

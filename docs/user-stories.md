@@ -418,10 +418,10 @@ Each story describes a user outcome and the scenarios that verify it. All storie
   - **Given** a custom playlist exists,
     **when** the Listener adds, removes, or reorders tracks,
     **then** valid changes persist in occurrence order, additions respect `BR-04`, and removing an occurrence never deletes its audio file (`BR-07`). Removal and reordering remain available at capacity.
-  - **Given** a custom playlist already contains 1,000 tracks,
+  - **Given** a custom playlist already contains 10,000 tracks,
     **when** the Listener attempts to add another track,
-    **then** the app prevents the addition and informs them of the 1,000-track limit (`BR-04`).
-  - **Given** a playlist has 999 occurrences,
+    **then** the app prevents the addition and informs them of the 10,000-track limit (`BR-04`).
+  - **Given** a playlist has 9,999 occurrences,
     **when** a two-track batch would exceed the limit,
     **then** the entire addition is rejected without partial insertion. Duplicate tracks are allowed and each occurrence counts toward capacity (`BR-17`).
 
