@@ -29,6 +29,7 @@ These rules define valid data and behavior across MusicXFlow. Acceptance scenari
 | **BR-19** | Constraint | Network Boundaries & Consent | Local music stays private; approved SDK requests follow consent and privacy settings. |
 | **BR-20** | Constraint | Banner Placements | Foreground banners only, without blocking controls or interrupting audio. |
 | **BR-21** | Action Enabler | JSON Update Notices | Bounded metadata checks and explicit store navigation; no self-installation. |
+| **BR-22** | Action Enabler | Chosen Covers | Albums and playlists can use the Listener's image or a built-in design; audio files never change. |
 
 ---
 
@@ -67,9 +68,16 @@ These rules define valid data and behavior across MusicXFlow. Acceptance scenari
   - **Artist:** `Unknown` (*Desconocido* in localized UI)
   - **Album:** `Unknown` (*Desconocido* in localized UI)
   - **Genre:** `Other` (*Otros* in localized UI)
-  - **Artwork:** Default placeholder cover art
+  - **Artwork:** A flat placeholder in the color of a known genre; missing and unknown genres share one neutral default
   - Treat absent, empty, and whitespace-only text tags as missing. Missing track number remains unset; missing album artist uses `BR-08`.
   - Store missing metadata as an absent value or stable sentinel; render its translated label at display time (`BR-18`).
+
+#### BR-22 — Chosen Covers
+- **Category:** Action Enabler
+- **Rule:** The Listener can give an album or a custom playlist one of their images or a built-in design with a color, and can go back to the original cover at any time.
+  - A chosen album cover takes precedence over the covers in its files and is shown by its songs everywhere. A playlist without a chosen cover shows the one of its first track.
+  - The app keeps its own square copy of the image, at most 1080 px, and never writes to audio files or to the original image. Picking uses the system's picker and needs no permission.
+  - The choice of an album is removed with the album under `BR-13`. Copies that are no longer used are deleted at the next start.
 
 #### BR-08 — Album Identity
 - **Category:** Fact

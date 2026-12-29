@@ -1,4 +1,7 @@
 import '../text/text_normalization.dart';
+import 'cover.dart';
+
+export 'cover.dart';
 
 typedef AlbumId = ({String? name, String? artist});
 
@@ -89,30 +92,50 @@ class PlaybackEntry {
 }
 
 class Playlist {
-  factory Playlist(String id, String name, Iterable<String> tracks) =>
-      Playlist.withEntries(id, name, [
-        for (final (index, trackId) in tracks.indexed)
-          PlaybackEntry('$id-seed-$index', trackId),
-      ]);
+  factory Playlist(
+    String id,
+    String name,
+    Iterable<String> tracks, {
+    Cover? cover,
+  }) => Playlist.withEntries(id, name, cover: cover, [
+    for (final (index, trackId) in tracks.indexed)
+      PlaybackEntry('$id-seed-$index', trackId),
+  ]);
 
   factory Playlist.withEntries(
     String id,
     String name,
-    Iterable<PlaybackEntry> entries,
-  ) {
+    Iterable<PlaybackEntry> entries, {
+    Cover? cover,
+  }) {
     final items = List<PlaybackEntry>.unmodifiable(entries);
     return Playlist._(
       id,
       name,
       items,
       List<String>.unmodifiable(items.map((entry) => entry.trackId)),
+      cover,
     );
   }
-  const Playlist._(this.id, this.name, this.entries, this.trackIds);
+  const Playlist._(this.id, this.name, this.entries, this.trackIds, this.cover);
 
   final String id, name;
   final List<PlaybackEntry> entries;
   final List<String> trackIds;
+
+  /// Null shows the cover of the first track.
+  final Cover? cover;
+
+  Playlist copyWith({
+    String? name,
+    Iterable<PlaybackEntry>? entries,
+    Cover? Function()? cover,
+  }) => Playlist.withEntries(
+    id,
+    name ?? this.name,
+    entries ?? this.entries,
+    cover: cover == null ? this.cover : cover(),
+  );
 }
 
 class EqualizerPreset {

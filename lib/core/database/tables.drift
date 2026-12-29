@@ -48,12 +48,23 @@ CREATE TABLE scanned_tracks (
 ) WITHOUT ROWID AS ScannedTrackRow;
 CREATE INDEX scanned_tracks_track ON scanned_tracks (track_id);
 
+-- Copies of the Listener's images, reduced when they are picked. A blob is
+-- stored together with the choice that uses it, unlike a separate file.
+CREATE TABLE cover_images (
+  id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+  jpeg BLOB NOT NULL
+) AS CoverImageRow;
+
+-- A chosen cover is either an image or a design with its color.
 CREATE TABLE playlists (
   id TEXT NOT NULL PRIMARY KEY,
   position INTEGER NOT NULL,
   name TEXT NOT NULL,
   -- Accent-preserving identity key (BR-03).
-  name_key TEXT NOT NULL UNIQUE
+  name_key TEXT NOT NULL UNIQUE,
+  cover_image_id INTEGER REFERENCES cover_images (id),
+  cover_design TEXT,
+  cover_color TEXT
 ) AS PlaylistRow;
 
 CREATE TABLE playlist_tracks (
@@ -75,6 +86,15 @@ CREATE TABLE favorite_albums (
   artist_key TEXT NOT NULL,
   PRIMARY KEY (album_key, artist_key)
 ) WITHOUT ROWID AS FavoriteAlbumRow;
+
+CREATE TABLE album_covers (
+  album_key TEXT NOT NULL,
+  artist_key TEXT NOT NULL,
+  cover_image_id INTEGER REFERENCES cover_images (id),
+  cover_design TEXT,
+  cover_color TEXT,
+  PRIMARY KEY (album_key, artist_key)
+) WITHOUT ROWID AS AlbumCoverRow;
 
 CREATE TABLE recent_tracks (
   position INTEGER NOT NULL PRIMARY KEY,

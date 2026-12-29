@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
@@ -7,12 +8,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:musixflow/app/artwork_provider.dart';
 import 'package:musixflow/app/storage_availability_provider.dart';
 import 'package:musixflow/core/music/music_models.dart';
+import 'package:musixflow/features/library/application/library_controller.dart';
 import 'package:musixflow/features/library/presentation/track_grid_tile.dart';
 import 'package:musixflow/l10n/generated/app_localizations.dart';
 import 'package:musixflow/shared/widgets/artwork_image.dart';
 import 'package:musixflow/shared/widgets/cover_art.dart';
 
 import '../support/fake_artwork_source.dart';
+import '../support/fake_cover_images.dart';
 
 Track _track(int id) => Track(
   '$id',
@@ -120,6 +123,54 @@ void main() {
       (track: red.source!, size: 160),
       (track: plain.source!, size: 160),
     ]);
+  });
+
+  testWidgets('a chosen image replaces the covers of the album', (
+    tester,
+  ) async {
+    final images = FakeCoverImages();
+    final id = await tester.runAsync(
+      () async => images.add(await encodedImage(const Color(0xFF00FF00))),
+    );
+    container = ProviderContainer(
+      overrides: [
+        artworkSourceProvider.overrideWithValue(artwork),
+        coverImagesProvider.overrideWithValue(images),
+        libraryTracksProvider.overrideWithValue([red]),
+      ],
+    );
+    addTearDown(container.dispose);
+    final library = container.read(libraryProvider.notifier)
+      ..setAlbumCover(red.albumId, ImageCover(id!));
+    await show(tester, cover(red));
+    await settle(tester);
+    expect(await colorAt(tester, .5, .1), const Color(0xFF00FF00));
+    expect(artwork.requests, isEmpty);
+
+    library.setAlbumCover(red.albumId, null);
+    await tester.pump();
+    await settle(tester);
+    expect(await colorAt(tester, .5, .1), const Color(0xFFFF0000));
+  });
+
+  testWidgets('an image that is damaged or gone shows the placeholder', (
+    tester,
+  ) async {
+    final images = FakeCoverImages();
+    await images.add(Uint8List(3));
+    container = ProviderContainer(
+      overrides: [coverImagesProvider.overrideWithValue(images)],
+    );
+    addTearDown(container.dispose);
+    await show(tester, cover(null));
+    final placeholder = await colorAt(tester, .5, .1);
+
+    for (final (id, hasError) in [(1, true), (2, false)]) {
+      await show(tester, CoverArt(cover: ImageCover(id), size: 48));
+      await settle(tester);
+      expect(tester.takeException(), hasError ? isNotNull : isNull);
+      expect(await colorAt(tester, .5, .1), placeholder);
+    }
   });
 
   test('requested sizes cover the widget up to the largest one', () {

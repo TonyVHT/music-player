@@ -3,11 +3,7 @@ package com.tonyvht.musixflow
 import android.content.ContentResolver
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.graphics.Canvas
-import android.graphics.Color
 import android.media.MediaMetadataRetriever
-import android.media.ThumbnailUtils
 import android.net.Uri
 import android.os.Build
 import android.util.Size
@@ -91,24 +87,14 @@ internal class ArtworkReader(
             }
         } ?: return null
 
-        val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeByteArray(picture, 0, picture.size, options)
-        options.inSampleSize = maxOf(1, minOf(options.outWidth, options.outHeight) / size)
-        options.inJustDecodeBounds = false
-        return BitmapFactory.decodeByteArray(picture, 0, picture.size, options)
+        return CoverBitmaps.decode(picture, size)
     }
 
-    /** Crops to a centered square of at most [size] and returns its RGBA pixels. */
     private fun encode(cover: Bitmap, size: Int): Map<String, Any> {
-        val side = minOf(size, cover.width, cover.height)
-        // Transparent covers would let the placeholder show through.
-        val square = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
-        square.eraseColor(Color.BLACK)
-        Canvas(square)
-            .drawBitmap(ThumbnailUtils.extractThumbnail(cover, side, side), 0f, 0f, null)
+        val square = CoverBitmaps.square(cover, size)
         val pixels = ByteBuffer.allocate(square.byteCount)
         square.copyPixelsToBuffer(pixels)
-        return mapOf("size" to side, "pixels" to pixels.array())
+        return mapOf("size" to square.width, "pixels" to pixels.array())
     }
 
     private companion object {

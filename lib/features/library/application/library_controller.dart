@@ -31,6 +31,7 @@ class LibraryState {
     Iterable<Playlist> playlists = const [],
     Iterable<String> favorites = const [],
     Iterable<AlbumId> favoriteAlbums = const [],
+    Map<AlbumId, Cover> albumCovers = const {},
     Iterable<AlbumId> albumHistory = const [],
     Iterable<String> history = const [],
     String lastPlayedId = '',
@@ -39,6 +40,7 @@ class LibraryState {
     List.unmodifiable(playlists),
     Set.unmodifiable(favorites),
     Set.unmodifiable(favoriteAlbums),
+    Map.unmodifiable(albumCovers),
     List.unmodifiable(history),
     List.unmodifiable(albumHistory),
     lastPlayedId,
@@ -48,6 +50,7 @@ class LibraryState {
     this.playlists,
     this.favorites,
     this.favoriteAlbums,
+    this.albumCovers,
     this.history,
     this.albumHistory,
     this.lastPlayedId,
@@ -56,6 +59,9 @@ class LibraryState {
   final List<Playlist> playlists;
   final Set<String> favorites;
   final Set<AlbumId> favoriteAlbums;
+
+  /// Only the covers chosen by the Listener.
+  final Map<AlbumId, Cover> albumCovers;
   final List<AlbumId> albumHistory;
   final List<String> history;
   final String lastPlayedId;
@@ -66,6 +72,7 @@ class LibraryState {
     playlists: playlists,
     favorites: favorites,
     favoriteAlbums: favoriteAlbums,
+    albumCovers: albumCovers,
     history: history,
     albumHistory: albumHistory,
   );
@@ -77,6 +84,7 @@ class LibraryState {
     Iterable<Playlist>? playlists,
     Iterable<String>? favorites,
     Iterable<AlbumId>? favoriteAlbums,
+    Map<AlbumId, Cover>? albumCovers,
     Iterable<AlbumId>? albumHistory,
     Iterable<String>? history,
     String? lastPlayedId,
@@ -88,6 +96,7 @@ class LibraryState {
       favoriteAlbums == null
           ? this.favoriteAlbums
           : Set.unmodifiable(favoriteAlbums),
+      albumCovers == null ? this.albumCovers : Map.unmodifiable(albumCovers),
       history == null ? this.history : List.unmodifiable(history),
       albumHistory == null
           ? this.albumHistory
@@ -113,6 +122,7 @@ class LibraryController extends Notifier<LibraryState> {
     playlists: collections.playlists,
     favorites: collections.favorites,
     favoriteAlbums: collections.favoriteAlbums,
+    albumCovers: collections.albumCovers,
     history: collections.history,
     albumHistory: collections.albumHistory,
     lastPlayedId: lastPlayedId,
@@ -134,10 +144,10 @@ class LibraryController extends Notifier<LibraryState> {
                 if (playlist.trackIds.every(isKnown))
                   playlist
                 else
-                  Playlist.withEntries(
-                    playlist.id,
-                    playlist.name,
-                    playlist.entries.where((entry) => isKnown(entry.trackId)),
+                  playlist.copyWith(
+                    entries: playlist.entries.where(
+                      (entry) => isKnown(entry.trackId),
+                    ),
                   ),
             ]),
       state.favorites.every(isKnown)
@@ -146,6 +156,13 @@ class LibraryController extends Notifier<LibraryState> {
       state.favoriteAlbums.every(hasTracks)
           ? state.favoriteAlbums
           : Set.unmodifiable(state.favoriteAlbums.where(hasTracks)),
+      state.albumCovers.keys.every(hasTracks)
+          ? state.albumCovers
+          : Map.unmodifiable({
+              for (final MapEntry(key: album, value: cover)
+                  in state.albumCovers.entries)
+                if (hasTracks(album)) album: cover,
+            }),
       state.history.every(isKnown)
           ? state.history
           : List.unmodifiable(state.history.where(isKnown)),
@@ -182,11 +199,28 @@ class LibraryController extends Notifier<LibraryState> {
     state = state.copyWith(favorites: favorites);
   }
 
+  /// Does nothing for an album that a scan removed while its screen was open.
   void toggleAlbumFavorite(AlbumId id) {
+    if (!state.albums.containsKey(id)) return;
     final favorites = {...state.favoriteAlbums};
     if (!favorites.add(id)) favorites.remove(id);
     state = state.copyWith(favoriteAlbums: favorites);
   }
+
+  /// Null goes back to the cover of the album's own files. Does nothing for an
+  /// album that a scan removed while the cover was being chosen.
+  void setAlbumCover(AlbumId id, Cover? cover) {
+    if (!state.albums.containsKey(id)) return;
+    state = state.copyWith(
+      albumCovers: cover == null
+          ? ({...state.albumCovers}..remove(id))
+          : {...state.albumCovers, id: cover},
+    );
+  }
+
+  /// Null goes back to the cover of the playlist's first track.
+  void setPlaylistCover(String id, Cover? cover) =>
+      _replacePlaylist(_playlist(id).copyWith(cover: () => cover));
 
   String createPlaylist(String name) {
     final displayName = validatedName(
@@ -210,12 +244,7 @@ class LibraryController extends Notifier<LibraryState> {
           .where((p) => p.id != id)
           .map((p) => p.name),
     );
-    state = state.copyWith(
-      playlists: state.playlists.map(
-        (p) =>
-            p.id == id ? Playlist.withEntries(id, displayName, p.entries) : p,
-      ),
-    );
+    _replacePlaylist(_playlist(id).copyWith(name: displayName));
   }
 
   void deletePlaylist(String id) => state = state.copyWith(
@@ -255,11 +284,9 @@ class LibraryController extends Notifier<LibraryState> {
       state.playlists.firstWhere((playlist) => playlist.id == id);
 
   void _replaceEntries(Playlist playlist, List<PlaybackEntry> entries) =>
-      state = state.copyWith(
-        playlists: state.playlists.map(
-          (p) => p.id == playlist.id
-              ? Playlist.withEntries(p.id, p.name, entries)
-              : p,
-        ),
-      );
+      _replacePlaylist(playlist.copyWith(entries: entries));
+
+  void _replacePlaylist(Playlist playlist) => state = state.copyWith(
+    playlists: state.playlists.map((p) => p.id == playlist.id ? playlist : p),
+  );
 }

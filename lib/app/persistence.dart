@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../features/equalizer/application/equalizer_controller.dart';
 import '../features/equalizer/domain/equalizer_repository.dart';
 import '../features/library/application/library_controller.dart';
+import '../features/library/domain/cover_images.dart';
 import '../features/library/domain/library_repository.dart';
 import '../features/library/domain/track_scan_repository.dart';
 import '../features/playback/application/playback_progress.dart';
@@ -15,6 +16,7 @@ import 'preferences.dart';
 
 typedef AppRepositories = ({
   LibraryRepository library,
+  CoverImageRepository coverImages,
   TrackScanRepository trackScan,
   PlaybackSessionRepository playback,
   EqualizerRepository equalizer,

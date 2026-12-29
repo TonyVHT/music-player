@@ -819,5 +819,51 @@
   "openSystemSettings": "Open settings",
   "@openSystemSettings": {
     "description": "Opens this app in the system settings."
+  },
+  "changeCover": "Change cover",
+  "@changeCover": {
+    "description": "Opens the ways to choose the cover of an album or playlist."
+  },
+  "chooseCoverImage": "Choose an image",
+  "@chooseCoverImage": {
+    "description": "Opens the system's image picker to choose a cover."
+  },
+  "chooseCoverDesign": "Choose a design",
+  "@chooseCoverDesign": {
+    "description": "Opens the covers drawn by the app."
+  },
+  "removeCover": "Use the original cover",
+  "@removeCover": {
+    "description": "Discards the chosen cover and goes back to the one from the songs."
+  },
+  "coverImageFailed": "That image couldn't be used. Try another one.",
+  "@coverImageFailed": {
+    "description": "Shown when a picked image cannot be read as a cover."
+  },
+  "coverColor": "Color",
+  "@coverColor": {
+    "description": "Heading above the colors of a cover design."
+  },
+  "coverDesign": "Design",
+  "@coverDesign": {
+    "description": "Heading above the shapes of a cover design."
+  },
+  "coverColorName": "{color, select, gray{Gray} red{Red} orange{Orange} yellow{Yellow} green{Green} teal{Teal} blue{Blue} indigo{Indigo} purple{Purple} pink{Pink} other{Color}}",
+  "@coverColorName": {
+    "description": "Accessible name of a cover color.",
+    "placeholders": {
+      "color": {
+        "type": "String"
+      }
+    }
+  },
+  "coverDesignName": "{design, select, disc{Disc} arcs{Arcs} bars{Bars} horizon{Horizon} diagonal{Diagonal} dots{Dots} other{Design}}",
+  "@coverDesignName": {
+    "description": "Accessible name of a cover shape.",
+    "placeholders": {
+      "design": {
+        "type": "String"
+      }
+    }
   }
 }

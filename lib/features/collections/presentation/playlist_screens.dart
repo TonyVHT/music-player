@@ -9,6 +9,7 @@ import '../../../shared/widgets/cover_art.dart';
 import '../../../shared/widgets/input_sheet.dart';
 import '../../../shared/widgets/reorderable_reading_list.dart';
 import '../../library/application/library_controller.dart';
+import '../../library/presentation/cover_options.dart';
 import '../../library/presentation/group_detail_screen.dart';
 import '../../playback/presentation/playback_widgets.dart';
 import 'select_songs_screen.dart';
@@ -35,6 +36,8 @@ class PlaylistsView extends ConsumerWidget {
         (s) => (playlists: s.playlists, index: s.index),
       ),
     );
+    Track? firstTrack(Playlist playlist) =>
+        state.index.lookup[playlist.trackIds.firstOrNull];
     final l = context.l10n;
     final createButton = FilledButton.icon(
       key: const ValueKey('create-playlist'),
@@ -129,7 +132,11 @@ class PlaylistsView extends ConsumerWidget {
                 return Column(
                   children: [
                     for (final playlist in state.playlists)
-                      _PlaylistCard(playlist: playlist, compact: true),
+                      _PlaylistCard(
+                        playlist: playlist,
+                        firstTrack: firstTrack(playlist),
+                        compact: true,
+                      ),
                   ],
                 );
               }
@@ -142,7 +149,10 @@ class PlaylistsView extends ConsumerWidget {
                   for (final playlist in state.playlists)
                     SizedBox(
                       width: width,
-                      child: _PlaylistCard(playlist: playlist),
+                      child: _PlaylistCard(
+                        playlist: playlist,
+                        firstTrack: firstTrack(playlist),
+                      ),
                     ),
                 ],
               );
@@ -190,8 +200,13 @@ class PlaylistsView extends ConsumerWidget {
 }
 
 class _PlaylistCard extends StatelessWidget {
-  const _PlaylistCard({required this.playlist, this.compact = false});
+  const _PlaylistCard({
+    required this.playlist,
+    required this.firstTrack,
+    this.compact = false,
+  });
   final Playlist playlist;
+  final Track? firstTrack;
   final bool compact;
 
   @override
@@ -209,7 +224,11 @@ class _PlaylistCard extends StatelessWidget {
       child: compact
           ? ListTile(
               contentPadding: const EdgeInsets.all(12),
-              leading: const Icon(Icons.queue_music_rounded, size: 28),
+              leading: CoverArt(
+                track: firstTrack,
+                cover: playlist.cover,
+                size: 48,
+              ),
               title: title,
               subtitle: count,
               trailing: const Icon(Icons.chevron_right_rounded),
@@ -224,14 +243,15 @@ class _PlaylistCard extends StatelessWidget {
                   children: [
                     AspectRatio(
                       aspectRatio: 1,
-                      child: ExcludeSemantics(
-                        child: Icon(
-                          Icons.queue_music_rounded,
-                          size: 48,
-                          color: theme.colorScheme.onSurfaceVariant,
+                      child: LayoutBuilder(
+                        builder: (context, constraints) => CoverArt(
+                          track: firstTrack,
+                          cover: playlist.cover,
+                          size: constraints.maxWidth,
                         ),
                       ),
                     ),
+                    const SizedBox(height: 12),
                     title,
                     const SizedBox(height: 4),
                     count,
@@ -255,6 +275,7 @@ class PlaylistDetailScreen extends ConsumerWidget {
     final l = context.l10n;
     final action = await chooseOption(context, playlist.name, [
       (value: 'rename', label: l.rename, icon: Icons.edit_outlined),
+      (value: 'cover', label: l.changeCover, icon: Icons.image_outlined),
       (value: 'delete', label: l.delete, icon: Icons.delete_outline_rounded),
     ]);
     if (!context.mounted || action == null) return;
@@ -271,6 +292,14 @@ class PlaylistDetailScreen extends ConsumerWidget {
       );
       if (!context.mounted || name == null) return;
       ref.read(libraryProvider.notifier).renamePlaylist(id, name);
+    } else if (action == 'cover') {
+      final library = ref.read(libraryProvider.notifier);
+      await changeCover(
+        context,
+        ref,
+        current: playlist.cover,
+        onChanged: (cover) => library.setPlaylistCover(id, cover),
+      );
     } else {
       final confirmed = await confirmAction(
         context,
@@ -351,7 +380,13 @@ class PlaylistDetailScreen extends ConsumerWidget {
         onMove: (from, to) =>
             ref.read(libraryProvider.notifier).movePlaylistTrack(id, from, to),
         header: [
-          Center(child: CoverArt(track: tracks.firstOrNull, size: 160)),
+          Center(
+            child: CoverArt(
+              track: tracks.firstOrNull,
+              cover: playlist.cover,
+              size: 160,
+            ),
+          ),
           SectionTitle(playlist.name, subtitle: l.songCount(tracks.length)),
           Wrap(
             spacing: 12,

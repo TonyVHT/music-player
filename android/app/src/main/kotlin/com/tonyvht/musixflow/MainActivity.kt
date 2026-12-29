@@ -1,5 +1,6 @@
 package com.tonyvht.musixflow
 
+import android.content.Intent
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 
@@ -8,6 +9,7 @@ class MainActivity : FlutterActivity() {
     private var musicAccess: MusicAccess? = null
     private var musicIndex: MusicIndex? = null
     private var artworkReader: ArtworkReader? = null
+    private var coverPicker: CoverPicker? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -16,6 +18,7 @@ class MainActivity : FlutterActivity() {
         musicAccess = MusicAccess(this, messenger)
         musicIndex = MusicIndex(applicationContext, messenger)
         artworkReader = ArtworkReader(applicationContext, messenger)
+        coverPicker = CoverPicker(this, messenger)
     }
 
     override fun onRequestPermissionsResult(
@@ -27,6 +30,13 @@ class MainActivity : FlutterActivity() {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
     }
 
+    @Deprecated("FlutterActivity offers no replacement")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (coverPicker?.onActivityResult(requestCode, data) == true) return
+        @Suppress("DEPRECATION")
+        super.onActivityResult(requestCode, resultCode, data)
+    }
+
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         storageEvents?.dispose()
         storageEvents = null
@@ -36,6 +46,8 @@ class MainActivity : FlutterActivity() {
         musicIndex = null
         artworkReader?.dispose()
         artworkReader = null
+        coverPicker?.dispose()
+        coverPicker = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
 }

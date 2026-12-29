@@ -15,16 +15,32 @@ deletePlaylist: DELETE FROM playlists WHERE id = :id;
 releasePlaylistName:
   UPDATE playlists SET name_key = char(10) || id WHERE id = :id;
 upsertPlaylist:
-  INSERT INTO playlists (id, position, name, name_key)
-  VALUES (:id, :position, :name, :nameKey)
+  INSERT INTO playlists (
+    id, position, name, name_key, cover_image_id, cover_design, cover_color
+  )
+  VALUES (
+    :id, :position, :name, :nameKey, :coverImageId, :coverDesign, :coverColor
+  )
   ON CONFLICT (id) DO UPDATE SET
     position = excluded.position,
     name = excluded.name,
-    name_key = excluded.name_key;
+    name_key = excluded.name_key,
+    cover_image_id = excluded.cover_image_id,
+    cover_design = excluded.cover_design,
+    cover_color = excluded.cover_color;
 clearPlaylistTracks: DELETE FROM playlist_tracks WHERE playlist_id = :id;
 insertPlaylistTracks:
   INSERT INTO playlist_tracks (playlist_id, position, track_id)
   SELECT :id, item."key", item.value FROM json_each(:trackIds) AS item;
+
+coverImage: SELECT jpeg FROM cover_images WHERE id = :id;
+deleteUnusedCoverImages:
+  DELETE FROM cover_images
+  WHERE id NOT IN (
+    SELECT cover_image_id FROM playlists WHERE cover_image_id IS NOT NULL
+    UNION
+    SELECT cover_image_id FROM album_covers WHERE cover_image_id IS NOT NULL
+  );
 
 favoriteTrackIds: SELECT track_id FROM favorite_tracks;
 addFavoriteTracks:

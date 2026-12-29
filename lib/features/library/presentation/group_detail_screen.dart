@@ -12,6 +12,7 @@ import '../../playback/presentation/playback_widgets.dart';
 import '../../playback/presentation/track_actions.dart';
 import '../application/library_controller.dart';
 import '../application/library_query.dart';
+import 'cover_options.dart';
 
 export '../application/library_query.dart' show GroupKind;
 
@@ -52,7 +53,21 @@ class GroupDetailScreen extends ConsumerWidget {
     return SessionPage(
       title: label,
       actions: [
-        if (kind == GroupKind.album)
+        if (kind == GroupKind.album && tracks.isNotEmpty) ...[
+          IconButton(
+            key: const ValueKey('change-cover'),
+            tooltip: context.l10n.changeCover,
+            icon: const Icon(Icons.image_outlined),
+            onPressed: () {
+              final library = ref.read(libraryProvider.notifier);
+              changeCover(
+                context,
+                ref,
+                current: ref.read(libraryProvider).albumCovers[albumId],
+                onChanged: (cover) => library.setAlbumCover(albumId!, cover),
+              );
+            },
+          ),
           IconButton(
             tooltip: favorite
                 ? context.l10n.removeFavorite
@@ -67,11 +82,16 @@ class GroupDetailScreen extends ConsumerWidget {
                 .read(libraryProvider.notifier)
                 .toggleAlbumFavorite(albumId!),
           ),
+        ],
       ],
       child: ReadingList.builder(
         header: [
           if (tracks.isNotEmpty)
-            Center(child: CoverArt(track: tracks.first, size: 180)),
+            Center(
+              child: kind == GroupKind.genre
+                  ? CoverArt.genre(name, size: 180)
+                  : CoverArt(track: tracks.first, size: 180),
+            ),
           SectionTitle(label, subtitle: context.l10n.songCount(tracks.length)),
           FilledButton.icon(
             onPressed: tracks.isEmpty

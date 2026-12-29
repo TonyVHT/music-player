@@ -9,8 +9,11 @@ import '../core/artwork/android_artwork_source.dart';
 import '../core/database/app_database.dart';
 import '../core/storage/android_storage_events.dart';
 import '../features/equalizer/data/repositories/drift_equalizer_repository.dart';
+import '../features/library/application/cover_chooser.dart';
 import '../features/library/application/library_scan_controller.dart';
+import '../features/library/data/android_cover_picker.dart';
 import '../features/library/data/android_music_source.dart';
+import '../features/library/data/repositories/drift_cover_image_repository.dart';
 import '../features/library/data/repositories/drift_library_repository.dart';
 import '../features/library/data/repositories/drift_track_scan_repository.dart';
 import '../features/playback/data/repositories/drift_playback_session_repository.dart';
@@ -44,6 +47,7 @@ Future<void> bootstrap(Widget Function() createApp) async {
           ),
           musicSourceProvider.overrideWithValue(const AndroidMusicSource()),
           artworkSourceProvider.overrideWithValue(const AndroidArtworkSource()),
+          coverPickerProvider.overrideWithValue(const AndroidCoverPicker()),
         ],
       ],
       child: createApp(),
@@ -53,6 +57,7 @@ Future<void> bootstrap(Widget Function() createApp) async {
 
 AppRepositories driftRepositories(AppDatabase database) => (
   library: DriftLibraryRepository(database),
+  coverImages: DriftCoverImageRepository(database),
   trackScan: DriftTrackScanRepository(database),
   playback: DriftPlaybackSessionRepository(database),
   equalizer: DriftEqualizerRepository(database),

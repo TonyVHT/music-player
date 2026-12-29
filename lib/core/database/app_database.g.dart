@@ -816,6 +816,194 @@ class TracksCompanion extends UpdateCompanion<TrackRow> {
   }
 }
 
+class CoverImages extends Table with TableInfo<CoverImages, CoverImageRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  CoverImages(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: 'NOT NULL PRIMARY KEY AUTOINCREMENT',
+  );
+  static const VerificationMeta _jpegMeta = const VerificationMeta('jpeg');
+  late final GeneratedColumn<Uint8List> jpeg = GeneratedColumn<Uint8List>(
+    'jpeg',
+    aliasedName,
+    false,
+    type: DriftSqlType.blob,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, jpeg];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'cover_images';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CoverImageRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('jpeg')) {
+      context.handle(
+        _jpegMeta,
+        jpeg.isAcceptableOrUnknown(data['jpeg']!, _jpegMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_jpegMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  CoverImageRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CoverImageRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      jpeg: attachedDatabase.typeMapping.read(
+        DriftSqlType.blob,
+        data['${effectivePrefix}jpeg'],
+      )!,
+    );
+  }
+
+  @override
+  CoverImages createAlias(String alias) {
+    return CoverImages(attachedDatabase, alias);
+  }
+
+  @override
+  bool get dontWriteConstraints => true;
+}
+
+class CoverImageRow extends DataClass implements Insertable<CoverImageRow> {
+  final int id;
+  final Uint8List jpeg;
+  const CoverImageRow({required this.id, required this.jpeg});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['jpeg'] = Variable<Uint8List>(jpeg);
+    return map;
+  }
+
+  CoverImagesCompanion toCompanion(bool nullToAbsent) {
+    return CoverImagesCompanion(id: Value(id), jpeg: Value(jpeg));
+  }
+
+  factory CoverImageRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CoverImageRow(
+      id: serializer.fromJson<int>(json['id']),
+      jpeg: serializer.fromJson<Uint8List>(json['jpeg']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'jpeg': serializer.toJson<Uint8List>(jpeg),
+    };
+  }
+
+  CoverImageRow copyWith({int? id, Uint8List? jpeg}) =>
+      CoverImageRow(id: id ?? this.id, jpeg: jpeg ?? this.jpeg);
+  CoverImageRow copyWithCompanion(CoverImagesCompanion data) {
+    return CoverImageRow(
+      id: data.id.present ? data.id.value : this.id,
+      jpeg: data.jpeg.present ? data.jpeg.value : this.jpeg,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CoverImageRow(')
+          ..write('id: $id, ')
+          ..write('jpeg: $jpeg')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, $driftBlobEquality.hash(jpeg));
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CoverImageRow &&
+          other.id == this.id &&
+          $driftBlobEquality.equals(other.jpeg, this.jpeg));
+}
+
+class CoverImagesCompanion extends UpdateCompanion<CoverImageRow> {
+  final Value<int> id;
+  final Value<Uint8List> jpeg;
+  const CoverImagesCompanion({
+    this.id = const Value.absent(),
+    this.jpeg = const Value.absent(),
+  });
+  CoverImagesCompanion.insert({
+    this.id = const Value.absent(),
+    required Uint8List jpeg,
+  }) : jpeg = Value(jpeg);
+  static Insertable<CoverImageRow> custom({
+    Expression<int>? id,
+    Expression<Uint8List>? jpeg,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (jpeg != null) 'jpeg': jpeg,
+    });
+  }
+
+  CoverImagesCompanion copyWith({Value<int>? id, Value<Uint8List>? jpeg}) {
+    return CoverImagesCompanion(id: id ?? this.id, jpeg: jpeg ?? this.jpeg);
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (jpeg.present) {
+      map['jpeg'] = Variable<Uint8List>(jpeg.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CoverImagesCompanion(')
+          ..write('id: $id, ')
+          ..write('jpeg: $jpeg')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class Playlists extends Table with TableInfo<Playlists, PlaylistRow> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -861,8 +1049,49 @@ class Playlists extends Table with TableInfo<Playlists, PlaylistRow> {
     requiredDuringInsert: true,
     $customConstraints: 'NOT NULL UNIQUE',
   );
+  static const VerificationMeta _coverImageIdMeta = const VerificationMeta(
+    'coverImageId',
+  );
+  late final GeneratedColumn<int> coverImageId = GeneratedColumn<int>(
+    'cover_image_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: 'REFERENCES cover_images(id)',
+  );
+  static const VerificationMeta _coverDesignMeta = const VerificationMeta(
+    'coverDesign',
+  );
+  late final GeneratedColumn<String> coverDesign = GeneratedColumn<String>(
+    'cover_design',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: '',
+  );
+  static const VerificationMeta _coverColorMeta = const VerificationMeta(
+    'coverColor',
+  );
+  late final GeneratedColumn<String> coverColor = GeneratedColumn<String>(
+    'cover_color',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: '',
+  );
   @override
-  List<GeneratedColumn> get $columns => [id, position, name, nameKey];
+  List<GeneratedColumn> get $columns => [
+    id,
+    position,
+    name,
+    nameKey,
+    coverImageId,
+    coverDesign,
+    coverColor,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -904,6 +1133,30 @@ class Playlists extends Table with TableInfo<Playlists, PlaylistRow> {
     } else if (isInserting) {
       context.missing(_nameKeyMeta);
     }
+    if (data.containsKey('cover_image_id')) {
+      context.handle(
+        _coverImageIdMeta,
+        coverImageId.isAcceptableOrUnknown(
+          data['cover_image_id']!,
+          _coverImageIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('cover_design')) {
+      context.handle(
+        _coverDesignMeta,
+        coverDesign.isAcceptableOrUnknown(
+          data['cover_design']!,
+          _coverDesignMeta,
+        ),
+      );
+    }
+    if (data.containsKey('cover_color')) {
+      context.handle(
+        _coverColorMeta,
+        coverColor.isAcceptableOrUnknown(data['cover_color']!, _coverColorMeta),
+      );
+    }
     return context;
   }
 
@@ -929,6 +1182,18 @@ class Playlists extends Table with TableInfo<Playlists, PlaylistRow> {
         DriftSqlType.string,
         data['${effectivePrefix}name_key'],
       )!,
+      coverImageId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}cover_image_id'],
+      ),
+      coverDesign: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}cover_design'],
+      ),
+      coverColor: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}cover_color'],
+      ),
     );
   }
 
@@ -948,11 +1213,17 @@ class PlaylistRow extends DataClass implements Insertable<PlaylistRow> {
 
   /// Accent-preserving identity key (BR-03).
   final String nameKey;
+  final int? coverImageId;
+  final String? coverDesign;
+  final String? coverColor;
   const PlaylistRow({
     required this.id,
     required this.position,
     required this.name,
     required this.nameKey,
+    this.coverImageId,
+    this.coverDesign,
+    this.coverColor,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -961,6 +1232,15 @@ class PlaylistRow extends DataClass implements Insertable<PlaylistRow> {
     map['position'] = Variable<int>(position);
     map['name'] = Variable<String>(name);
     map['name_key'] = Variable<String>(nameKey);
+    if (!nullToAbsent || coverImageId != null) {
+      map['cover_image_id'] = Variable<int>(coverImageId);
+    }
+    if (!nullToAbsent || coverDesign != null) {
+      map['cover_design'] = Variable<String>(coverDesign);
+    }
+    if (!nullToAbsent || coverColor != null) {
+      map['cover_color'] = Variable<String>(coverColor);
+    }
     return map;
   }
 
@@ -970,6 +1250,15 @@ class PlaylistRow extends DataClass implements Insertable<PlaylistRow> {
       position: Value(position),
       name: Value(name),
       nameKey: Value(nameKey),
+      coverImageId: coverImageId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(coverImageId),
+      coverDesign: coverDesign == null && nullToAbsent
+          ? const Value.absent()
+          : Value(coverDesign),
+      coverColor: coverColor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(coverColor),
     );
   }
 
@@ -983,6 +1272,9 @@ class PlaylistRow extends DataClass implements Insertable<PlaylistRow> {
       position: serializer.fromJson<int>(json['position']),
       name: serializer.fromJson<String>(json['name']),
       nameKey: serializer.fromJson<String>(json['name_key']),
+      coverImageId: serializer.fromJson<int?>(json['cover_image_id']),
+      coverDesign: serializer.fromJson<String?>(json['cover_design']),
+      coverColor: serializer.fromJson<String?>(json['cover_color']),
     );
   }
   @override
@@ -993,6 +1285,9 @@ class PlaylistRow extends DataClass implements Insertable<PlaylistRow> {
       'position': serializer.toJson<int>(position),
       'name': serializer.toJson<String>(name),
       'name_key': serializer.toJson<String>(nameKey),
+      'cover_image_id': serializer.toJson<int?>(coverImageId),
+      'cover_design': serializer.toJson<String?>(coverDesign),
+      'cover_color': serializer.toJson<String?>(coverColor),
     };
   }
 
@@ -1001,11 +1296,17 @@ class PlaylistRow extends DataClass implements Insertable<PlaylistRow> {
     int? position,
     String? name,
     String? nameKey,
+    Value<int?> coverImageId = const Value.absent(),
+    Value<String?> coverDesign = const Value.absent(),
+    Value<String?> coverColor = const Value.absent(),
   }) => PlaylistRow(
     id: id ?? this.id,
     position: position ?? this.position,
     name: name ?? this.name,
     nameKey: nameKey ?? this.nameKey,
+    coverImageId: coverImageId.present ? coverImageId.value : this.coverImageId,
+    coverDesign: coverDesign.present ? coverDesign.value : this.coverDesign,
+    coverColor: coverColor.present ? coverColor.value : this.coverColor,
   );
   PlaylistRow copyWithCompanion(PlaylistsCompanion data) {
     return PlaylistRow(
@@ -1013,6 +1314,15 @@ class PlaylistRow extends DataClass implements Insertable<PlaylistRow> {
       position: data.position.present ? data.position.value : this.position,
       name: data.name.present ? data.name.value : this.name,
       nameKey: data.nameKey.present ? data.nameKey.value : this.nameKey,
+      coverImageId: data.coverImageId.present
+          ? data.coverImageId.value
+          : this.coverImageId,
+      coverDesign: data.coverDesign.present
+          ? data.coverDesign.value
+          : this.coverDesign,
+      coverColor: data.coverColor.present
+          ? data.coverColor.value
+          : this.coverColor,
     );
   }
 
@@ -1022,13 +1332,24 @@ class PlaylistRow extends DataClass implements Insertable<PlaylistRow> {
           ..write('id: $id, ')
           ..write('position: $position, ')
           ..write('name: $name, ')
-          ..write('nameKey: $nameKey')
+          ..write('nameKey: $nameKey, ')
+          ..write('coverImageId: $coverImageId, ')
+          ..write('coverDesign: $coverDesign, ')
+          ..write('coverColor: $coverColor')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, position, name, nameKey);
+  int get hashCode => Object.hash(
+    id,
+    position,
+    name,
+    nameKey,
+    coverImageId,
+    coverDesign,
+    coverColor,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1036,7 +1357,10 @@ class PlaylistRow extends DataClass implements Insertable<PlaylistRow> {
           other.id == this.id &&
           other.position == this.position &&
           other.name == this.name &&
-          other.nameKey == this.nameKey);
+          other.nameKey == this.nameKey &&
+          other.coverImageId == this.coverImageId &&
+          other.coverDesign == this.coverDesign &&
+          other.coverColor == this.coverColor);
 }
 
 class PlaylistsCompanion extends UpdateCompanion<PlaylistRow> {
@@ -1044,12 +1368,18 @@ class PlaylistsCompanion extends UpdateCompanion<PlaylistRow> {
   final Value<int> position;
   final Value<String> name;
   final Value<String> nameKey;
+  final Value<int?> coverImageId;
+  final Value<String?> coverDesign;
+  final Value<String?> coverColor;
   final Value<int> rowid;
   const PlaylistsCompanion({
     this.id = const Value.absent(),
     this.position = const Value.absent(),
     this.name = const Value.absent(),
     this.nameKey = const Value.absent(),
+    this.coverImageId = const Value.absent(),
+    this.coverDesign = const Value.absent(),
+    this.coverColor = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   PlaylistsCompanion.insert({
@@ -1057,6 +1387,9 @@ class PlaylistsCompanion extends UpdateCompanion<PlaylistRow> {
     required int position,
     required String name,
     required String nameKey,
+    this.coverImageId = const Value.absent(),
+    this.coverDesign = const Value.absent(),
+    this.coverColor = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        position = Value(position),
@@ -1067,6 +1400,9 @@ class PlaylistsCompanion extends UpdateCompanion<PlaylistRow> {
     Expression<int>? position,
     Expression<String>? name,
     Expression<String>? nameKey,
+    Expression<int>? coverImageId,
+    Expression<String>? coverDesign,
+    Expression<String>? coverColor,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1074,6 +1410,9 @@ class PlaylistsCompanion extends UpdateCompanion<PlaylistRow> {
       if (position != null) 'position': position,
       if (name != null) 'name': name,
       if (nameKey != null) 'name_key': nameKey,
+      if (coverImageId != null) 'cover_image_id': coverImageId,
+      if (coverDesign != null) 'cover_design': coverDesign,
+      if (coverColor != null) 'cover_color': coverColor,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1083,6 +1422,9 @@ class PlaylistsCompanion extends UpdateCompanion<PlaylistRow> {
     Value<int>? position,
     Value<String>? name,
     Value<String>? nameKey,
+    Value<int?>? coverImageId,
+    Value<String?>? coverDesign,
+    Value<String?>? coverColor,
     Value<int>? rowid,
   }) {
     return PlaylistsCompanion(
@@ -1090,6 +1432,9 @@ class PlaylistsCompanion extends UpdateCompanion<PlaylistRow> {
       position: position ?? this.position,
       name: name ?? this.name,
       nameKey: nameKey ?? this.nameKey,
+      coverImageId: coverImageId ?? this.coverImageId,
+      coverDesign: coverDesign ?? this.coverDesign,
+      coverColor: coverColor ?? this.coverColor,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1109,6 +1454,15 @@ class PlaylistsCompanion extends UpdateCompanion<PlaylistRow> {
     if (nameKey.present) {
       map['name_key'] = Variable<String>(nameKey.value);
     }
+    if (coverImageId.present) {
+      map['cover_image_id'] = Variable<int>(coverImageId.value);
+    }
+    if (coverDesign.present) {
+      map['cover_design'] = Variable<String>(coverDesign.value);
+    }
+    if (coverColor.present) {
+      map['cover_color'] = Variable<String>(coverColor.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1122,6 +1476,9 @@ class PlaylistsCompanion extends UpdateCompanion<PlaylistRow> {
           ..write('position: $position, ')
           ..write('name: $name, ')
           ..write('nameKey: $nameKey, ')
+          ..write('coverImageId: $coverImageId, ')
+          ..write('coverDesign: $coverDesign, ')
+          ..write('coverColor: $coverColor, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -1393,6 +1750,386 @@ class PlaylistTracksCompanion extends UpdateCompanion<PlaylistTrackRow> {
           ..write('playlistId: $playlistId, ')
           ..write('position: $position, ')
           ..write('trackId: $trackId')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class AlbumCovers extends Table with TableInfo<AlbumCovers, AlbumCoverRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  AlbumCovers(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _albumKeyMeta = const VerificationMeta(
+    'albumKey',
+  );
+  late final GeneratedColumn<String> albumKey = GeneratedColumn<String>(
+    'album_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _artistKeyMeta = const VerificationMeta(
+    'artistKey',
+  );
+  late final GeneratedColumn<String> artistKey = GeneratedColumn<String>(
+    'artist_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _coverImageIdMeta = const VerificationMeta(
+    'coverImageId',
+  );
+  late final GeneratedColumn<int> coverImageId = GeneratedColumn<int>(
+    'cover_image_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: 'REFERENCES cover_images(id)',
+  );
+  static const VerificationMeta _coverDesignMeta = const VerificationMeta(
+    'coverDesign',
+  );
+  late final GeneratedColumn<String> coverDesign = GeneratedColumn<String>(
+    'cover_design',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: '',
+  );
+  static const VerificationMeta _coverColorMeta = const VerificationMeta(
+    'coverColor',
+  );
+  late final GeneratedColumn<String> coverColor = GeneratedColumn<String>(
+    'cover_color',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: '',
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    albumKey,
+    artistKey,
+    coverImageId,
+    coverDesign,
+    coverColor,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'album_covers';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<AlbumCoverRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('album_key')) {
+      context.handle(
+        _albumKeyMeta,
+        albumKey.isAcceptableOrUnknown(data['album_key']!, _albumKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_albumKeyMeta);
+    }
+    if (data.containsKey('artist_key')) {
+      context.handle(
+        _artistKeyMeta,
+        artistKey.isAcceptableOrUnknown(data['artist_key']!, _artistKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_artistKeyMeta);
+    }
+    if (data.containsKey('cover_image_id')) {
+      context.handle(
+        _coverImageIdMeta,
+        coverImageId.isAcceptableOrUnknown(
+          data['cover_image_id']!,
+          _coverImageIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('cover_design')) {
+      context.handle(
+        _coverDesignMeta,
+        coverDesign.isAcceptableOrUnknown(
+          data['cover_design']!,
+          _coverDesignMeta,
+        ),
+      );
+    }
+    if (data.containsKey('cover_color')) {
+      context.handle(
+        _coverColorMeta,
+        coverColor.isAcceptableOrUnknown(data['cover_color']!, _coverColorMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {albumKey, artistKey};
+  @override
+  AlbumCoverRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AlbumCoverRow(
+      albumKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}album_key'],
+      )!,
+      artistKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}artist_key'],
+      )!,
+      coverImageId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}cover_image_id'],
+      ),
+      coverDesign: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}cover_design'],
+      ),
+      coverColor: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}cover_color'],
+      ),
+    );
+  }
+
+  @override
+  AlbumCovers createAlias(String alias) {
+    return AlbumCovers(attachedDatabase, alias);
+  }
+
+  @override
+  bool get withoutRowId => true;
+  @override
+  List<String> get customConstraints => const [
+    'PRIMARY KEY (album_key, artist_key)',
+  ];
+  @override
+  bool get dontWriteConstraints => true;
+}
+
+class AlbumCoverRow extends DataClass implements Insertable<AlbumCoverRow> {
+  final String albumKey;
+  final String artistKey;
+  final int? coverImageId;
+  final String? coverDesign;
+  final String? coverColor;
+  const AlbumCoverRow({
+    required this.albumKey,
+    required this.artistKey,
+    this.coverImageId,
+    this.coverDesign,
+    this.coverColor,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['album_key'] = Variable<String>(albumKey);
+    map['artist_key'] = Variable<String>(artistKey);
+    if (!nullToAbsent || coverImageId != null) {
+      map['cover_image_id'] = Variable<int>(coverImageId);
+    }
+    if (!nullToAbsent || coverDesign != null) {
+      map['cover_design'] = Variable<String>(coverDesign);
+    }
+    if (!nullToAbsent || coverColor != null) {
+      map['cover_color'] = Variable<String>(coverColor);
+    }
+    return map;
+  }
+
+  AlbumCoversCompanion toCompanion(bool nullToAbsent) {
+    return AlbumCoversCompanion(
+      albumKey: Value(albumKey),
+      artistKey: Value(artistKey),
+      coverImageId: coverImageId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(coverImageId),
+      coverDesign: coverDesign == null && nullToAbsent
+          ? const Value.absent()
+          : Value(coverDesign),
+      coverColor: coverColor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(coverColor),
+    );
+  }
+
+  factory AlbumCoverRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AlbumCoverRow(
+      albumKey: serializer.fromJson<String>(json['album_key']),
+      artistKey: serializer.fromJson<String>(json['artist_key']),
+      coverImageId: serializer.fromJson<int?>(json['cover_image_id']),
+      coverDesign: serializer.fromJson<String?>(json['cover_design']),
+      coverColor: serializer.fromJson<String?>(json['cover_color']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'album_key': serializer.toJson<String>(albumKey),
+      'artist_key': serializer.toJson<String>(artistKey),
+      'cover_image_id': serializer.toJson<int?>(coverImageId),
+      'cover_design': serializer.toJson<String?>(coverDesign),
+      'cover_color': serializer.toJson<String?>(coverColor),
+    };
+  }
+
+  AlbumCoverRow copyWith({
+    String? albumKey,
+    String? artistKey,
+    Value<int?> coverImageId = const Value.absent(),
+    Value<String?> coverDesign = const Value.absent(),
+    Value<String?> coverColor = const Value.absent(),
+  }) => AlbumCoverRow(
+    albumKey: albumKey ?? this.albumKey,
+    artistKey: artistKey ?? this.artistKey,
+    coverImageId: coverImageId.present ? coverImageId.value : this.coverImageId,
+    coverDesign: coverDesign.present ? coverDesign.value : this.coverDesign,
+    coverColor: coverColor.present ? coverColor.value : this.coverColor,
+  );
+  AlbumCoverRow copyWithCompanion(AlbumCoversCompanion data) {
+    return AlbumCoverRow(
+      albumKey: data.albumKey.present ? data.albumKey.value : this.albumKey,
+      artistKey: data.artistKey.present ? data.artistKey.value : this.artistKey,
+      coverImageId: data.coverImageId.present
+          ? data.coverImageId.value
+          : this.coverImageId,
+      coverDesign: data.coverDesign.present
+          ? data.coverDesign.value
+          : this.coverDesign,
+      coverColor: data.coverColor.present
+          ? data.coverColor.value
+          : this.coverColor,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AlbumCoverRow(')
+          ..write('albumKey: $albumKey, ')
+          ..write('artistKey: $artistKey, ')
+          ..write('coverImageId: $coverImageId, ')
+          ..write('coverDesign: $coverDesign, ')
+          ..write('coverColor: $coverColor')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(albumKey, artistKey, coverImageId, coverDesign, coverColor);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AlbumCoverRow &&
+          other.albumKey == this.albumKey &&
+          other.artistKey == this.artistKey &&
+          other.coverImageId == this.coverImageId &&
+          other.coverDesign == this.coverDesign &&
+          other.coverColor == this.coverColor);
+}
+
+class AlbumCoversCompanion extends UpdateCompanion<AlbumCoverRow> {
+  final Value<String> albumKey;
+  final Value<String> artistKey;
+  final Value<int?> coverImageId;
+  final Value<String?> coverDesign;
+  final Value<String?> coverColor;
+  const AlbumCoversCompanion({
+    this.albumKey = const Value.absent(),
+    this.artistKey = const Value.absent(),
+    this.coverImageId = const Value.absent(),
+    this.coverDesign = const Value.absent(),
+    this.coverColor = const Value.absent(),
+  });
+  AlbumCoversCompanion.insert({
+    required String albumKey,
+    required String artistKey,
+    this.coverImageId = const Value.absent(),
+    this.coverDesign = const Value.absent(),
+    this.coverColor = const Value.absent(),
+  }) : albumKey = Value(albumKey),
+       artistKey = Value(artistKey);
+  static Insertable<AlbumCoverRow> custom({
+    Expression<String>? albumKey,
+    Expression<String>? artistKey,
+    Expression<int>? coverImageId,
+    Expression<String>? coverDesign,
+    Expression<String>? coverColor,
+  }) {
+    return RawValuesInsertable({
+      if (albumKey != null) 'album_key': albumKey,
+      if (artistKey != null) 'artist_key': artistKey,
+      if (coverImageId != null) 'cover_image_id': coverImageId,
+      if (coverDesign != null) 'cover_design': coverDesign,
+      if (coverColor != null) 'cover_color': coverColor,
+    });
+  }
+
+  AlbumCoversCompanion copyWith({
+    Value<String>? albumKey,
+    Value<String>? artistKey,
+    Value<int?>? coverImageId,
+    Value<String?>? coverDesign,
+    Value<String?>? coverColor,
+  }) {
+    return AlbumCoversCompanion(
+      albumKey: albumKey ?? this.albumKey,
+      artistKey: artistKey ?? this.artistKey,
+      coverImageId: coverImageId ?? this.coverImageId,
+      coverDesign: coverDesign ?? this.coverDesign,
+      coverColor: coverColor ?? this.coverColor,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (albumKey.present) {
+      map['album_key'] = Variable<String>(albumKey.value);
+    }
+    if (artistKey.present) {
+      map['artist_key'] = Variable<String>(artistKey.value);
+    }
+    if (coverImageId.present) {
+      map['cover_image_id'] = Variable<int>(coverImageId.value);
+    }
+    if (coverDesign.present) {
+      map['cover_design'] = Variable<String>(coverDesign.value);
+    }
+    if (coverColor.present) {
+      map['cover_color'] = Variable<String>(coverColor.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AlbumCoversCompanion(')
+          ..write('albumKey: $albumKey, ')
+          ..write('artistKey: $artistKey, ')
+          ..write('coverImageId: $coverImageId, ')
+          ..write('coverDesign: $coverDesign, ')
+          ..write('coverColor: $coverColor')
           ..write(')'))
         .toString();
   }
@@ -5415,8 +6152,10 @@ class InterfacePreferencesCompanion
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   late final Tracks tracks = Tracks(this);
+  late final CoverImages coverImages = CoverImages(this);
   late final Playlists playlists = Playlists(this);
   late final PlaylistTracks playlistTracks = PlaylistTracks(this);
+  late final AlbumCovers albumCovers = AlbumCovers(this);
   late final FavoriteTracks favoriteTracks = FavoriteTracks(this);
   late final RecentTracks recentTracks = RecentTracks(this);
   late final QueueEntries queueEntries = QueueEntries(this);
@@ -5503,14 +6242,20 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     int position,
     String name,
     String nameKey,
+    int? coverImageId,
+    String? coverDesign,
+    String? coverColor,
   ) {
     return customInsert(
-      'INSERT INTO playlists (id, position, name, name_key) VALUES (?1, ?2, ?3, ?4) ON CONFLICT (id) DO UPDATE SET position = excluded.position, name = excluded.name, name_key = excluded.name_key',
+      'INSERT INTO playlists (id, position, name, name_key, cover_image_id, cover_design, cover_color) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7) ON CONFLICT (id) DO UPDATE SET position = excluded.position, name = excluded.name, name_key = excluded.name_key, cover_image_id = excluded.cover_image_id, cover_design = excluded.cover_design, cover_color = excluded.cover_color',
       variables: [
         Variable<String>(id),
         Variable<int>(position),
         Variable<String>(name),
         Variable<String>(nameKey),
+        Variable<int>(coverImageId),
+        Variable<String>(coverDesign),
+        Variable<String>(coverColor),
       ],
       updates: {this.playlists},
     );
@@ -5530,6 +6275,23 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       'INSERT INTO playlist_tracks (playlist_id, position, track_id) SELECT ?1, item."key", item.value FROM json_each(?2) AS item',
       variables: [Variable<String>(id), Variable<String>(trackIds)],
       updates: {this.playlistTracks},
+    );
+  }
+
+  Selectable<Uint8List> coverImage(int id) {
+    return customSelect(
+      'SELECT jpeg FROM cover_images WHERE id = ?1',
+      variables: [Variable<int>(id)],
+      readsFrom: {this.coverImages},
+    ).map((QueryRow row) => row.read<Uint8List>('jpeg'));
+  }
+
+  Future<int> deleteUnusedCoverImages() {
+    return customUpdate(
+      'DELETE FROM cover_images WHERE id NOT IN (SELECT cover_image_id FROM playlists WHERE cover_image_id IS NOT NULL UNION SELECT cover_image_id FROM album_covers WHERE cover_image_id IS NOT NULL)',
+      variables: [],
+      updates: {this.coverImages},
+      updateKind: UpdateKind.delete,
     );
   }
 
@@ -5706,8 +6468,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   @override
   List<DatabaseSchemaEntity> get allSchemaEntities => [
     tracks,
+    coverImages,
     playlists,
     playlistTracks,
+    albumCovers,
     favoriteTracks,
     recentTracks,
     queueEntries,

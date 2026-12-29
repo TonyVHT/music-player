@@ -10,6 +10,7 @@ import 'package:musixflow/app/bootstrap.dart';
 import 'package:musixflow/app/persistence.dart';
 import 'package:musixflow/app/storage_availability_provider.dart';
 import 'package:musixflow/core/database/app_database.dart';
+import 'package:musixflow/core/music/cover.dart';
 import 'package:musixflow/features/library/application/library_controller.dart';
 import 'package:musixflow/features/library/application/library_scan_controller.dart';
 import 'package:musixflow/features/library/domain/music_source.dart';
@@ -135,6 +136,7 @@ void main() {
     final container = await launch();
     final controller = container.read(libraryScanProvider.notifier);
     await controller.start();
+    const cover = DesignedCover(CoverDesign.bars, CoverColor.blue);
     final library = container.read(libraryProvider.notifier);
     final [first, second, third] = container.read(libraryProvider).tracks;
     final playlist = library.createPlaylist('Mix');
@@ -143,6 +145,9 @@ void main() {
       ..toggleFavorite(second.id)
       ..toggleAlbumFavorite(second.albumId)
       ..toggleAlbumFavorite(third.albumId)
+      ..setAlbumCover(second.albumId, cover)
+      ..setAlbumCover(third.albumId, cover)
+      ..setPlaylistCover(playlist, cover)
       ..recordHistory(second.id);
     container.read(playbackProvider.notifier).open([
       first,
@@ -165,6 +170,8 @@ void main() {
     expect(state.playlists.single.trackIds, [third.id]);
     expect(state.favorites, isEmpty);
     expect(state.favoriteAlbums, {third.albumId});
+    expect(state.albumCovers, {third.albumId: cover});
+    expect(state.playlists.single.cover, cover);
     expect(state.history, isEmpty);
     expect(state.albumHistory, isEmpty);
 

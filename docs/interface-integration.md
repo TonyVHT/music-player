@@ -27,8 +27,10 @@ subject to `SPIKE-01` and the [testing strategy](testing-strategy.md).
 
 `lib/app/theme.dart` defines explicit monochrome light and dark color schemes
 without surface tint. Screens read color roles from the theme. Red is reserved
-for favorites and errors; placeholder artwork is neutral. A track's own cover
-  replaces the placeholder once it is read.
+for favorites and errors; placeholder artwork takes the color of a known genre and
+is neutral otherwise (`lib/shared/genre_colors.dart`). Its shape is flat and
+varies between albums. A track's own cover replaces the placeholder once it is
+read, and a cover chosen by the Listener replaces both (`BR-22`).
 Cards, secondary buttons, and search fields have a subtle outline in both themes.
 
 - Buttons, chips, and search fields are full pills. Large artwork, cards, sheets,

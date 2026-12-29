@@ -29,11 +29,19 @@ class AppDatabase extends _$AppDatabase {
     ..execute('PRAGMA synchronous = NORMAL');
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-    onUpgrade: (_, from, to) => throw UnsupportedSchemaVersion(from, to),
+    onUpgrade: (migrator, from, to) async {
+      if (from > to) throw UnsupportedSchemaVersion(from, to);
+      // Version 2 added chosen covers.
+      await migrator.createTable(coverImages);
+      await migrator.createTable(albumCovers);
+      await migrator.addColumn(playlists, playlists.coverImageId);
+      await migrator.addColumn(playlists, playlists.coverDesign);
+      await migrator.addColumn(playlists, playlists.coverColor);
+    },
     beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),
   );
 }

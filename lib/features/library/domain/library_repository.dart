@@ -6,12 +6,14 @@ class LibraryCollections {
     this.playlists = const [],
     this.favorites = const {},
     this.favoriteAlbums = const {},
+    this.albumCovers = const {},
     this.history = const [],
     this.albumHistory = const [],
   });
   final List<Playlist> playlists;
   final Set<String> favorites;
   final Set<AlbumId> favoriteAlbums;
+  final Map<AlbumId, Cover> albumCovers;
   final List<String> history;
   final List<AlbumId> albumHistory;
 
@@ -22,6 +24,7 @@ class LibraryCollections {
       identical(playlists, other.playlists) &&
       identical(favorites, other.favorites) &&
       identical(favoriteAlbums, other.favoriteAlbums) &&
+      identical(albumCovers, other.albumCovers) &&
       identical(history, other.history) &&
       identical(albumHistory, other.albumHistory);
 
@@ -30,6 +33,7 @@ class LibraryCollections {
     identityHashCode(playlists),
     identityHashCode(favorites),
     identityHashCode(favoriteAlbums),
+    identityHashCode(albumCovers),
     identityHashCode(history),
     identityHashCode(albumHistory),
   );

@@ -246,7 +246,9 @@ class _LibraryViewState extends ConsumerState<LibraryView> {
         final group = groups[name]!;
         return ListTile(
           contentPadding: const EdgeInsets.symmetric(vertical: 4),
-          leading: CoverArt(track: group.first, size: 48),
+          leading: kind == GroupKind.genre
+              ? CoverArt.genre(name, size: 48)
+              : CoverArt(track: group.first, size: 48),
           title: Text(kind.label(context.l10n, name)),
           subtitle: Text(context.l10n.songCount(group.count)),
           trailing: const Icon(Icons.chevron_right_rounded),

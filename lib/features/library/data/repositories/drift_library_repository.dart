@@ -33,6 +33,8 @@ class DriftLibraryRepository implements LibraryRepository {
   @override
   Future<LibraryCollections>
   loadCollections() => _database.transaction(() async {
+    // Nothing can be waiting to use an image before the app has loaded.
+    await _database.deleteUnusedCoverImages();
     final trackIds = <String, List<String>>{};
     for (final row in await _database.allPlaylistTracks().get()) {
       (trackIds[row.playlistId] ??= []).add('${row.trackId}');
@@ -46,7 +48,12 @@ class DriftLibraryRepository implements LibraryRepository {
     return LibraryCollections(
       playlists: [
         for (final row in await _database.allPlaylists().get())
-          Playlist(row.id, row.name, trackIds[row.id] ?? const []),
+          Playlist(
+            row.id,
+            row.name,
+            trackIds[row.id] ?? const [],
+            cover: _cover(row.coverImageId, row.coverDesign, row.coverColor),
+          ),
       ],
       favorites: {
         for (final row in await _database.favoriteTrackIds().get())
@@ -54,6 +61,14 @@ class DriftLibraryRepository implements LibraryRepository {
       },
       favoriteAlbums: {
         for (final row in favoriteAlbums) _albumId(row.albumKey, row.artistKey),
+      },
+      albumCovers: {
+        for (final row in await _database.select(_database.albumCovers).get())
+          _albumId(row.albumKey, row.artistKey): ?_cover(
+            row.coverImageId,
+            row.coverDesign,
+            row.coverColor,
+          ),
       },
       history: [for (final id in await _database.recentTrackIds().get()) '$id'],
       albumHistory: [
@@ -86,6 +101,22 @@ class DriftLibraryRepository implements LibraryRepository {
             FavoriteAlbumRow(
               albumKey: album.name ?? '',
               artistKey: album.artist ?? '',
+            ),
+        ]),
+      );
+    }
+    if (!identical(next.albumCovers, previous.albumCovers)) {
+      await _database.delete(_database.albumCovers).go();
+      await _database.batch(
+        (batch) => batch.insertAll(_database.albumCovers, [
+          for (final MapEntry(key: album, value: cover)
+              in next.albumCovers.entries)
+            AlbumCoverRow(
+              albumKey: album.name ?? '',
+              artistKey: album.artist ?? '',
+              coverImageId: _imageId(cover),
+              coverDesign: _design(cover)?.design.name,
+              coverColor: _design(cover)?.color.name,
             ),
         ]),
       );
@@ -133,6 +164,9 @@ class DriftLibraryRepository implements LibraryRepository {
         position,
         playlist.name,
         identityKey(playlist.name),
+        _imageId(playlist.cover),
+        _design(playlist.cover)?.design.name,
+        _design(playlist.cover)?.color.name,
       );
       if (before != null && _sameTracks(before.trackIds, playlist.trackIds)) {
         continue;
@@ -148,6 +182,20 @@ class DriftLibraryRepository implements LibraryRepository {
   static bool _sameTracks(List<String> first, List<String> second) =>
       first.length == second.length &&
       first.indexed.every((item) => item.$2 == second[item.$1]);
+
+  static int? _imageId(Cover? cover) =>
+      cover is ImageCover ? cover.imageId : null;
+  static DesignedCover? _design(Cover? cover) =>
+      cover is DesignedCover ? cover : null;
+
+  static Cover? _cover(int? imageId, String? design, String? color) => switch ((
+    CoverDesign.values.asNameMap()[design],
+    CoverColor.values.asNameMap()[color],
+  )) {
+    _ when imageId != null => ImageCover(imageId),
+    (final design?, final color?) => DesignedCover(design, color),
+    _ => null,
+  };
 
   static AlbumId _albumId(String albumKey, String artistKey) => (
     name: albumKey.isEmpty ? null : albumKey,

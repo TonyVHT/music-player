@@ -16,6 +16,7 @@ import 'package:musixflow/features/library/presentation/import_screen.dart';
 import 'package:musixflow/features/playback/domain/playback_session_repository.dart';
 import 'package:musixflow/l10n/generated/app_localizations.dart';
 
+import '../support/fake_cover_images.dart';
 import '../support/fake_music_source.dart';
 import '../support/interface_harness.dart';
 import '../support/library_fixture.dart';
@@ -37,6 +38,7 @@ void main() {
     musicSourceProvider.overrideWithValue(source),
     repositoriesProvider.overrideWithValue((
       library: storage,
+      coverImages: FakeCoverImages(),
       trackScan: storage,
       playback: storage,
       equalizer: _EqualizerStorage(),

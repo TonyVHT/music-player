@@ -40,6 +40,7 @@ void main() {
         audioEngineFactoryProvider.overrideWithValue(InterfaceAudioEngine.new),
         repositoriesProvider.overrideWithValue((
           library: library ?? repositories.library,
+          coverImages: repositories.coverImages,
           trackScan: repositories.trackScan,
           playback: repositories.playback,
           equalizer: repositories.equalizer,

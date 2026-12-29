@@ -1,8 +1,11 @@
+import 'dart:typed_data';
+
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:musixflow/core/database/app_database.dart';
 import 'package:musixflow/core/music/music_models.dart';
 import 'package:musixflow/features/library/application/library_controller.dart';
+import 'package:musixflow/features/library/data/repositories/drift_cover_image_repository.dart';
 import 'package:musixflow/features/library/data/repositories/drift_library_repository.dart';
 import 'package:musixflow/features/library/domain/library_repository.dart';
 
@@ -132,6 +135,45 @@ void main() {
     expect(loaded.favoriteAlbums, isEmpty);
     expect(loaded.history, [ids[5], ids[0]]);
     expect(loaded.albumHistory, isEmpty);
+  });
+
+  test('chosen covers survive, and only unused images are deleted', () async {
+    final images = DriftCoverImageRepository(database);
+    final [albumImage, playlistImage, unused] = [
+      for (var byte = 1; byte <= 3; byte++)
+        await images.add(Uint8List.fromList([byte])),
+    ];
+    const album = (name: 'album', artist: null);
+    const other = (name: 'other', artist: 'artist');
+    const design = DesignedCover(CoverDesign.dots, CoverColor.pink);
+    final first = LibraryCollections(
+      playlists: [Playlist('p', 'Mix', ids, cover: ImageCover(playlistImage))],
+      albumCovers: {album: ImageCover(albumImage), other: design},
+    );
+    await repository.saveCollections(
+      first,
+      previous: const LibraryCollections(),
+    );
+
+    final loaded = await repository.loadCollections();
+    expect(loaded.playlists.single.cover, ImageCover(playlistImage));
+    expect(loaded.albumCovers, first.albumCovers);
+    expect(await images.load(albumImage), [1]);
+    expect(await images.load(playlistImage), [2]);
+    expect(await images.load(unused), isNull);
+
+    await repository.saveCollections(
+      LibraryCollections(
+        playlists: [loaded.playlists.single.copyWith(cover: () => null)],
+        albumCovers: const {other: design},
+      ),
+      previous: loaded,
+    );
+    final cleared = await repository.loadCollections();
+    expect(cleared.playlists.single.cover, isNull);
+    expect(cleared.playlists.single.trackIds, ids);
+    expect(cleared.albumCovers, {other: design});
+    expect(await images.load(albumImage), isNull);
   });
 
   test('one save can swap names without breaking uniqueness', () async {

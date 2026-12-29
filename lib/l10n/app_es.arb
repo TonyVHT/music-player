@@ -176,5 +176,14 @@
   "musicAccessBlockedBody": "Sin acceso al audio no se pueden encontrar ni reproducir tus canciones. Abre los ajustes del sistema y permítelo en Permisos.",
   "musicAccessLost": "MusicXFlow ya no tiene acceso a tu música y no puede reproducirla. Tu biblioteca se conserva.",
   "allowAccess": "Permitir acceso",
-  "openSystemSettings": "Abrir ajustes"
+  "openSystemSettings": "Abrir ajustes",
+  "changeCover": "Cambiar portada",
+  "chooseCoverImage": "Elegir una imagen",
+  "chooseCoverDesign": "Elegir un diseño",
+  "removeCover": "Usar la portada original",
+  "coverImageFailed": "No se pudo usar esa imagen. Prueba con otra.",
+  "coverColor": "Color",
+  "coverDesign": "Diseño",
+  "coverColorName": "{color, select, gray{Gris} red{Rojo} orange{Naranja} yellow{Amarillo} green{Verde} teal{Turquesa} blue{Azul} indigo{Índigo} purple{Morado} pink{Rosa} other{Color}}",
+  "coverDesignName": "{design, select, disc{Disco} arcs{Arcos} bars{Barras} horizon{Horizonte} diagonal{Diagonal} dots{Puntos} other{Diseño}}"
 }
