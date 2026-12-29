@@ -2,8 +2,13 @@ import 'package:mpv_audio_kit/mpv_audio_kit.dart' as mpv;
 
 import 'audio_engine.dart';
 import 'audio_engine_failure.dart';
+import 'system_controls.dart';
 
-final class MpvAudioEngine implements AudioEngine, AudioEngineCompletionEvents {
+final class MpvAudioEngine
+    implements
+        AudioEngine,
+        AudioEngineCompletionEvents,
+        AudioEngineSystemControls {
   /// Takes ownership of [player] and releases it through [dispose].
   MpvAudioEngine(mpv.PlayerApi player) : _player = player;
 
@@ -68,6 +73,51 @@ final class MpvAudioEngine implements AudioEngine, AudioEngineCompletionEvents {
   @override
   Future<void> seek(Duration position) =>
       _execute(() => _player.seek(position));
+
+  @override
+  Stream<SystemCommand> get systemCommands =>
+      _player.stream.mediaSessionCommands.expand(
+        (command) => switch (command) {
+          mpv.MediaSessionCommandPlay() => const [SystemCommand.play],
+          mpv.MediaSessionCommandPause() => const [SystemCommand.pause],
+          mpv.MediaSessionCommandPlayPause() => const [
+            SystemCommand.togglePlay,
+          ],
+          mpv.MediaSessionCommandNext() => const [SystemCommand.next],
+          mpv.MediaSessionCommandPrevious() => const [SystemCommand.previous],
+          _ => const [],
+        },
+      );
+
+  @override
+  Future<void> showNowPlaying(NowPlaying? nowPlaying) => _execute(
+    () => _player.setMediaSession(
+      nowPlaying == null ? null : _mediaSession(nowPlaying),
+    ),
+  );
+
+  static mpv.MediaSession _mediaSession(NowPlaying nowPlaying) =>
+      mpv.MediaSession(
+        title: nowPlaying.title,
+        artist: nowPlaying.artist,
+        album: nowPlaying.album,
+        artwork: switch (nowPlaying.artwork) {
+          final bytes? => mpv.MediaSessionArtwork.custom(
+            mpv.CoverArt(bytes: bytes, mimeType: 'image/png'),
+          ),
+          null => mpv.MediaSessionArtwork.embedded,
+        },
+        actions: {
+          mpv.MediaAction.play,
+          mpv.MediaAction.pause,
+          mpv.MediaAction.playPause,
+          mpv.MediaAction.previous,
+          if (nowPlaying.hasNext) mpv.MediaAction.next,
+          mpv.MediaAction.seek,
+        },
+        // The app owns the queue (BR-17).
+        autoApplyPlaylistNavigation: false,
+      );
 
   @override
   Future<void> dispose() => _execute(_player.dispose);

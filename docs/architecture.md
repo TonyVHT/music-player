@@ -36,6 +36,15 @@ Application code depends on contracts and receives implementations through River
 
 Drift is accessed through DAOs and repositories. Export schema snapshots for every schema version and preserve user data on upgrade. `PersistenceController` (`lib/app/persistence.dart`) restores the saved state before the interface accepts input and stores later changes; feature controllers stay synchronous and unaware of storage. If saved data cannot be read, the app reports it and writes nothing over it. The import service journals filesystem work before copying and recovers incomplete imports before exposing the library. Reconciliation must distinguish unavailable storage from confirmed deletion (`BR-13` through `BR-16`).
 
+System controls and background playback use the media session of `mpv_audio_kit`, which runs Android's foreground service, requests audio focus, and handles calls. `MpvAudioEngine` exposes it as `AudioEngineSystemControls`; `nowPlayingProvider` publishes the current track and its cover, and `PlaybackSessionController` applies the commands. The package applies play, pause, and seeking to the open source by itself, so the coordinator only decides when another source must play. Two gaps are covered by the app:
+
+- The package stops watching headphones while paused, so it would resume through the phone's speaker if they were disconnected during a call. `AudioOutputEvents.kt` reports the disconnection and the coordinator cancels the resumption.
+- On the first screen, Flutter answers Back by finishing the activity, which stops the engine. `MainActivity` moves the app to the background instead.
+
+Three presses of a wired headset button reach the package as Next followed by a pause, and it offers no way to replace that. The app does not guess the gesture from the timing, because unplugging a headset can produce false presses.
+
+A single-button press pauses or resumes. iOS reports it as a toggle, which the coordinator resolves from the requested playback, even while a track opens. Android resolves it before the app does, from the state the engine reports, so a press in the brief moment in which a track opens arrives as play and is honored as one.
+
 Android discovery reads MediaStore in pages through `MusicIndex.kt`, on a background task queue, and never opens the files. `LibraryScanner` stages every page in `scanned_tracks`; `DriftTrackScanRepository` then applies the whole scan in one transaction, so a canceled or failed one changes nothing:
 
 - A track keeps its ID while its volume and media ID match. When the system rebuilds its index (`MediaStore.getVersion` changes) and reassigns those IDs, tracks are matched once by their path in the volume.

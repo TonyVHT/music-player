@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../core/artwork/android_artwork_source.dart';
+import '../core/audio/android_audio_outputs.dart';
 import '../core/database/app_database.dart';
 import '../core/storage/android_storage_events.dart';
 import '../features/equalizer/data/repositories/drift_equalizer_repository.dart';
@@ -18,6 +19,7 @@ import '../features/library/data/repositories/drift_library_repository.dart';
 import '../features/library/data/repositories/drift_track_scan_repository.dart';
 import '../features/playback/data/repositories/drift_playback_session_repository.dart';
 import 'artwork_provider.dart';
+import 'audio_engine_provider.dart';
 import 'drift_preferences_repository.dart';
 import 'error_reporting.dart';
 import 'licenses.dart';
@@ -44,6 +46,9 @@ Future<void> bootstrap(Widget Function() createApp) async {
         if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) ...[
           storageEventsProvider.overrideWithValue(
             const AndroidStorageEvents().watch(),
+          ),
+          audioDisconnectionsProvider.overrideWithValue(
+            const AndroidAudioOutputs().watchDisconnections(),
           ),
           musicSourceProvider.overrideWithValue(const AndroidMusicSource()),
           artworkSourceProvider.overrideWithValue(const AndroidArtworkSource()),

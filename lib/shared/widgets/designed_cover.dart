@@ -40,63 +40,71 @@ class _CoverPainter extends CustomPainter {
   final Color color;
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final side = size.shortestSide;
-    canvas
-      ..save()
-      ..clipRect(Offset.zero & size)
-      ..drawColor(color, BlendMode.src);
-    final light = Paint()..color = Colors.white.withValues(alpha: .22);
-    final dark = Paint()..color = Colors.black.withValues(alpha: .2);
-    Offset at(double x, double y) => Offset(side * x, side * y);
-    switch (design) {
-      case CoverDesign.disc:
-        canvas
-          ..drawCircle(at(.5, .5), side * .32, dark)
-          ..drawCircle(at(.5, .5), side * .08, Paint()..color = color);
-      case CoverDesign.arcs:
-        final arc = Paint()..color = Colors.white.withValues(alpha: .1);
-        for (final radius in const [.95, .68, .41]) {
-          canvas.drawCircle(at(0, 1), side * radius, arc);
-        }
-      case CoverDesign.bars:
-        const heights = [.24, .46, .34, .16];
-        for (final (index, height) in heights.indexed) {
-          canvas.drawRRect(
-            RRect.fromRectAndRadius(
-              Rect.fromCenter(
-                center: at(.275 + index * .15, .5),
-                width: side * .08,
-                height: side * height,
-              ),
-              Radius.circular(side * .04),
-            ),
-            light,
-          );
-        }
-      case CoverDesign.horizon:
-        canvas
-          ..save()
-          ..clipRect(at(0, 0) & Size(side, side * .62))
-          ..drawCircle(at(.5, .62), side * .26, light)
-          ..restore()
-          ..drawRect(at(0, .62) & Size(side, side * .38), dark);
-      case CoverDesign.diagonal:
-        canvas.drawPath(
-          Path()..addPolygon([at(1, 0), at(1, 1), at(0, 1)], true),
-          dark,
-        );
-      case CoverDesign.dots:
-        for (final x in const [.28, .5, .72]) {
-          for (final y in const [.28, .5, .72]) {
-            canvas.drawCircle(at(x, y), side * .055, light);
-          }
-        }
-    }
-    canvas.restore();
-  }
+  void paint(Canvas canvas, Size size) =>
+      paintDesignedCover(canvas, size, design, color);
 
   @override
   bool shouldRepaint(_CoverPainter previous) =>
       previous.design != design || previous.color != color;
+}
+
+void paintDesignedCover(
+  Canvas canvas,
+  Size size,
+  CoverDesign design,
+  Color color,
+) {
+  final side = size.shortestSide;
+  canvas
+    ..save()
+    ..clipRect(Offset.zero & size)
+    ..drawColor(color, BlendMode.src);
+  final light = Paint()..color = Colors.white.withValues(alpha: .22);
+  final dark = Paint()..color = Colors.black.withValues(alpha: .2);
+  Offset at(double x, double y) => Offset(side * x, side * y);
+  switch (design) {
+    case CoverDesign.disc:
+      canvas
+        ..drawCircle(at(.5, .5), side * .32, dark)
+        ..drawCircle(at(.5, .5), side * .08, Paint()..color = color);
+    case CoverDesign.arcs:
+      final arc = Paint()..color = Colors.white.withValues(alpha: .1);
+      for (final radius in const [.95, .68, .41]) {
+        canvas.drawCircle(at(0, 1), side * radius, arc);
+      }
+    case CoverDesign.bars:
+      const heights = [.24, .46, .34, .16];
+      for (final (index, height) in heights.indexed) {
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromCenter(
+              center: at(.275 + index * .15, .5),
+              width: side * .08,
+              height: side * height,
+            ),
+            Radius.circular(side * .04),
+          ),
+          light,
+        );
+      }
+    case CoverDesign.horizon:
+      canvas
+        ..save()
+        ..clipRect(at(0, 0) & Size(side, side * .62))
+        ..drawCircle(at(.5, .62), side * .26, light)
+        ..restore()
+        ..drawRect(at(0, .62) & Size(side, side * .38), dark);
+    case CoverDesign.diagonal:
+      canvas.drawPath(
+        Path()..addPolygon([at(1, 0), at(1, 1), at(0, 1)], true),
+        dark,
+      );
+    case CoverDesign.dots:
+      for (final x in const [.28, .5, .72]) {
+        for (final y in const [.28, .5, .72]) {
+          canvas.drawCircle(at(x, y), side * .055, light);
+        }
+      }
+  }
+  canvas.restore();
 }

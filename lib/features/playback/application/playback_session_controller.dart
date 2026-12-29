@@ -8,6 +8,7 @@ import '../../../app/error_reporting.dart';
 import '../../../app/storage_availability_provider.dart';
 import '../../../core/audio/audio_engine.dart';
 import '../../../core/audio/audio_engine_failure.dart';
+import '../../../core/audio/system_controls.dart';
 import '../../../core/music/music_models.dart';
 import '../../library/application/library_controller.dart';
 import '../domain/playback_session_repository.dart';
@@ -109,37 +110,82 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
     _bound = true;
     ref.listen(transport.playbackControllerProvider, _transportChanged);
     final engine = ref.read(audioEngineProvider);
-    if (engine case AudioEngineCompletionEvents completionEvents) {
-      final subscription = completionEvents.completed.listen(
-        (_) {
-          if (!ref.mounted ||
-              state.current == null ||
-              state.failure != null ||
-              state.isOpening ||
-              !_acceptCompletion ||
-              _activeEntryId != state.currentEntry?.id ||
-              ref.read(transport.playbackControllerProvider).source !=
-                  state.currentSource) {
-            return;
-          }
-          _acceptCompletion = false;
-          _resetRecovery();
-          if (state.current!.seconds < 10 && _listened > Duration.zero) {
-            _library.recordHistory(state.current!.id);
-          }
-          skip(1, natural: true);
-        },
-        onError: (Object error, StackTrace stack) {
-          _report(error, stack);
-        },
-      );
-      ref.onDispose(
-        () => unawaited(
-          subscription.cancel().catchError(
-            (Object error, StackTrace stack) => _report(error, stack),
-          ),
-        ),
-      );
+    if (engine case AudioEngineCompletionEvents(:final completed)) {
+      _listen(completed, (_) => _completeTrack());
+    }
+    if (engine case AudioEngineSystemControls(:final systemCommands)) {
+      _listen(systemCommands, _applySystemCommand);
+    }
+    _listen(ref.read(audioDisconnectionsProvider), (_) => _cancelResume());
+  }
+
+  void _listen<T>(Stream<T> events, void Function(T event) onEvent) {
+    final subscription = events.listen((event) {
+      if (ref.mounted) onEvent(event);
+    }, onError: _report);
+    ref.onDispose(() => unawaited(subscription.cancel().catchError(_report)));
+  }
+
+  /// Whether the engine has the source of the current entry open.
+  bool get _isCurrentOpen =>
+      _bound &&
+      _activeEntryId == state.currentEntry?.id &&
+      ref.read(transport.playbackControllerProvider).source ==
+          state.currentSource;
+
+  /// Whether the current track plays, or will once it opens.
+  bool get _isPlayIntended => state.isOpening ? _playRequested : state.playing;
+
+  void _completeTrack() {
+    if (state.current == null ||
+        state.failure != null ||
+        state.isOpening ||
+        !_acceptCompletion ||
+        !_isCurrentOpen) {
+      return;
+    }
+    _acceptCompletion = false;
+    _resetRecovery();
+    if (state.current!.seconds < 10 && _listened > Duration.zero) {
+      _library.recordHistory(state.current!.id);
+    }
+    skip(1, natural: true);
+  }
+
+  /// Headphones disconnected during a call must not leave the music playing
+  /// through the phone when it ends (US-14). The engine itself pauses for a
+  /// disconnection only while it plays; a pause here cancels its resumption.
+  void _cancelResume() {
+    if (state.playing) return;
+    _playRequested = false;
+    unawaited(_command(_transport.pause));
+  }
+
+  /// Lock screen and headset commands follow the policies of the interface.
+  ///
+  /// The engine only knows the source it has open. While another one opens, or
+  /// after a failure, the coordinator decides what plays.
+  void _applySystemCommand(SystemCommand command) {
+    if (state.current == null) return;
+    switch (command) {
+      case SystemCommand.next:
+        skip(1);
+      case SystemCommand.previous:
+        skip(-1);
+      case SystemCommand.togglePlay when _isPlayIntended:
+        _playRequested = false;
+        // The engine is paused until the track opens, so it took this as play.
+        if (state.isOpening) unawaited(_command(_transport.pause));
+      case SystemCommand.togglePlay:
+        _applySystemCommand(SystemCommand.play);
+      case SystemCommand.pause:
+        _playRequested = false;
+      case SystemCommand.play when state.failure != null:
+        retry();
+      case SystemCommand.play when state.isOpening || _isCurrentOpen:
+        _playRequested = true;
+      case SystemCommand.play:
+        togglePlay();
     }
   }
 
@@ -155,7 +201,7 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
     }
     if (next.failure case final failure?) {
       if (state.failure == null) {
-        unawaited(_handleFailure(failure, ++_generation, play: _playRequested));
+        unawaited(_handleFailure(failure, ++_generation));
       }
       return;
     }
@@ -209,20 +255,12 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
         !ref.read(storageAvailabilityProvider).isAvailable(track)) {
       // Already unavailable selections can be skipped; a new loss of the
       // active volume is paused separately by the availability listener.
-      await _handleFailure(
-        AudioEngineFailure.storageUnavailable,
-        generation,
-        play: play,
-      );
+      await _handleFailure(AudioEngineFailure.storageUnavailable, generation);
       return;
     }
     final source = track?.source;
     if (source == null) {
-      await _handleFailure(
-        AudioEngineFailure.sourceUnavailable,
-        generation,
-        play: play,
-      );
+      await _handleFailure(AudioEngineFailure.sourceUnavailable, generation);
       return;
     }
     try {
@@ -231,7 +269,7 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
       if (!ref.mounted || generation != _generation) return;
       final opened = ref.read(transport.playbackControllerProvider);
       if (opened.failure case final failure?) {
-        await _handleFailure(failure, generation, play: play);
+        await _handleFailure(failure, generation);
         return;
       }
       _activeEntryId = entry!.id;
@@ -244,11 +282,12 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
       }
       final ready = ref.read(transport.playbackControllerProvider);
       if (ready.failure case final failure?) {
-        await _handleFailure(failure, generation, play: play);
+        await _handleFailure(failure, generation);
         return;
       }
       state = state.copyWith(isOpening: false, playing: ready.playWhenReady);
-      if (play) await _transport.play();
+      // The system may have asked to pause, for example for a call.
+      if (_playRequested) await _transport.play();
       if (!ref.mounted || generation != _generation) return;
       if (ref.read(transport.playbackControllerProvider).failure == null) {
         _recordVisit(entry.id, addPrevious: recordVisit);
@@ -266,9 +305,8 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
   /// Device/output errors stop the session and require an explicit retry.
   Future<void> _handleFailure(
     AudioEngineFailure failure,
-    int generation, {
-    required bool play,
-  }) async {
+    int generation,
+  ) async {
     if (!ref.mounted || generation != _generation) return;
     _activeEntryId = null;
     _acceptCompletion = false;
@@ -308,11 +346,11 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
         final candidate = index % state.entries.length;
         if (!_failedEntries.contains(state.entries[candidate].id)) {
           state = state.copyWith(cursor: candidate, failure: () => null);
-          unawaited(_openSelected(play: play));
+          unawaited(_openSelected(play: _playRequested));
           return;
         }
       }
-      if (play &&
+      if (_playRequested &&
           state.continueAfterAlbum &&
           _continueFromLibrary(recovering: true)) {
         return;
@@ -470,10 +508,7 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
     if (state.current == null || state.failure != null || state.isOpening) {
       return;
     }
-    if (!_bound ||
-        _activeEntryId != state.currentEntry?.id ||
-        ref.read(transport.playbackControllerProvider).source !=
-            state.currentSource) {
+    if (!_isCurrentOpen) {
       unawaited(_openSelected(play: true, position: state.restoredPosition));
       return;
     }
@@ -518,8 +553,7 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
     bool recordVisit = true,
   }) {
     if (resetRecovery) _resetRecovery();
-    final shouldPlay =
-        playing ?? (state.isOpening ? _playRequested : state.playing);
+    final shouldPlay = playing ?? _isPlayIntended;
     _listened = Duration.zero;
     state = state.copyWith(cursor: index, playing: false, failure: () => null);
     unawaited(_openSelected(play: shouldPlay, recordVisit: recordVisit));

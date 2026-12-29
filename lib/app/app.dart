@@ -8,6 +8,7 @@ import '../l10n/generated/app_localizations.dart';
 import '../shared/localization.dart';
 import '../shared/widgets/common.dart';
 import 'navigation.dart';
+import 'now_playing.dart';
 import 'persistence.dart';
 import 'preferences.dart';
 import 'theme.dart';
@@ -25,6 +26,7 @@ class _AppState extends ConsumerState<App> {
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(nowPlayingProvider);
     final preferences = ref.watch(preferencesProvider);
     return MaterialApp(
       onGenerateTitle: (context) => context.l10n.appTitle,

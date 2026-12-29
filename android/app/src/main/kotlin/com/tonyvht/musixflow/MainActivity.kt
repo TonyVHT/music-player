@@ -6,6 +6,7 @@ import io.flutter.embedding.engine.FlutterEngine
 
 class MainActivity : FlutterActivity() {
     private var storageEvents: StorageEvents? = null
+    private var audioOutputEvents: AudioOutputEvents? = null
     private var musicAccess: MusicAccess? = null
     private var musicIndex: MusicIndex? = null
     private var artworkReader: ArtworkReader? = null
@@ -15,11 +16,18 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         val messenger = flutterEngine.dartExecutor.binaryMessenger
         storageEvents = StorageEvents(applicationContext, messenger)
+        audioOutputEvents = AudioOutputEvents(applicationContext, messenger)
         musicAccess = MusicAccess(this, messenger)
         musicIndex = MusicIndex(applicationContext, messenger)
         artworkReader = ArtworkReader(applicationContext, messenger)
         coverPicker = CoverPicker(this, messenger)
     }
+
+    /**
+     * Back on the first screen keeps the app open. Flutter would finish the
+     * activity, which stops the music.
+     */
+    override fun popSystemNavigator(): Boolean = moveTaskToBack(true)
 
     override fun onRequestPermissionsResult(
         requestCode: Int,
@@ -40,6 +48,8 @@ class MainActivity : FlutterActivity() {
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         storageEvents?.dispose()
         storageEvents = null
+        audioOutputEvents?.dispose()
+        audioOutputEvents = null
         musicAccess?.dispose()
         musicAccess = null
         musicIndex?.dispose()

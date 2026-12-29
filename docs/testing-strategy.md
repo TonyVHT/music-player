@@ -93,6 +93,8 @@ Inject failures before and after temporary copy, final rename, database commit, 
 On December 28, 2026, a debug x86_64 build was exercised on emulators with generated audio, one file per family of the format matrix:
 
 - **API 35:** first scan, denied, blocked, revoked, and restored access, removal of the current track, a rescan with an ejected virtual SD card, and restart. MP3, FLAC 24-bit/192 kHz, ALAC, AAC (M4A and ADTS), WAV, Opus, and Vorbis were indexed and advanced during playback. Covers were shown for MP3, FLAC, ALAC, and AAC files and for an image next to the file; a damaged cover kept the placeholder. Chosen covers were tested with a design, the photo picker, and the document picker of older versions, including a rotated photo and a restart. Covers inside Opus and Vorbis files were not tested.
+
+Background playback was checked on December 28, 2026 on an Android 15 emulator (debug build): leaving the app with Back, screen off, track changes with the screen off, lock-screen and notification controls with notifications not granted, headset and Bluetooth key events sent with `cmd media_session dispatch`, simulated calls, a pause before a call, and closing the app from the recent apps. The disconnection during a call used an artificial event in a temporary build, because the emulator has no external outputs. Real headsets, Bluetooth, long sessions, other Android versions, and iOS remain untested.
 - **API 28:** permission, scan with legacy volumes and genres, and playback. Scrolling through 600 songs with embedded covers added about 8 MiB to the debug process.
 - **API 26:** not run; the system image does not boot on the host used.
 

@@ -23,6 +23,11 @@ final audioEngineProvider = Provider<AudioEngine>((ref) {
   return engine;
 });
 
+/// Disconnected headphones, supplied by bootstrap.
+final audioDisconnectionsProvider = Provider<Stream<void>>(
+  (ref) => const Stream.empty(),
+);
+
 AudioEngine _createAudioEngine() {
   mpv.MpvAudioKit.ensureInitialized();
   return MpvAudioEngine(mpv.Player());

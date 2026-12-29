@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mpv_audio_kit/mpv_audio_kit.dart' as mpv;
 import 'package:musixflow/core/audio/audio_engine_failure.dart';
 import 'package:musixflow/core/audio/mpv_audio_engine.dart';
+import 'package:musixflow/core/audio/system_controls.dart';
 
 import '../../../support/fake_state.dart';
 
@@ -422,6 +424,74 @@ void main() {
     });
   });
 
+  group('system controls', () {
+    test('forward the commands that the queue handles', () async {
+      final player = _createPlayer();
+      final engine = MpvAudioEngine(player);
+      final received = expectLater(
+        engine.systemCommands,
+        emitsInOrder([...SystemCommand.values, emitsDone]),
+      );
+
+      for (final command in const [
+        mpv.MediaSessionCommand.play,
+        mpv.MediaSessionCommand.pause,
+        mpv.MediaSessionCommand.seekTo(Duration(seconds: 4)),
+        mpv.MediaSessionCommand.playPause,
+        mpv.MediaSessionCommand.next,
+        mpv.MediaSessionCommand.previous,
+      ]) {
+        player.emitCommand(command);
+      }
+      await player.closeStreams();
+      await received;
+    });
+
+    test('show the track and offer Next only when there is one', () async {
+      final player = _createPlayer();
+      final engine = MpvAudioEngine(player);
+      final artwork = Uint8List.fromList([1, 2, 3]);
+
+      await engine.showNowPlaying(
+        NowPlaying(
+          title: 'Title',
+          artist: '',
+          album: 'Album',
+          hasNext: true,
+          artwork: artwork,
+        ),
+      );
+      final session = player.mediaSession!;
+      expect(
+        (session.title, session.artist, session.album),
+        ('Title', '', 'Album'),
+      );
+      expect(
+        session.artwork,
+        isA<mpv.MediaSessionArtworkCustom>().having(
+          (artwork) => artwork.cover.bytes,
+          'bytes',
+          artwork,
+        ),
+      );
+      expect(session.actions, contains(mpv.MediaAction.next));
+      expect(session.autoApplyPlaylistNavigation, isFalse);
+      expect(session.interruptionPolicy, mpv.InterruptionPolicy.pauseAndResume);
+
+      await engine.showNowPlaying(
+        const NowPlaying(title: 'Last', artist: '', album: '', hasNext: false),
+      );
+      expect(
+        player.mediaSession!.actions,
+        isNot(contains(mpv.MediaAction.next)),
+      );
+      expect(player.mediaSession!.artwork, mpv.MediaSessionArtwork.embedded);
+
+      await engine.showNowPlaying(null);
+      expect(player.mediaSession, isNull);
+    });
+  });
+
   test('play and pause preserve the selected playback position', () async {
     final player = _createPlayer();
     final engine = MpvAudioEngine(player);
@@ -475,6 +545,16 @@ class _FakePlayer extends Fake implements mpv.PlayerApi {
   final _position = FakeState(Duration.zero);
   final _duration = FakeState(Duration.zero);
 
+  final _commands = StreamController<mpv.MediaSessionCommand>.broadcast();
+  void emitCommand(mpv.MediaSessionCommand command) => _commands.add(command);
+
+  mpv.MediaSession? mediaSession;
+  @override
+  Future<void> setMediaSession(mpv.MediaSession? session) async {
+    _checkFailure();
+    mediaSession = session;
+  }
+
   Object? commandFailure;
   StackTrace? commandStackTrace;
   mpv.Media? openedMedia;
@@ -498,6 +578,7 @@ class _FakePlayer extends Fake implements mpv.PlayerApi {
     position: _position.stream,
     duration: _duration.stream,
     completed: _completed.stream,
+    mediaSessionCommands: _commands.stream,
   );
 
   bool get hasErrorListener => _errors.hasListener;
@@ -509,6 +590,7 @@ class _FakePlayer extends Fake implements mpv.PlayerApi {
     await Future.wait<void>([
       _errors.close(),
       _completed.close(),
+      _commands.close(),
       _playWhenReady.close(),
       _position.close(),
       _duration.close(),
@@ -577,6 +659,7 @@ class _FakePlayerStream extends Fake implements mpv.PlayerStream {
     required this.position,
     required this.duration,
     required this.completed,
+    required this.mediaSessionCommands,
   });
 
   @override
@@ -593,4 +676,7 @@ class _FakePlayerStream extends Fake implements mpv.PlayerStream {
 
   @override
   final Stream<bool> completed;
+
+  @override
+  final Stream<mpv.MediaSessionCommand> mediaSessionCommands;
 }
