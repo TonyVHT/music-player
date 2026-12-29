@@ -246,7 +246,7 @@ class _LibraryViewState extends ConsumerState<LibraryView> {
         return ListTile(
           contentPadding: const EdgeInsets.symmetric(vertical: 4),
           leading: CoverArt(art: group.art, size: 48),
-          title: Text(name),
+          title: Text(kind.label(context.l10n, name)),
           subtitle: Text(context.l10n.songCount(group.count)),
           trailing: const Icon(Icons.chevron_right_rounded),
           onTap: () =>

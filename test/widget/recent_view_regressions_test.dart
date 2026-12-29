@@ -31,7 +31,7 @@ Future<void> _mountRecent(
     overrides: [libraryProvider.overrideWith(() => _SeededLibrary(initial))],
   );
   addTearDown(container.dispose);
-  container.read(preferencesProvider.notifier).language(language);
+  container.read(preferencesProvider.notifier).setLanguage(language);
   await tester.pumpWidget(
     UncontrolledProviderScope(container: container, child: const App()),
   );

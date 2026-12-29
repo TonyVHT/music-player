@@ -33,8 +33,8 @@ String presetName(BuildContext context, String id, EqualizerState state) {
 
 Future<void> saveEqualizerPreset(BuildContext context, WidgetRef ref) async {
   final l = context.l10n;
-  if (ref.read(equalizerProvider).presets.length >= 20) {
-    notice(context, l.presetLimit);
+  if (ref.read(equalizerProvider).presets.length >= maxCustomPresets) {
+    notice(context, l.presetLimit(maxCustomPresets));
     return;
   }
   final name = await askName(
@@ -44,102 +44,33 @@ Future<void> saveEqualizerPreset(BuildContext context, WidgetRef ref) async {
   );
   if (!context.mounted || name == null) return;
   final saved = ref.read(equalizerProvider.notifier).savePreset(name);
-  notice(context, saved ? l.operationComplete : l.presetLimit);
+  notice(
+    context,
+    saved ? l.operationComplete : l.presetLimit(maxCustomPresets),
+  );
 }
+
+/// Gain rows share the available width only at ordinary text sizes.
+bool _hasEnlargedText(BuildContext context) =>
+    MediaQuery.textScalerOf(context).scale(14) > 21;
 
 class EqualizerScreen extends ConsumerWidget {
   const EqualizerScreen({super.key});
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(equalizerProvider);
-    final controller = ref.read(equalizerProvider.notifier);
     final l = context.l10n;
-    const bands = [
-      '31 Hz',
-      '62 Hz',
-      '125 Hz',
-      '250 Hz',
-      '500 Hz',
-      '1 kHz',
-      '2 kHz',
-      '4 kHz',
-      '8 kHz',
-      '16 kHz',
-    ];
     final media = MediaQuery.of(context);
     final compact = media.size.height - media.padding.vertical < 500;
     final safeWidth = media.size.width - media.padding.horizontal;
     final showToolbarControls = compact && safeWidth >= 500;
-    final scrollActions = compact || media.textScaler.scale(14) > 21;
-    final bandWidgets = [
-      for (var i = 0; i < bands.length; i++)
-        _EqualizerBand(
-          key: ValueKey('eq-band-row-$i'),
-          compact: compact,
-          label: bands[i],
-          gain: state.gains[i],
-          index: i,
-          onChanged: (value) => controller.setBand(i, value),
-        ),
-    ];
-    final equalizerActions = DockedActions(
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final reset = OutlinedButton(
-            key: const ValueKey('reset-equalizer'),
-            onPressed:
-                state.gains.every((gain) => gain == 0) && state.automaticPreamp
-                ? null
-                : controller.resetEq,
-            child: Text(l.reset, textAlign: TextAlign.center),
-          );
-          final save = FilledButton(
-            key: const ValueKey('save-equalizer'),
-            onPressed: () => saveEqualizerPreset(context, ref),
-            child: Text(l.savePreset, textAlign: TextAlign.center),
-          );
-          if (constraints.maxWidth < 320) {
-            return Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [reset, const SizedBox(height: 8), save],
-            );
-          }
-          return IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(child: reset),
-                const SizedBox(width: 12),
-                Expanded(child: save),
-              ],
-            ),
-          );
-        },
-      ),
-    );
+    final scrollActions = compact || _hasEnlargedText(context);
     return SessionPage(
       title: l.equalizer,
       actions: showToolbarControls
           ? [
-              Tooltip(
-                message: l.activePresetName(
-                  presetName(context, state.preset, state),
-                ),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: safeWidth * .36),
-                  child: TextButton.icon(
-                    key: const ValueKey('eq-presets-compact'),
-                    onPressed: () => openScreen(context, const PresetsScreen()),
-                    icon: const Icon(Icons.tune_rounded),
-                    label: Text(
-                      presetName(context, state.preset, state),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ),
-              ),
+              _PresetButton(state: state, maxWidth: safeWidth * .36),
               Semantics(
                 label: state.eqEnabled ? l.eqEnabled : l.eqDisabled,
                 child: Tooltip(
@@ -154,7 +85,7 @@ class EqualizerScreen extends ConsumerWidget {
               const SizedBox(width: 12),
             ]
           : const [],
-      footer: scrollActions ? null : equalizerActions,
+      footer: scrollActions ? null : const _EqualizerActions(),
       child: ReadingList(
         maxWidth: 808,
         children: [
@@ -188,66 +119,179 @@ class EqualizerScreen extends ConsumerWidget {
             ),
           ],
           if (!compact) _SoundSectionLabel(l.bands),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  if (constraints.maxWidth >= 560 &&
-                      MediaQuery.textScalerOf(context).scale(14) <= 21) {
-                    return Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Column(children: bandWidgets.take(5).toList()),
-                        ),
-                        const SizedBox(width: 24),
-                        Expanded(
-                          child: Column(children: bandWidgets.skip(5).toList()),
-                        ),
-                      ],
-                    );
-                  }
-                  return Column(children: bandWidgets);
-                },
+          _BandsCard(compact: compact),
+          _SoundSectionLabel(l.preamp),
+          const _PreampCard(),
+          if (scrollActions) const _EqualizerActions(),
+        ],
+      ),
+    );
+  }
+}
+
+class _PresetButton extends StatelessWidget {
+  const _PresetButton({required this.state, required this.maxWidth});
+  final EqualizerState state;
+  final double maxWidth;
+
+  @override
+  Widget build(BuildContext context) {
+    final name = presetName(context, state.preset, state);
+    return Tooltip(
+      message: context.l10n.activePresetName(name),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: maxWidth),
+        child: TextButton.icon(
+          key: const ValueKey('eq-presets-compact'),
+          onPressed: () => openScreen(context, const PresetsScreen()),
+          icon: const Icon(Icons.tune_rounded),
+          label: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
+        ),
+      ),
+    );
+  }
+}
+
+class _EqualizerActions extends ConsumerWidget {
+  const _EqualizerActions();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
+    final canReset = ref.watch(
+      equalizerProvider.select(
+        (state) =>
+            !state.automaticPreamp || state.gains.any((gain) => gain != 0),
+      ),
+    );
+    final reset = OutlinedButton(
+      key: const ValueKey('reset-equalizer'),
+      onPressed: canReset ? ref.read(equalizerProvider.notifier).resetEq : null,
+      child: Text(l.reset, textAlign: TextAlign.center),
+    );
+    final save = FilledButton(
+      key: const ValueKey('save-equalizer'),
+      onPressed: () => saveEqualizerPreset(context, ref),
+      child: Text(l.savePreset, textAlign: TextAlign.center),
+    );
+    return DockedActions(
+      child: LayoutBuilder(
+        builder: (context, constraints) => constraints.maxWidth < 320
+            ? Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [reset, const SizedBox(height: 8), save],
+              )
+            : IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(child: reset),
+                    const SizedBox(width: 12),
+                    Expanded(child: save),
+                  ],
+                ),
+              ),
+      ),
+    );
+  }
+}
+
+class _BandsCard extends ConsumerWidget {
+  const _BandsCard({required this.compact});
+  final bool compact;
+
+  static const _bandLabels = [
+    '31 Hz',
+    '62 Hz',
+    '125 Hz',
+    '250 Hz',
+    '500 Hz',
+    '1 kHz',
+    '2 kHz',
+    '4 kHz',
+    '8 kHz',
+    '16 kHz',
+  ];
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final gains = ref.watch(equalizerProvider.select((state) => state.gains));
+    final controller = ref.read(equalizerProvider.notifier);
+    final bands = [
+      for (final (index, label) in _bandLabels.indexed)
+        _EqualizerBand(
+          key: ValueKey('eq-band-row-$index'),
+          compact: compact,
+          label: label,
+          gain: gains[index],
+          index: index,
+          onChanged: (gain) => controller.setBand(index, gain),
+        ),
+    ];
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            if (constraints.maxWidth < 560 || _hasEnlargedText(context)) {
+              return Column(children: bands);
+            }
+            final half = bands.length ~/ 2;
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: Column(children: bands.sublist(0, half))),
+                const SizedBox(width: 24),
+                Expanded(child: Column(children: bands.sublist(half))),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _PreampCard extends ConsumerWidget {
+  const _PreampCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(equalizerProvider);
+    final controller = ref.read(equalizerProvider.notifier);
+    final l = context.l10n;
+    return Card(
+      child: Column(
+        children: [
+          SwitchListTile(
+            title: Text(l.automaticPreamp),
+            subtitle: Text(
+              l.gainInDecibels(state.preamp),
+              style: const TextStyle(
+                fontFeatures: [FontFeature.tabularFigures()],
               ),
             ),
+            value: state.automaticPreamp,
+            onChanged: controller.setAutoPreamp,
           ),
-          _SoundSectionLabel(l.preamp),
-          Card(
-            child: Column(
-              children: [
-                SwitchListTile(
-                  title: Text(l.automaticPreamp),
-                  subtitle: Text(
-                    l.gainInDecibels(state.preamp),
-                    style: const TextStyle(
-                      fontFeatures: [FontFeature.tabularFigures()],
-                    ),
-                  ),
-                  value: state.automaticPreamp,
-                  onChanged: controller.setAutoPreamp,
+          if (!state.automaticPreamp)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Slider(
+                value: state.manualPreamp,
+                min: -12,
+                max: 0,
+                divisions: 24,
+                // Negative zero would be announced with a minus sign.
+                label: l.gainInDecibels(
+                  state.manualPreamp == 0 ? 0 : state.manualPreamp,
                 ),
-                if (!state.automaticPreamp)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: Slider(
-                      value: state.manualPreamp,
-                      min: -12,
-                      max: 0,
-                      divisions: 24,
-                      label: l.gainInDecibels(
-                        state.manualPreamp == 0 ? 0 : state.manualPreamp,
-                      ),
-                      semanticFormatterCallback: (v) =>
-                          l.preampGainAnnouncement(l.gainInDecibels(v)),
-                      onChanged: controller.setPreamp,
-                    ),
-                  ),
-              ],
+                semanticFormatterCallback: (gain) =>
+                    l.preampGainAnnouncement(l.gainInDecibels(gain)),
+                onChanged: controller.setPreamp,
+              ),
             ),
-          ),
-          if (scrollActions) equalizerActions,
         ],
       ),
     );

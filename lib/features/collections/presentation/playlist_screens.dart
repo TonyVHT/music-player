@@ -177,7 +177,7 @@ class PlaylistsView extends ConsumerWidget {
       item: (index) => ListTile(
         contentPadding: EdgeInsets.zero,
         leading: Icon(icon),
-        title: Text(names[index]),
+        title: Text(kind.label(context.l10n, names[index])),
         trailing: const Icon(Icons.chevron_right_rounded),
         onTap: () => openScreen(
           context,

@@ -9,6 +9,7 @@ analyzer:
     - build/**
     - android/**
     - ios/**
+    - test/support/generated_schemas/**
 
 linter:
   rules:

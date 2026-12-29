@@ -140,7 +140,7 @@ class _SelectSongsScreenState extends ConsumerState<SelectSongsScreen> {
             contentPadding: EdgeInsets.zero,
             value: _selected.contains(track.id),
             title: Text(track.title),
-            subtitle: Text(track.artist),
+            subtitle: Text(context.l10n.artistLabel(track.artist)),
             onChanged: (_) => _toggle(track),
           );
         },

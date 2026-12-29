@@ -320,7 +320,7 @@ void main() {
     final style = Theme.of(context).filledButtonTheme.style!;
     expect(style.backgroundColor!.resolve({}), Colors.white);
     expect(style.foregroundColor!.resolve({}), Colors.black);
-    container.read(preferencesProvider.notifier).theme(ThemeMode.light);
+    container.read(preferencesProvider.notifier).setTheme(ThemeMode.light);
     await tester.pumpAndSettle();
     expect(
       Theme.of(tester.element(keyed('player-play'))).brightness,
@@ -332,7 +332,7 @@ void main() {
     tester,
   ) async {
     final container = await openPausedPlayer(tester);
-    container.read(preferencesProvider.notifier).language('en');
+    container.read(preferencesProvider.notifier).setLanguage('en');
     await tester.pumpAndSettle();
     expect(tester.widget<IconButton>(keyed('open-queue')).tooltip, 'Queue');
     final length = container.read(playbackProvider).entries.length;

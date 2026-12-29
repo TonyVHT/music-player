@@ -16,7 +16,7 @@ android {
 
     defaultConfig {
         applicationId = "com.tonyvht.musixflow"
-        minSdk = flutter.minSdkVersion
+        minSdk = 26
         targetSdk = flutter.targetSdkVersion
         // From pubspec.yaml; Flutter adds 1000 * ABI_VERSION to split APKs.
         versionCode = flutter.versionCode

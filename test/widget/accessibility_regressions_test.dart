@@ -259,7 +259,7 @@ void main() {
             overrides: [libraryProvider.overrideWith(_PartialLibrary.new)],
           );
           addTearDown(container.dispose);
-          container.read(preferencesProvider.notifier).language('en');
+          container.read(preferencesProvider.notifier).setLanguage('en');
           await tester.pumpWidget(
             UncontrolledProviderScope(container: container, child: const App()),
           );

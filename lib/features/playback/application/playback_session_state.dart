@@ -15,6 +15,8 @@ class PlaybackSessionState {
     this.repeat = PlaybackRepeatMode.off,
     this.continueAfterAlbum = true,
     this.failure,
+    this.restoredPosition,
+    this.opened,
   });
   final List<PlaybackEntry> entries, orderedEntries;
   final List<String> previousEntryIds;
@@ -23,9 +25,22 @@ class PlaybackSessionState {
   final bool playing, shuffle, continueAfterAlbum, isOpening;
   final PlaybackRepeatMode repeat;
   final AudioEngineFailure? failure;
+
+  /// Where the current entry resumes; null once the engine tracks its position.
+  final Duration? restoredPosition;
+
+  /// The occurrence the engine opened last, and the address it used.
+  final ({String entryId, Uri source})? opened;
   PlaybackEntry? get currentEntry =>
       cursor >= 0 && cursor < entries.length ? entries[cursor] : null;
   Track? get current => lookup[currentEntry?.trackId];
+
+  /// The address to compare with the engine's. A rescan may give the current
+  /// track a new one in the library while the engine still plays the old one.
+  Uri? get currentSource =>
+      opened != null && opened!.entryId == currentEntry?.id
+      ? opened!.source
+      : current?.source;
   List<String> get queue => List.unmodifiable(entries.map((e) => e.trackId));
   bool get hasPrevious => shuffle ? previousEntryIds.isNotEmpty : cursor > 0;
   bool get canNavigate => failure == null || failure!.isSourceFailure;
@@ -46,6 +61,8 @@ class PlaybackSessionState {
     PlaybackRepeatMode? repeat,
     bool? continueAfterAlbum,
     AudioEngineFailure? Function()? failure,
+    Duration? Function()? restoredPosition,
+    ({String entryId, Uri source})? opened,
   }) => PlaybackSessionState(
     entries: entries == null ? this.entries : List.unmodifiable(entries),
     orderedEntries: orderedEntries == null
@@ -63,6 +80,10 @@ class PlaybackSessionState {
     repeat: repeat ?? this.repeat,
     continueAfterAlbum: continueAfterAlbum ?? this.continueAfterAlbum,
     failure: failure == null ? this.failure : failure(),
+    restoredPosition: restoredPosition == null
+        ? this.restoredPosition
+        : restoredPosition(),
+    opened: opened ?? this.opened,
   );
 }
 

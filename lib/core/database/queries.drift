@@ -1,0 +1,147 @@
+import 'tables.drift';
+
+-- Track lists travel as one JSON parameter: a queue can hold a whole library,
+-- and binding each row separately would block the UI isolate.
+
+allTracks: SELECT * FROM tracks ORDER BY id;
+
+allPlaylists: SELECT * FROM playlists ORDER BY position;
+allPlaylistTracks:
+  SELECT playlist_id, track_id FROM playlist_tracks
+  ORDER BY playlist_id, position;
+deletePlaylist: DELETE FROM playlists WHERE id = :id;
+-- A line break is not allowed in names, so this key cannot collide. It frees
+-- the old name when one save swaps names between playlists.
+releasePlaylistName:
+  UPDATE playlists SET name_key = char(10) || id WHERE id = :id;
+upsertPlaylist:
+  INSERT INTO playlists (id, position, name, name_key)
+  VALUES (:id, :position, :name, :nameKey)
+  ON CONFLICT (id) DO UPDATE SET
+    position = excluded.position,
+    name = excluded.name,
+    name_key = excluded.name_key;
+clearPlaylistTracks: DELETE FROM playlist_tracks WHERE playlist_id = :id;
+insertPlaylistTracks:
+  INSERT INTO playlist_tracks (playlist_id, position, track_id)
+  SELECT :id, item."key", item.value FROM json_each(:trackIds) AS item;
+
+favoriteTrackIds: SELECT track_id FROM favorite_tracks;
+addFavoriteTracks:
+  INSERT OR IGNORE INTO favorite_tracks (track_id)
+  SELECT item.value FROM json_each(:trackIds) AS item;
+removeFavoriteTracks:
+  DELETE FROM favorite_tracks
+  WHERE track_id IN (SELECT item.value FROM json_each(:trackIds) AS item);
+recentTrackIds: SELECT track_id FROM recent_tracks ORDER BY position;
+insertRecentTracks:
+  INSERT INTO recent_tracks (position, track_id)
+  SELECT item."key", item.value FROM json_each(:trackIds) AS item;
+
+allQueueEntries: SELECT * FROM queue_entries ORDER BY position;
+allQueueVisits: SELECT * FROM queue_visits ORDER BY visit_order;
+-- Rows are [track_id, canonical_position] in queue order.
+insertQueueEntries:
+  INSERT INTO queue_entries (position, track_id, canonical_position)
+  SELECT
+    item."key",
+    CAST(item.value ->> 0 AS INTEGER),
+    CAST(item.value ->> 1 AS INTEGER)
+  FROM json_each(:rows) AS item;
+insertQueueVisits:
+  INSERT INTO queue_visits (visit_order, queue_position)
+  SELECT item."key", item.value FROM json_each(:positions) AS item;
+
+clearScannedTracks: DELETE FROM scanned_tracks;
+insertScannedTracks:
+  INSERT INTO scanned_tracks (
+    storage_volume_id, media_id, source, file_path, title, artist, album,
+    album_artist, genre, duration_seconds, track_number, art, added_at_seconds
+  )
+  SELECT
+    :volumeId,
+    CAST(item.value ->> 0 AS INTEGER),
+    CAST(item.value ->> 1 AS TEXT),
+    CAST(item.value ->> 2 AS TEXT),
+    CAST(item.value ->> 3 AS TEXT),
+    CAST(item.value ->> 4 AS TEXT),
+    CAST(item.value ->> 5 AS TEXT),
+    CAST(item.value ->> 6 AS TEXT),
+    CAST(item.value ->> 7 AS TEXT),
+    CAST(item.value ->> 8 AS INTEGER),
+    CAST(item.value ->> 9 AS INTEGER),
+    CAST(item.value ->> 10 AS INTEGER),
+    CAST(item.value ->> 11 AS INTEGER)
+  FROM json_each(:rows) AS item;
+matchScannedTracksByMediaId:
+  UPDATE scanned_tracks SET track_id = (
+    SELECT tracks.id FROM tracks
+    WHERE tracks.storage_volume_id = scanned_tracks.storage_volume_id
+      AND tracks.media_id = scanned_tracks.media_id
+  ) WHERE storage_volume_id = :volumeId;
+matchScannedTracksByFilePath:
+  UPDATE scanned_tracks SET track_id = (
+    SELECT MIN(tracks.id) FROM tracks
+    WHERE tracks.storage_volume_id = scanned_tracks.storage_volume_id
+      AND tracks.file_path = scanned_tracks.file_path
+  ) WHERE storage_volume_id = :volumeId;
+deleteUnmatchedTracks:
+  DELETE FROM tracks
+  WHERE storage_volume_id = :volumeId
+    AND media_id IS NOT NULL
+    AND id NOT IN (
+      SELECT track_id FROM scanned_tracks WHERE track_id IS NOT NULL
+    );
+-- Frees the old media IDs, which a rebuilt index can assign to other files.
+releaseMediaIds:
+  UPDATE tracks SET media_id = -id WHERE storage_volume_id = :volumeId
+    AND media_id IS NOT NULL;
+-- Unchanged files are skipped, which keeps an ordinary rescan cheap.
+updateMatchedTracks:
+  UPDATE tracks SET
+    source = scanned.source,
+    title = scanned.title,
+    artist = scanned.artist,
+    album = scanned.album,
+    album_artist = scanned.album_artist,
+    genre = scanned.genre,
+    duration_seconds = scanned.duration_seconds,
+    track_number = scanned.track_number,
+    art = scanned.art,
+    media_id = scanned.media_id,
+    file_path = scanned.file_path
+  FROM scanned_tracks AS scanned
+  WHERE scanned.track_id = tracks.id
+    AND scanned.storage_volume_id = :volumeId
+    AND (
+      tracks.source, tracks.title, tracks.artist, tracks.album,
+      tracks.album_artist, tracks.genre, tracks.duration_seconds,
+      tracks.track_number, tracks.art, tracks.media_id, tracks.file_path
+    ) IS NOT (
+      scanned.source, scanned.title, scanned.artist, scanned.album,
+      scanned.album_artist, scanned.genre, scanned.duration_seconds,
+      scanned.track_number, scanned.art, scanned.media_id, scanned.file_path
+    );
+newTrackCount:
+  SELECT COUNT(*) FROM scanned_tracks
+  WHERE track_id IS NULL AND storage_volume_id IN (
+    SELECT item.value FROM json_each(:volumeIds) AS item
+  );
+-- Row order gives "recently added", so older files are inserted first.
+insertNewTracks:
+  INSERT INTO tracks (
+    storage_volume_id, media_id, source, file_path, title, artist, album,
+    album_artist, genre, duration_seconds, track_number, art
+  )
+  SELECT
+    storage_volume_id, media_id, source, file_path, title, artist, album,
+    album_artist, genre, duration_seconds, track_number, art
+  FROM scanned_tracks
+  WHERE track_id IS NULL AND storage_volume_id IN (
+    SELECT item.value FROM json_each(:volumeIds) AS item
+  )
+  ORDER BY added_at_seconds, media_id;
+mediaVolumeVersion: SELECT index_version FROM media_volumes WHERE id = :id;
+upsertMediaVolume:
+  INSERT INTO media_volumes (id, index_version) VALUES (:id, :indexVersion)
+  ON CONFLICT (id) DO UPDATE SET index_version = excluded.index_version;

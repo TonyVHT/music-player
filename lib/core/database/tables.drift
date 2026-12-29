@@ -1,0 +1,143 @@
+-- AUTOINCREMENT never reuses an ID, so a removed track's references cannot
+-- point at a later one (BR-14).
+CREATE TABLE tracks (
+  id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+  source TEXT,
+  title TEXT NOT NULL,
+  artist TEXT NOT NULL,
+  album TEXT NOT NULL,
+  album_artist TEXT,
+  genre TEXT NOT NULL,
+  duration_seconds INTEGER NOT NULL CHECK (duration_seconds >= 0),
+  track_number INTEGER,
+  art INTEGER NOT NULL DEFAULT 0,
+  storage_volume_id TEXT,
+  -- Identity of a discovered file in the index named by media_volumes.
+  media_id INTEGER,
+  -- Relative to the volume. Identifies the file once that index is rebuilt.
+  file_path TEXT,
+  imported BOOLEAN NOT NULL DEFAULT FALSE,
+  UNIQUE (storage_volume_id, media_id)
+) AS TrackRow;
+CREATE INDEX tracks_file_path ON tracks (storage_volume_id, file_path);
+
+-- Media IDs are only comparable while the volume keeps the same index version.
+CREATE TABLE media_volumes (
+  id TEXT NOT NULL PRIMARY KEY,
+  index_version TEXT NOT NULL
+) WITHOUT ROWID AS MediaVolumeRow;
+
+-- Holds a scan until it completes, so a partial one never reaches tracks.
+CREATE TABLE scanned_tracks (
+  storage_volume_id TEXT NOT NULL,
+  media_id INTEGER NOT NULL,
+  -- The stored track this file was matched with; null for a new one.
+  track_id INTEGER,
+  source TEXT NOT NULL,
+  file_path TEXT NOT NULL,
+  title TEXT NOT NULL,
+  artist TEXT NOT NULL,
+  album TEXT NOT NULL,
+  album_artist TEXT,
+  genre TEXT NOT NULL,
+  duration_seconds INTEGER NOT NULL,
+  track_number INTEGER,
+  art INTEGER NOT NULL,
+  added_at_seconds INTEGER NOT NULL,
+  PRIMARY KEY (storage_volume_id, media_id)
+) WITHOUT ROWID AS ScannedTrackRow;
+CREATE INDEX scanned_tracks_track ON scanned_tracks (track_id);
+
+CREATE TABLE playlists (
+  id TEXT NOT NULL PRIMARY KEY,
+  position INTEGER NOT NULL,
+  name TEXT NOT NULL,
+  -- Accent-preserving identity key (BR-03).
+  name_key TEXT NOT NULL UNIQUE
+) AS PlaylistRow;
+
+CREATE TABLE playlist_tracks (
+  playlist_id TEXT NOT NULL REFERENCES playlists (id) ON DELETE CASCADE,
+  position INTEGER NOT NULL,
+  track_id INTEGER NOT NULL REFERENCES tracks (id) ON DELETE CASCADE,
+  PRIMARY KEY (playlist_id, position)
+) WITHOUT ROWID AS PlaylistTrackRow;
+CREATE INDEX playlist_tracks_track ON playlist_tracks (track_id);
+
+CREATE TABLE favorite_tracks (
+  track_id INTEGER NOT NULL PRIMARY KEY
+    REFERENCES tracks (id) ON DELETE CASCADE
+) AS FavoriteTrackRow;
+
+-- Album keys are identity keys; an empty key marks missing metadata.
+CREATE TABLE favorite_albums (
+  album_key TEXT NOT NULL,
+  artist_key TEXT NOT NULL,
+  PRIMARY KEY (album_key, artist_key)
+) WITHOUT ROWID AS FavoriteAlbumRow;
+
+CREATE TABLE recent_tracks (
+  position INTEGER NOT NULL PRIMARY KEY,
+  track_id INTEGER NOT NULL UNIQUE REFERENCES tracks (id) ON DELETE CASCADE
+) AS RecentTrackRow;
+
+CREATE TABLE recent_albums (
+  position INTEGER NOT NULL PRIMARY KEY,
+  album_key TEXT NOT NULL,
+  artist_key TEXT NOT NULL,
+  UNIQUE (album_key, artist_key)
+) AS RecentAlbumRow;
+
+-- canonical_position is the order restored when shuffle is turned off.
+CREATE TABLE queue_entries (
+  position INTEGER NOT NULL PRIMARY KEY,
+  canonical_position INTEGER NOT NULL,
+  track_id INTEGER NOT NULL REFERENCES tracks (id) ON DELETE CASCADE
+) AS QueueEntryRow;
+CREATE INDEX queue_entries_track ON queue_entries (track_id);
+
+CREATE TABLE queue_visits (
+  visit_order INTEGER NOT NULL PRIMARY KEY,
+  queue_position INTEGER NOT NULL
+    REFERENCES queue_entries (position) ON DELETE CASCADE
+) AS QueueVisitRow;
+
+CREATE TABLE playback_session (
+  id INTEGER NOT NULL PRIMARY KEY CHECK (id = 1),
+  -- Not a foreign key: when its entry is removed, the next one is selected.
+  queue_position INTEGER NOT NULL,
+  elapsed_milliseconds INTEGER NOT NULL CHECK (elapsed_milliseconds >= 0),
+  shuffle BOOLEAN NOT NULL,
+  repeat_mode TEXT NOT NULL CHECK (repeat_mode IN ('off', 'queue', 'one')),
+  continue_after_album BOOLEAN NOT NULL,
+  last_played_track_id INTEGER REFERENCES tracks (id) ON DELETE SET NULL
+) AS PlaybackSessionRow;
+CREATE INDEX playback_session_last_played
+  ON playback_session (last_played_track_id);
+
+-- Gains are JSON arrays of ten decibel values.
+CREATE TABLE equalizer (
+  id INTEGER NOT NULL PRIMARY KEY CHECK (id = 1),
+  enabled BOOLEAN NOT NULL,
+  gains TEXT NOT NULL CHECK (json_array_length(gains) = 10),
+  automatic_preamp BOOLEAN NOT NULL,
+  manual_preamp REAL NOT NULL,
+  preset TEXT NOT NULL
+) AS EqualizerRow;
+
+CREATE TABLE equalizer_presets (
+  id TEXT NOT NULL PRIMARY KEY,
+  position INTEGER NOT NULL,
+  name TEXT NOT NULL,
+  name_key TEXT NOT NULL UNIQUE,
+  gains TEXT NOT NULL CHECK (json_array_length(gains) = 10),
+  automatic_preamp BOOLEAN NOT NULL,
+  manual_preamp REAL NOT NULL
+) AS EqualizerPresetRow;
+
+CREATE TABLE interface_preferences (
+  id INTEGER NOT NULL PRIMARY KEY CHECK (id = 1),
+  language TEXT NOT NULL,
+  theme TEXT NOT NULL,
+  library_layout TEXT NOT NULL
+) AS InterfacePreferencesRow;

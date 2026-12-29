@@ -49,16 +49,23 @@ class StorageAvailability {
   const StorageAvailability({
     this.volumes = const {},
     this.monitoringFailed = false,
+    this.hasMusicAccess = true,
   });
   final Map<String, StorageVolumeStatus> volumes;
   final bool monitoringFailed;
 
-  bool isAvailable(Track track) => !volumes.values.any(
-    (volume) => !volume.available && volume.contains(track),
-  );
+  /// Whether the system still lets the app read the device's music.
+  final bool hasMusicAccess;
+
+  bool isAvailable(Track track) =>
+      (hasMusicAccess || track.source?.scheme != 'content') &&
+      !volumes.values.any(
+        (volume) => !volume.available && volume.contains(track),
+      );
 
   StorageAvailability withVolume(StorageVolumeStatus volume) =>
       StorageAvailability(
+        hasMusicAccess: hasMusicAccess,
         volumes: Map.unmodifiable({
           for (final entry in volumes.entries)
             if (entry.key != volume.id.toLowerCase() &&
@@ -69,8 +76,18 @@ class StorageAvailability {
         }),
       );
 
-  StorageAvailability failed() =>
-      StorageAvailability(volumes: volumes, monitoringFailed: true);
+  StorageAvailability failed() => StorageAvailability(
+    volumes: volumes,
+    monitoringFailed: true,
+    hasMusicAccess: hasMusicAccess,
+  );
+
+  StorageAvailability withMusicAccess({required bool isGranted}) =>
+      StorageAvailability(
+        volumes: volumes,
+        monitoringFailed: monitoringFailed,
+        hasMusicAccess: isGranted,
+      );
 }
 
 bool _sameRoot(Uri? first, Uri? second) =>

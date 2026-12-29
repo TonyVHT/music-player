@@ -48,7 +48,7 @@ class LastPlayedCard extends ConsumerWidget {
                           style: Theme.of(context).textTheme.titleLarge,
                         ),
                         const SizedBox(height: 4),
-                        Text(track.artist),
+                        Text(l.artistLabel(track.artist)),
                         const SizedBox(height: 8),
                         Row(
                           children: [
@@ -68,7 +68,7 @@ class LastPlayedCard extends ConsumerWidget {
             key: const ValueKey('open-last-album'),
             leading: const Icon(Icons.album_outlined),
             title: Text(l.openAlbum),
-            subtitle: Text(track.album),
+            subtitle: Text(l.albumLabel(track.album)),
             trailing: const Icon(Icons.chevron_right_rounded),
             onTap: () => openScreen(
               context,
@@ -115,7 +115,7 @@ class LibraryToolbar extends ConsumerWidget {
           tooltip: layout == LibraryLayout.list ? l.gridView : l.listView,
           onPressed: () => ref
               .read(preferencesProvider.notifier)
-              .libraryLayout(
+              .setLibraryLayout(
                 layout == LibraryLayout.list
                     ? LibraryLayout.grid
                     : LibraryLayout.list,

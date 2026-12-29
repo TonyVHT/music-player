@@ -60,7 +60,7 @@ class TrackGridTile extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  track.artist,
+                  context.l10n.artistLabel(track.artist),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.bodySmall

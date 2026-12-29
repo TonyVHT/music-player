@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musixflow/app/app.dart';
@@ -53,8 +54,10 @@ ProviderContainer interfaceContainer({
   InterfaceAudioEngine? engine,
   List<Track>? tracks,
   Stream<StorageVolumeStatus>? storageEvents,
+  List<Override> overrides = const [],
 }) => ProviderContainer(
   overrides: [
+    ...overrides,
     if (storageEvents != null)
       storageEventsProvider.overrideWithValue(storageEvents),
     libraryTracksProvider.overrideWithValue(tracks ?? sampleTracks),
@@ -71,6 +74,7 @@ Future<ProviderContainer> mountInterface(
   List<Track>? tracks,
   InterfaceAudioEngine? engine,
   Stream<StorageVolumeStatus>? storageEvents,
+  List<Override> overrides = const [],
 }) async {
   tester.view.physicalSize = const Size(430, 932);
   tester.view.devicePixelRatio = 1;
@@ -79,8 +83,9 @@ Future<ProviderContainer> mountInterface(
     tracks: tracks,
     engine: engine,
     storageEvents: storageEvents,
+    overrides: overrides,
   );
-  container.read(preferencesProvider.notifier).language(language);
+  container.read(preferencesProvider.notifier).setLanguage(language);
   addTearDown(container.dispose);
   await tester.pumpWidget(
     UncontrolledProviderScope(container: container, child: const App()),
@@ -96,16 +101,17 @@ Future<ProviderContainer> mountAdaptiveInterface(
   required String language,
   required ThemeMode theme,
   List<Track> tracks = const [],
+  List<Override> overrides = const [],
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   tester.view.padding = const FakeViewPadding(top: 24, bottom: 24);
   addTearDown(tester.view.reset);
-  final container = interfaceContainer(tracks: tracks);
+  final container = interfaceContainer(tracks: tracks, overrides: overrides);
   addTearDown(container.dispose);
   container.read(preferencesProvider.notifier)
-    ..language(language)
-    ..theme(theme);
+    ..setLanguage(language)
+    ..setTheme(theme);
   await tester.pumpWidget(
     UncontrolledProviderScope(
       container: container,

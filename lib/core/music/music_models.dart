@@ -19,12 +19,17 @@ class Track {
     this.source,
     this.albumArtist,
     this.storageVolumeId,
+    this.trackNumber,
     this.imported = false,
     this.addedOrder = 0,
   });
 
+  /// Missing tags are empty strings; the interface shows a localized label.
   final String id, title, artist, album, genre;
   final int seconds, art, addedOrder;
+
+  /// Position in the album. Later discs have higher numbers than earlier ones.
+  final int? trackNumber;
   final Uri? source;
   final String? albumArtist;
   final String? storageVolumeId;
@@ -38,30 +43,35 @@ class Track {
   );
   String get searchKey =>
       _searchKeys[this] ??= searchable('$title $artist $album');
-  Track withAddedOrder(int value) => Track(
-    id,
-    title,
-    artist,
-    album,
-    genre,
-    seconds,
-    art,
-    source: source,
-    albumArtist: albumArtist,
-    storageVolumeId: storageVolumeId,
-    imported: imported,
-    addedOrder: value,
-  );
   final bool imported;
 }
 
 class Album {
-  Album(Iterable<Track> tracks) : tracks = List.unmodifiable(tracks);
+  /// Orders tracks by number; those without one keep their order at the end.
+  Album(Iterable<Track> tracks) : tracks = _inAlbumOrder(tracks);
   final List<Track> tracks;
   AlbumId get id => tracks.first.albumId;
   String get name => tracks.first.album;
   String get artist => tracks.first.effectiveAlbumArtist;
   int get art => tracks.first.art;
+
+  static List<Track> _inAlbumOrder(Iterable<Track> tracks) {
+    if (tracks.every((track) => track.trackNumber == null)) {
+      return List.unmodifiable(tracks);
+    }
+    final positioned = tracks.indexed.toList()
+      ..sort((first, second) {
+        final (firstNumber, secondNumber) = (
+          first.$2.trackNumber,
+          second.$2.trackNumber,
+        );
+        if (firstNumber == secondNumber) return first.$1.compareTo(second.$1);
+        if (firstNumber == null) return 1;
+        if (secondNumber == null) return -1;
+        return firstNumber.compareTo(secondNumber);
+      });
+    return List.unmodifiable(positioned.map((item) => item.$2));
+  }
 }
 
 Map<AlbumId, Album> groupAlbums(Iterable<Track> tracks) {

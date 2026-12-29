@@ -1,18 +1,22 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/audio_engine_provider.dart';
+import '../../../app/error_reporting.dart';
 import '../../../app/storage_availability_provider.dart';
 import '../../../core/audio/audio_engine.dart';
 import '../../../core/audio/audio_engine_failure.dart';
 import '../../../core/music/music_models.dart';
 import '../../library/application/library_controller.dart';
+import '../domain/playback_session_repository.dart';
+import 'library_continuation.dart';
 import 'playback_controller.dart' as transport;
 import 'playback_session_state.dart';
 import 'playback_state.dart' as transport;
+import 'queue_edits.dart';
+import 'shuffle_pass_planner.dart';
 
 export 'playback_session_state.dart' show PlaybackSessionState;
 
@@ -30,9 +34,7 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
   bool _acceptCompletion = false;
   bool _playRequested = false;
   final _failedEntries = <String>{};
-  List<Track>? _recoveryLibrary;
-  Iterator<Track>? _libraryCandidates;
-  final _attemptedLibraryIds = <String>{};
+  final _continuation = LibraryContinuation();
   String? _lastVisitedEntryId;
   ({
     String entryId,
@@ -45,24 +47,21 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
   _continuationCandidate;
   Duration _listened = Duration.zero;
   Duration? _seekTarget;
-  ({
-    List<PlaybackEntry> canonical,
-    String? previous,
-    List<PlaybackEntry> entries,
-  })?
-  _nextShuffle;
-  int get _position => _bound
-      ? ref.read(transport.playbackControllerProvider).position.inSeconds
-      : 0;
+  late final _shufflePlanner = ShufflePassPlanner(
+    ref.read(shuffleRandomProvider),
+  );
+  int get _position =>
+      state.restoredPosition?.inSeconds ??
+      (_bound
+          ? ref.read(transport.playbackControllerProvider).position.inSeconds
+          : 0);
   LibraryController get _library => ref.read(libraryProvider.notifier);
   transport.PlaybackController get _transport =>
       ref.read(transport.playbackControllerProvider.notifier);
 
   void _resetRecovery() {
     _failedEntries.clear();
-    _recoveryLibrary = null;
-    _libraryCandidates = null;
-    _attemptedLibraryIds.clear();
+    _continuation.reset();
     _continuationCandidate = null;
   }
 
@@ -80,11 +79,28 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
       _,
       lookup,
     ) {
-      state = state.copyWith(lookup: lookup);
+      _applyLibrary(lookup);
     });
     ref.onDispose(() => _generation++);
     return PlaybackSessionState(
       lookup: ref.read(visibleLibraryProvider).lookup,
+    );
+  }
+
+  /// Selects the queue saved in an earlier run, paused. The engine opens its
+  /// source only when the Listener resumes it.
+  void restore(SavedPlaybackSession saved) {
+    final hasEntry = saved.cursor >= 0;
+    _lastVisitedEntryId = hasEntry ? saved.entries[saved.cursor].id : null;
+    state = state.copyWith(
+      entries: saved.entries,
+      orderedEntries: saved.orderedEntries,
+      previousEntryIds: saved.previousEntryIds,
+      cursor: saved.cursor,
+      shuffle: saved.shuffle,
+      repeat: saved.repeat,
+      continueAfterAlbum: saved.continueAfterAlbum,
+      restoredPosition: () => hasEntry ? saved.position : null,
     );
   }
 
@@ -103,7 +119,7 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
               !_acceptCompletion ||
               _activeEntryId != state.currentEntry?.id ||
               ref.read(transport.playbackControllerProvider).source !=
-                  state.current!.source) {
+                  state.currentSource) {
             return;
           }
           _acceptCompletion = false;
@@ -134,7 +150,7 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
     if (state.current == null ||
         state.isOpening ||
         _activeEntryId != state.currentEntry?.id ||
-        next.source != state.current!.source) {
+        next.source != state.currentSource) {
       return;
     }
     if (next.failure case final failure?) {
@@ -187,6 +203,7 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
       isOpening: true,
       playing: false,
       failure: () => null,
+      restoredPosition: () => null,
     );
     if (track != null &&
         !ref.read(storageAvailabilityProvider).isAvailable(track)) {
@@ -217,7 +234,8 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
         await _handleFailure(failure, generation, play: play);
         return;
       }
-      _activeEntryId = entry?.id;
+      _activeEntryId = entry!.id;
+      state = state.copyWith(opened: (entryId: entry.id, source: source));
       _library.remember(track!.id);
       if (position != null && position > Duration.zero) {
         _seekTarget = position;
@@ -232,8 +250,7 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
       state = state.copyWith(isOpening: false, playing: ready.playWhenReady);
       if (play) await _transport.play();
       if (!ref.mounted || generation != _generation) return;
-      if (ref.read(transport.playbackControllerProvider).failure == null &&
-          entry != null) {
+      if (ref.read(transport.playbackControllerProvider).failure == null) {
         _recordVisit(entry.id, addPrevious: recordVisit);
       }
     } catch (error, stack) {
@@ -279,7 +296,7 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
         state = state.copyWith(isOpening: false, failure: () => failure);
         return;
       }
-      _recoveryLibrary ??= ref.read(visibleTracksProvider);
+      _continuation.begin(ref.read(visibleTracksProvider));
       if (failedEntry != null) _failedEntries.add(failedEntry.id);
       state = state.copyWith(skippedCount: state.skippedCount + 1);
       for (var offset = 1; offset < state.entries.length; offset++) {
@@ -328,14 +345,8 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
     }
   }
 
-  void _report(Object error, StackTrace stack) => FlutterError.reportError(
-    FlutterErrorDetails(
-      exception: error,
-      stack: stack,
-      library: 'MusicXFlow',
-      context: ErrorDescription('while coordinating the playback session'),
-    ),
-  );
+  void _report(Object error, StackTrace stack) =>
+      reportError(error, stack, 'while coordinating the playback session');
 
   bool open(Iterable<Track> source, Track selected, {int? selectedIndex}) {
     if (!ref.read(libraryProvider).lookup.containsKey(selected.id)) {
@@ -356,7 +367,7 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
     final entries = tracks
         .map((t) => PlaybackEntry('entry${++_sequence}', t.id))
         .toList();
-    _nextShuffle = null;
+    _shufflePlanner.discard();
     _resetRecovery();
     _listened = Duration.zero;
     state = state.copyWith(
@@ -384,9 +395,11 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
     final opened = _bound
         ? ref.read(transport.playbackControllerProvider)
         : null;
-    final position = opened != null && opened.source == track.source
-        ? opened.position
-        : Duration.zero;
+    final position =
+        state.restoredPosition ??
+        (opened != null && opened.source == state.currentSource
+            ? opened.position
+            : Duration.zero);
     unawaited(_openSelected(play: true, position: position));
     return true;
   }
@@ -395,13 +408,16 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
     final track = ref.read(libraryProvider).lastPlayed;
     if (track == null) return false;
     if (state.current?.id == track.id) {
-      if (state.failure != null || !_bound) return retry();
+      if (state.failure != null ||
+          (!_bound && state.restoredPosition == null)) {
+        return retry();
+      }
       if (_activeEntryId != state.currentEntry?.id) {
-        unawaited(_openSelected(play: true));
+        unawaited(_openSelected(play: true, position: state.restoredPosition));
         return true;
       }
       final transportState = ref.read(transport.playbackControllerProvider);
-      if (transportState.source != track.source) return retry();
+      if (transportState.source != state.currentSource) return retry();
       if (!state.playing) {
         _playRequested = true;
         unawaited(_command(_transport.play));
@@ -433,7 +449,7 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
     _acceptCompletion = false;
     _playRequested = false;
     _resetRecovery();
-    _nextShuffle = null;
+    _shufflePlanner.discard();
     _listened = Duration.zero;
     state = state.copyWith(
       entries: [],
@@ -445,6 +461,7 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
       playing: false,
       shuffle: false,
       failure: () => null,
+      restoredPosition: () => null,
     );
     if (_bound) unawaited(_command(_transport.pause));
   }
@@ -456,16 +473,23 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
     if (!_bound ||
         _activeEntryId != state.currentEntry?.id ||
         ref.read(transport.playbackControllerProvider).source !=
-            state.current!.source) {
-      unawaited(_openSelected(play: true));
+            state.currentSource) {
+      unawaited(_openSelected(play: true, position: state.restoredPosition));
       return;
     }
     _playRequested = !state.playing;
     unawaited(_command(_playRequested ? _transport.play : _transport.pause));
   }
 
-  void seek(int value) {
+  void seek(int seconds) {
     if (state.current == null || state.failure != null || state.isOpening) {
+      return;
+    }
+    if (state.restoredPosition != null) {
+      state = state.copyWith(
+        restoredPosition: () =>
+            Duration(seconds: seconds.clamp(0, state.current!.seconds)),
+      );
       return;
     }
     final engineDuration = ref
@@ -474,13 +498,14 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
     final duration = engineDuration > Duration.zero
         ? engineDuration.inSeconds
         : state.current!.seconds;
-    final target = Duration(seconds: value.clamp(0, duration));
+    final target = Duration(seconds: seconds.clamp(0, duration));
     _seekTarget = target;
     unawaited(_command(() => _transport.seek(target)));
   }
 
-  void setContinueAfterAlbum(bool value) =>
-      state = state.copyWith(continueAfterAlbum: value);
+  void setContinueAfterAlbum(bool isEnabled) =>
+      state = state.copyWith(continueAfterAlbum: isEnabled);
+
   void selectQueue(int index) {
     if (index < 0 || index >= state.entries.length) return;
     _select(index, playing: true);
@@ -546,46 +571,29 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
   bool _continueFromLibrary({bool recovering = false}) {
     if (!recovering) {
       _resetRecovery();
-      _recoveryLibrary = ref.read(visibleTracksProvider);
+      _continuation.begin(ref.read(visibleTracksProvider));
     }
-    final tracks = _recoveryLibrary ?? const <Track>[];
-    if (tracks.isEmpty) return false;
-    if (_libraryCandidates == null) {
-      final origin = tracks.indexWhere(
-        (track) => track.id == state.currentEntry?.trackId,
-      );
-      _libraryCandidates = Iterable.generate(
-        tracks.length,
-        (offset) => tracks[(origin + offset + 1) % tracks.length],
-      ).iterator;
-    }
-    final candidates = _libraryCandidates!;
-    final queued = state.queue.toSet();
-    final availability = ref.read(storageAvailabilityProvider);
-    while (candidates.moveNext()) {
-      final track = candidates.current;
-      if (queued.contains(track.id) ||
-          !_attemptedLibraryIds.add(track.id) ||
-          !availability.isAvailable(track)) {
-        continue;
-      }
-      final previous = state.currentEntry?.id;
-      final previousHistory = state.previousEntryIds;
-      final previousVisited = _lastVisitedEntryId;
-      final lastPlayed = ref.read(libraryProvider).lastPlayedId;
-      enqueue(track);
-      _continuationCandidate = (
-        entryId: state.entries.last.id,
-        trackId: track.id,
-        previousEntryId: previous,
-        previousVisitedId: previousVisited,
-        previousHistory: previousHistory,
-        lastPlayedId: lastPlayed,
-      );
-      _select(state.entries.length - 1, playing: true, resetRecovery: false);
-      return true;
-    }
-    return false;
+    final track = _continuation.next(
+      originTrackId: state.currentEntry?.trackId,
+      queuedTrackIds: state.queue.toSet(),
+      isAvailable: ref.read(storageAvailabilityProvider).isAvailable,
+    );
+    if (track == null) return false;
+    final previous = state.currentEntry?.id;
+    final previousHistory = state.previousEntryIds;
+    final previousVisited = _lastVisitedEntryId;
+    final lastPlayed = ref.read(libraryProvider).lastPlayedId;
+    enqueue(track);
+    _continuationCandidate = (
+      entryId: state.entries.last.id,
+      trackId: track.id,
+      previousEntryId: previous,
+      previousVisitedId: previousVisited,
+      previousHistory: previousHistory,
+      lastPlayedId: lastPlayed,
+    );
+    _select(state.entries.length - 1, playing: true, resetRecovery: false);
+    return true;
   }
 
   void _recordVisit(String entryId, {required bool addPrevious}) {
@@ -631,66 +639,70 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
   }
 
   void enqueue(Track track, {bool next = false}) {
-    _nextShuffle = null;
-    final entry = PlaybackEntry('entry${++_sequence}', track.id);
-    final entries = [...state.entries];
-    final ordered = [...state.orderedEntries];
-    final currentId = state.currentEntry?.id;
-    entries.insert(
-      next && currentId != null ? state.cursor + 1 : entries.length,
-      entry,
-    );
-    final canonicalIndex = ordered.indexWhere((e) => e.id == currentId);
-    ordered.insert(
-      next && canonicalIndex >= 0 ? canonicalIndex + 1 : ordered.length,
-      entry,
-    );
-    final wasEmpty = state.entries.isEmpty;
-    if (wasEmpty) {
-      _listened = Duration.zero;
-    }
-    state = state.copyWith(
-      entries: entries,
-      orderedEntries: ordered,
-      cursor: wasEmpty ? 0 : null,
-      playing: wasEmpty ? false : null,
+    _shufflePlanner.discard();
+    if (state.entries.isEmpty) _listened = Duration.zero;
+    state = state.withEntry(
+      PlaybackEntry('entry${++_sequence}', track.id),
+      next: next,
     );
   }
 
   void removeQueue(int index) {
     if (index < 0 || index >= state.entries.length) return;
-    _nextShuffle = null;
-    final entries = [...state.entries];
-    final removed = entries.removeAt(index);
-    if (_lastVisitedEntryId == removed.id) _lastVisitedEntryId = null;
-    final ordered = state.orderedEntries.where((e) => e.id != removed.id);
-    final currentRemoved = index == state.cursor;
-    var cursor = state.cursor - (index < state.cursor ? 1 : 0);
-    cursor = min(cursor, entries.length - 1);
-    if (currentRemoved || entries.isEmpty) {
-      _listened = Duration.zero;
-      _seekTarget = null;
-      _resetRecovery();
-      _playRequested = false;
-      _generation++;
-      _activeEntryId = null;
-      _acceptCompletion = false;
-      if (_bound) unawaited(_command(_transport.pause));
-    }
-    state = state.copyWith(
-      entries: entries,
-      orderedEntries: ordered,
-      cursor: cursor,
-      previousEntryIds: state.previousEntryIds.where((id) => id != removed.id),
-      playing: currentRemoved || entries.isEmpty ? false : null,
-      shuffle: entries.isEmpty ? false : null,
-      isOpening: currentRemoved || entries.isEmpty ? false : null,
-      failure: currentRemoved || entries.isEmpty ? () => null : null,
-      skippedCount: entries.isEmpty ? 0 : null,
-    );
-    if (currentRemoved && entries.isNotEmpty) {
+    final isCurrent = index == state.cursor;
+    final removedIds = {state.entries[index].id};
+    state = state.withoutEntries(removedIds);
+    _releaseEntries(removedIds, stopsCurrent: isCurrent);
+    if (isCurrent && state.entries.isNotEmpty) {
       unawaited(_openSelected(play: false));
     }
+  }
+
+  /// Tracks leave the library only once a scan confirms their removal (BR-16).
+  ///
+  /// The state is assigned once because this runs while providers refresh, and
+  /// the next source opens on the next play: a scan must not wake the engine.
+  void _applyLibrary(Map<String, Track> lookup) {
+    final updated = state.copyWith(lookup: lookup);
+    final removedIds = {
+      for (final entry in state.entries)
+        if (!lookup.containsKey(entry.trackId)) entry.id,
+    };
+    if (removedIds.isEmpty) {
+      state = updated;
+      return;
+    }
+    final isCurrentRemoved = removedIds.contains(state.currentEntry?.id);
+    final remaining = updated.withoutEntries(removedIds);
+    if (isCurrentRemoved && remaining.entries.isNotEmpty) {
+      final availability = ref.read(storageAvailabilityProvider);
+      final available = remaining.entries.indexWhere(
+        (entry) => availability.isAvailable(lookup[entry.trackId]!),
+        remaining.cursor,
+      );
+      state = remaining.copyWith(
+        cursor: available < 0 ? null : available,
+        restoredPosition: () => Duration.zero,
+      );
+    } else {
+      state = remaining;
+    }
+    _releaseEntries(removedIds, stopsCurrent: isCurrentRemoved);
+  }
+
+  /// Forgets what the coordinator tracked about entries that left the queue.
+  void _releaseEntries(Set<String> removedIds, {required bool stopsCurrent}) {
+    _shufflePlanner.discard();
+    if (removedIds.contains(_lastVisitedEntryId)) _lastVisitedEntryId = null;
+    if (!stopsCurrent) return;
+    _listened = Duration.zero;
+    _seekTarget = null;
+    _resetRecovery();
+    _playRequested = false;
+    _generation++;
+    _activeEntryId = null;
+    _acceptCompletion = false;
+    if (_bound) unawaited(_command(_transport.pause));
   }
 
   void moveQueue(int from, int to) {
@@ -701,21 +713,8 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
         from == to) {
       return;
     }
-    final current = state.currentEntry?.id;
-    final target = state.entries[to].id;
-    _nextShuffle = null;
-    final entries = [...state.entries];
-    final moved = entries.removeAt(from);
-    entries.insert(to, moved);
-    final ordered = [...state.orderedEntries]
-      ..removeWhere((e) => e.id == moved.id);
-    final anchor = ordered.indexWhere((e) => e.id == target);
-    ordered.insert(anchor + (to > from ? 1 : 0), moved);
-    state = state.copyWith(
-      entries: entries,
-      orderedEntries: ordered,
-      cursor: entries.indexWhere((e) => e.id == current),
-    );
+    _shufflePlanner.discard();
+    state = state.withMovedEntry(from, to);
   }
 
   void toggleShuffle() {
@@ -723,30 +722,17 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
       state = state.copyWith(shuffle: false, orderedEntries: [], cursor: -1);
       return;
     }
-    final current = state.currentEntry?.id;
-    if (state.shuffle) {
-      state = state.copyWith(
-        entries: state.orderedEntries,
-        shuffle: false,
-        cursor: state.orderedEntries.indexWhere((e) => e.id == current),
-      );
-    } else {
-      final entries = [...state.entries];
-      final upcoming = entries.sublist(state.cursor + 1)
-        ..shuffle(ref.read(shuffleRandomProvider));
-      entries.replaceRange(state.cursor + 1, entries.length, upcoming);
-      state = state.copyWith(entries: entries, shuffle: true);
-    }
+    state = state.shuffle
+        ? state.unshuffled()
+        : state.shuffled(ref.read(shuffleRandomProvider));
   }
 
   void _shuffleNextPass() {
-    final entries = _plannedShufflePass();
-    _nextShuffle = null;
-    state = state.copyWith(entries: entries);
+    state = state.copyWith(entries: _shufflePlanner.plan(state));
+    _shufflePlanner.discard();
   }
 
   /// Resolves the upcoming page without advancing playback or listening history.
-  /// A shuffled wrap is planned once so its preview and eventual playback agree.
   Track? previewAdjacent(int delta) {
     if (delta != 1 && delta != -1) return null;
     if (state.current == null || state.failure != null) return null;
@@ -763,40 +749,11 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
     }
     if (delta > 0 && state.repeat == PlaybackRepeatMode.queue) {
       final entries = state.shuffle
-          ? _plannedShufflePass()
+          ? _shufflePlanner.plan(state)
           : state.orderedEntries;
       return entries.isEmpty ? null : state.lookup[entries.first.trackId];
     }
     return null;
-  }
-
-  List<PlaybackEntry> _plannedShufflePass() {
-    final previousTrackId = state.currentEntry?.trackId;
-    final planned = _nextShuffle;
-    if (planned != null &&
-        identical(planned.canonical, state.orderedEntries) &&
-        planned.previous == previousTrackId) {
-      return planned.entries;
-    }
-    final entries = [...state.orderedEntries]
-      ..shuffle(ref.read(shuffleRandomProvider));
-    if (entries.isNotEmpty && entries.first.trackId == previousTrackId) {
-      final alternative = entries.indexWhere(
-        (entry) => entry.trackId != previousTrackId,
-      );
-      if (alternative >= 0) {
-        final first = entries.first;
-        entries[0] = entries[alternative];
-        entries[alternative] = first;
-      }
-    }
-    final result = List<PlaybackEntry>.unmodifiable(entries);
-    _nextShuffle = (
-      canonical: state.orderedEntries,
-      previous: previousTrackId,
-      entries: result,
-    );
-    return result;
   }
 
   void cycleRepeat() => state = state.copyWith(

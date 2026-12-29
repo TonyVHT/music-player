@@ -60,7 +60,7 @@ void main() {
   );
 
   test('custom preset snapshots restore bands and manual preamp', () {
-    equalizer.toggleEq(true);
+    equalizer.setEnabled(true);
     equalizer.setBand(0, 6);
     equalizer.setAutoPreamp(false);
     equalizer.setPreamp(-8);
@@ -109,7 +109,7 @@ void main() {
   test(
     'reset preserves saved presets and bypass while clearing adjustments',
     () {
-      equalizer.toggleEq(true);
+      equalizer.setEnabled(true);
       equalizer.setBand(0, 6);
       equalizer.savePreset('Keep');
       equalizer.setAutoPreamp(false);

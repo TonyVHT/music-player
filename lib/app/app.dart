@@ -8,6 +8,7 @@ import '../l10n/generated/app_localizations.dart';
 import '../shared/localization.dart';
 import '../shared/widgets/common.dart';
 import 'navigation.dart';
+import 'persistence.dart';
 import 'preferences.dart';
 import 'theme.dart';
 
@@ -67,7 +68,31 @@ class _AppState extends ConsumerState<App> {
                 .copyWith(systemNavigationBarColor: const Color(0x00000000)),
         child: child!,
       ),
-      home: const HomeScreen(),
+      home:
+          ref.watch(
+            persistenceProvider.select((s) => s == PersistenceStatus.loading),
+          )
+          ? const _LoadingScreen()
+          : const HomeScreen(),
     );
   }
+}
+
+class _LoadingScreen extends StatelessWidget {
+  const _LoadingScreen();
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: Center(
+      // An ordinary library loads before the indicator becomes visible.
+      child: TweenAnimationBuilder(
+        tween: Tween<double>(begin: 0, end: 1),
+        duration: const Duration(milliseconds: 600),
+        curve: const Interval(.5, 1),
+        builder: (context, opacity, child) =>
+            Opacity(opacity: opacity, child: child),
+        child: const CircularProgressIndicator(),
+      ),
+    ),
+  );
 }

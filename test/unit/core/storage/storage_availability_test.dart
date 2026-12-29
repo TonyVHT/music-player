@@ -37,10 +37,6 @@ void main() {
       isFalse,
     );
     expect(volume.contains(track(null)), isFalse);
-    expect(
-      track(null, volume: 'TEST-SD').withAddedOrder(1).storageVolumeId,
-      'TEST-SD',
-    );
   });
 
   test('file matching respects complete normalized path segments', () {

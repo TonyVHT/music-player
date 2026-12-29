@@ -47,7 +47,8 @@ class PlayerDetails extends ConsumerWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  '${track.artist} · ${track.album}',
+                  '${context.l10n.artistLabel(track.artist)} · '
+                  '${context.l10n.albumLabel(track.album)}',
                   style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),

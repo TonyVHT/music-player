@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/music/music_models.dart';
 import '../../../core/text/name_policy.dart';
+import '../domain/library_repository.dart';
 import 'library_index.dart';
 
 export '../../../core/text/text_normalization.dart' show searchable;
@@ -19,6 +20,10 @@ final visibleTracksProvider = Provider<List<Track>>(
 
 /// Occurrences allowed in one custom playlist (BR-04).
 const maxPlaylistTracks = 10000;
+
+/// Listening history kept, without duplicates (BR-06).
+const maxRecentTracks = 50;
+const maxRecentAlbums = 20;
 
 class LibraryState {
   factory LibraryState({
@@ -57,6 +62,13 @@ class LibraryState {
   List<Track> get tracks => index.tracks;
   Map<String, Track> get lookup => index.lookup;
   Map<AlbumId, Album> get albums => index.albums;
+  LibraryCollections get collections => LibraryCollections(
+    playlists: playlists,
+    favorites: favorites,
+    favoriteAlbums: favoriteAlbums,
+    history: history,
+    albumHistory: albumHistory,
+  );
   Track? track(String id) => lookup[id];
   Track? get lastPlayed => track(lastPlayedId);
 
@@ -91,6 +103,59 @@ class LibraryController extends Notifier<LibraryState> {
   LibraryState build() =>
       LibraryState(tracks: ref.watch(libraryTracksProvider));
 
+  /// Replaces the initial state with the one saved in an earlier run.
+  void restore(
+    List<Track> tracks,
+    LibraryCollections collections, {
+    required String lastPlayedId,
+  }) => state = LibraryState(
+    tracks: tracks,
+    playlists: collections.playlists,
+    favorites: collections.favorites,
+    favoriteAlbums: collections.favoriteAlbums,
+    history: collections.history,
+    albumHistory: collections.albumHistory,
+    lastPlayedId: lastPlayedId,
+  );
+
+  /// Replaces the library after a completed scan, dropping every reference to
+  /// tracks and albums that are gone (BR-13). Unchanged collections keep their
+  /// instance, so they are not stored again.
+  void replaceTracks(List<Track> tracks) {
+    final index = LibraryIndex(tracks);
+    bool isKnown(String trackId) => index.lookup.containsKey(trackId);
+    bool hasTracks(AlbumId album) => index.albums.containsKey(album);
+    state = LibraryState._(
+      index,
+      state.playlists.every((playlist) => playlist.trackIds.every(isKnown))
+          ? state.playlists
+          : List.unmodifiable([
+              for (final playlist in state.playlists)
+                if (playlist.trackIds.every(isKnown))
+                  playlist
+                else
+                  Playlist.withEntries(
+                    playlist.id,
+                    playlist.name,
+                    playlist.entries.where((entry) => isKnown(entry.trackId)),
+                  ),
+            ]),
+      state.favorites.every(isKnown)
+          ? state.favorites
+          : Set.unmodifiable(state.favorites.where(isKnown)),
+      state.favoriteAlbums.every(hasTracks)
+          ? state.favoriteAlbums
+          : Set.unmodifiable(state.favoriteAlbums.where(hasTracks)),
+      state.history.every(isKnown)
+          ? state.history
+          : List.unmodifiable(state.history.where(isKnown)),
+      state.albumHistory.every(hasTracks)
+          ? state.albumHistory
+          : List.unmodifiable(state.albumHistory.where(hasTracks)),
+      isKnown(state.lastPlayedId) ? state.lastPlayedId : '',
+    );
+  }
+
   void remember(String id) {
     if (state.lastPlayedId != id) state = state.copyWith(lastPlayedId: id);
   }
@@ -98,26 +163,29 @@ class LibraryController extends Notifier<LibraryState> {
   void recordHistory(String id) {
     final album = state.track(id)?.albumId;
     state = state.copyWith(
-      history: [id, ...state.history.where((item) => item != id)].take(50),
+      history: [
+        id,
+        ...state.history.where((item) => item != id),
+      ].take(maxRecentTracks),
       albumHistory: album == null
           ? null
           : [
               album,
               ...state.albumHistory.where((item) => item != album),
-            ].take(20),
+            ].take(maxRecentAlbums),
     );
   }
 
   void toggleFavorite(String id) {
-    final items = {...state.favorites};
-    if (!items.add(id)) items.remove(id);
-    state = state.copyWith(favorites: items);
+    final favorites = {...state.favorites};
+    if (!favorites.add(id)) favorites.remove(id);
+    state = state.copyWith(favorites: favorites);
   }
 
   void toggleAlbumFavorite(AlbumId id) {
-    final items = {...state.favoriteAlbums};
-    if (!items.add(id)) items.remove(id);
-    state = state.copyWith(favoriteAlbums: items);
+    final favorites = {...state.favoriteAlbums};
+    if (!favorites.add(id)) favorites.remove(id);
+    state = state.copyWith(favoriteAlbums: favorites);
   }
 
   String createPlaylist(String name) {
@@ -125,7 +193,10 @@ class LibraryController extends Notifier<LibraryState> {
       name,
       existingNames: state.playlists.map((p) => p.name),
     );
-    final id = 'custom${++_sequence}';
+    String id;
+    do {
+      id = 'custom${++_sequence}';
+    } while (state.playlists.any((playlist) => playlist.id == id));
     state = state.copyWith(
       playlists: [...state.playlists, Playlist(id, displayName, [])],
     );
@@ -150,44 +221,38 @@ class LibraryController extends Notifier<LibraryState> {
   void deletePlaylist(String id) => state = state.copyWith(
     playlists: state.playlists.where((p) => p.id != id),
   );
+
+  /// Returns false, adding nothing, when the playlist would exceed its limit.
   bool addTracks(String id, Iterable<String> ids) {
-    final playlist = state.playlists.firstWhere((p) => p.id == id);
+    final playlist = _playlist(id);
     final additions = ids.toList();
     if (playlist.entries.length + additions.length > maxPlaylistTracks) {
       return false;
     }
-    state = state.copyWith(
-      playlists: state.playlists.map(
-        (p) => p.id == id
-            ? Playlist.withEntries(id, p.name, [
-                ...p.entries,
-                for (final trackId in additions)
-                  PlaybackEntry('playlist${++_sequence}', trackId),
-              ])
-            : p,
-      ),
-    );
+    _replaceEntries(playlist, [
+      ...playlist.entries,
+      for (final trackId in additions)
+        PlaybackEntry('playlist${++_sequence}', trackId),
+    ]);
     return true;
   }
 
   void removePlaylistTrack(String id, int index) {
-    final p = state.playlists.firstWhere((p) => p.id == id);
-    final entries = [...p.entries]..removeAt(index);
-    _replaceEntries(p, entries);
+    final playlist = _playlist(id);
+    _replaceEntries(playlist, [...playlist.entries]..removeAt(index));
   }
 
   void movePlaylistTrack(String id, int from, int to) {
-    final p = state.playlists.firstWhere((p) => p.id == id);
-    if (to < 0 ||
-        to >= p.entries.length ||
-        from < 0 ||
-        from >= p.entries.length) {
-      return;
-    }
-    final entries = [...p.entries];
+    final playlist = _playlist(id);
+    final length = playlist.entries.length;
+    if (to < 0 || to >= length || from < 0 || from >= length) return;
+    final entries = [...playlist.entries];
     entries.insert(to, entries.removeAt(from));
-    _replaceEntries(p, entries);
+    _replaceEntries(playlist, entries);
   }
+
+  Playlist _playlist(String id) =>
+      state.playlists.firstWhere((playlist) => playlist.id == id);
 
   void _replaceEntries(Playlist playlist, List<PlaybackEntry> entries) =>
       state = state.copyWith(

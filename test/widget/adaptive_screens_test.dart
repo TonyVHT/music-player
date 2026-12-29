@@ -69,7 +69,7 @@ void main() {
           addTearDown(tester.view.reset);
           final container = interfaceContainer();
           addTearDown(container.dispose);
-          container.read(preferencesProvider.notifier).language(language);
+          container.read(preferencesProvider.notifier).setLanguage(language);
           final controller = container.read(playbackProvider.notifier);
           controller.open(sampleTracks, sampleTracks.first);
           await tester.pump();
@@ -98,7 +98,7 @@ void main() {
             if (tab == 0) {
               container
                   .read(preferencesProvider.notifier)
-                  .libraryLayout(LibraryLayout.grid);
+                  .setLibraryLayout(LibraryLayout.grid);
               await tester.pumpAndSettle();
               await inspectScrollable(tester);
               final tiles = find
@@ -113,7 +113,7 @@ void main() {
               }
               container
                   .read(preferencesProvider.notifier)
-                  .libraryLayout(LibraryLayout.list);
+                  .setLibraryLayout(LibraryLayout.list);
               await tester.pumpAndSettle();
             }
           }

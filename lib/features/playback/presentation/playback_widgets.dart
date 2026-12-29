@@ -75,7 +75,8 @@ class TrackTile extends ConsumerWidget {
       ),
       subtitle: Text(
         available
-            ? '${track.artist} · ${formatTime(track.seconds)}'
+            ? '${context.l10n.artistLabel(track.artist)} · '
+                  '${formatTime(track.seconds)}'
             : context.l10n.libraryUnavailable,
         maxLines: 2,
       ),
@@ -188,7 +189,7 @@ class MiniPlayer extends ConsumerWidget {
                         overflow: TextOverflow.ellipsis,
                       ),
                       subtitle: Text(
-                        track.artist,
+                        context.l10n.artistLabel(track.artist),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),

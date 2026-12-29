@@ -10,16 +10,16 @@ subject to `SPIKE-01` and the [testing strategy](testing-strategy.md).
 
 | Surface | Integrated interactions | Remaining integration |
 | :--- | :--- | :--- |
-| Library and inline search | Recent card, accent-insensitive filtering, sort, list/grid, empty results, track actions; an empty library shows one add-music action | Native discovery, permissions, metadata, artwork |
-| Album, artist, and genre details | Shared detail template, track lists, album favorites, playback entry point; album identity uses normalized title and album artist, falling back to track artist | Persistent library records |
-| Playlists and song selection | Create/rename/delete, search, add, remove/reorder duplicate occurrences, capacity rejection | Persistent collections |
-| Favorites and recents | Song/album views and shared playback; independent histories retain 50 tracks and 20 albums using compound album identity | Persistent history/favorites |
+| Library and inline search | Recent card, accent-insensitive filtering, sort, list/grid, empty results, track actions; an empty library shows one add-music action | Artwork; paged loading for very large libraries |
+| Album, artist, and genre details | Shared detail template, track lists, album favorites, playback entry point; album identity uses normalized title and album artist, falling back to track artist | Artwork |
+| Playlists and song selection | Create/rename/delete, search, add, remove/reorder duplicate occurrences, capacity rejection; stored in the local database | Paged loading for very large libraries |
+| Favorites and recents | Song/album views and shared playback; independent histories retain 50 tracks and 20 albums using compound album identity; stored in the local database | Artwork |
 | Player and mini-player | Play/pause, one seek on drag release, previous/next with actual shuffled visit history, shuffle/repeat, gestures, reduced motion, favorites; bounded source-error recovery and temporary-volume access feedback | Native background/media-session integration and device validation |
-| Queue | Select, remove, drag, accessible move actions; stable occurrence identity | Session restoration |
+| Queue | Select, remove, drag, accessible move actions; stable occurrence identity; the queue, modes, and position return paused after a restart | Storage recovery before restoring |
 | Equalizer and presets | Ten-band draft editing, locale-formatted gains and accessibility labels, automatic/manual preamp, built-in/custom presets, reset | Applying DSP to audio; master switch remains disabled |
-| Removable storage | Android volume snapshot and mount/eject/removal events; temporary unavailable state, pause, retained references, explicit retry | Physical SD validation and discovery-provided volume identity |
-| Import | Platform-specific entry point and availability message | Android scanning and iOS file/folder import |
-| Settings | Opened from the app bar of every main tab; session language/theme, album continuation, navigation to import, EQ, updates and legal information | Persistent preferences |
+| Removable storage | Android volume snapshot and mount/eject/removal events; temporary unavailable state, pause, retained references, explicit retry | Physical SD validation |
+| Import | Android: permission request, scan with progress and cancellation, result, rescan, denied and blocked access, access restored from the system settings. iOS: availability message | iOS file/folder import; codec probing with the bundled engine |
+| Settings | Opened from the app bar of every main tab; saved language/theme, album continuation, navigation to import, EQ, updates and legal information | Update-check preferences |
 | Updates | Availability message | Configured update feed and checks |
 | About and legal text | Offline GPL, Flutter registry license browser, original native notices and Unicode data notice, libmpv attribution | Published release metadata/source link and binary distribution audit |
 
@@ -42,7 +42,8 @@ Cards, secondary buttons, and search fields have a subtle outline in both themes
 - `EmptyStatePage` centers a shared icon, heading, explanation and action in the
   available viewport. It scrolls on short screens or with enlarged text, and uses
   a horizontal arrangement when at least 440 px wide and under 400 px tall.
-  Add music offers a working return action while discovery remains unavailable.
+  Add music scans on Android and offers a working return action on platforms
+  whose import is not implemented.
   Empty icons use a 76 px surface, 22 px corners, and a 32 px symbol. Landscape
   copy and actions share a leading edge, 24 px from the symbol. Descriptions use
   a 260 px portrait reading width (320 px in landscape), expanding with text
@@ -68,8 +69,9 @@ Cards, secondary buttons, and search fields have a subtle outline in both themes
   the mini-player. Select all applies to the current search results and keeps
   songs chosen in other searches. The mini-player hides below 500 px of safe
   height or above 150% body text, leaving that space to the list.
-- Settings groups have inset dividers, consistent navigation chevrons, and a
-  contained session-storage notice.
+- Settings groups have inset dividers and consistent navigation chevrons. A
+  contained notice above the main tabs appears only while saved data cannot be
+  read or changes cannot be stored.
 - The mini-player sits on the same bordered dock on main and secondary screens.
 - The player shows artwork beside the controls in landscape and above them in
   portrait. Artwork takes the height the controls leave, down to 120 px; longer
@@ -94,15 +96,15 @@ Shared name sheets retain keyboard drafts and validate names in both locales.
 The same Dart-only name policy also validates controller mutations: names are
 stored trimmed in NFC, compared using Unicode 17.0 full case folding followed by
 NFC, and limited to 25 grapheme clusters. Canonically equivalent spellings are
-duplicates; accents remain significant for uniqueness. Database uniqueness
-constraints still belong to the pending persistence integration. Library and
+duplicates; accents remain significant for uniqueness. The database
+enforces the same uniqueness for playlists and presets. Library and
 song-selection search use a separate accent-insensitive key over title, artist
 and album only.
 Destructive actions require confirmation. The app starts with an empty library;
 sample metadata and fake audio engines exist only under `test/`. Prototype demo
 scenarios, simulated imports, playback timers, and simulated update checks are
-excluded from the application. Collection changes and preferences currently live
-only for the session.
+excluded from the application. Collections, the queue,
+equalizer state, and preferences are stored in the local database.
 
 Resuming the current paused track sends a play command without reopening the
 source. This preserves its position, queue modes, occurrence identity, and
@@ -114,16 +116,20 @@ zero and cannot inherit the previous song's position.
 Android storage monitoring is independent of library discovery. The native event
 channel reports removable-volume identity, readable state, and a file root when
 available. The Dart availability model matches file paths, volume-specific
-MediaStore URIs, or an explicit `Track.storageVolumeId`. Future discovery must
-set that ID for legacy aggregate `content://media/external/...` URIs, which do not
-identify an individual SD card themselves. A monitoring failure does not invent
+MediaStore URIs, or an explicit `Track.storageVolumeId`. Discovery sets that ID
+because legacy aggregate `content://media/external/...` URIs do not identify
+an individual SD card themselves. A monitoring failure does not invent
 a volume removal or delete references. A newly unavailable active volume pauses
 its session; reinsertion restores availability but leaves the error and transport
 paused until explicit retry. A queued song whose volume was already unavailable
 is skipped without opening it, so mixed phone/SD queues can continue. Repeated
 removal events do not interrupt that traversal. After active removal, manual
-Next remains available to select a phone track in the paused state. Native
-discovery and permission reconciliation remain pending.
+Next remains available to select a phone track in the paused state.
+
+`HomeScreen` checks audio access whenever the app becomes visible. Without it,
+every device track is unavailable, the saved library stays visible under a
+notice, and nothing is removed. A scan waiting for access continues by itself
+once the Listener grants it in the system settings.
 
 ## Corrected integration defects
 

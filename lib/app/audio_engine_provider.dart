@@ -1,11 +1,11 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mpv_audio_kit/mpv_audio_kit.dart' as mpv;
 
 import '../core/audio/audio_engine.dart';
 import '../core/audio/mpv_audio_engine.dart';
+import 'error_reporting.dart';
 
 /// Each factory call transfers a fresh engine to its owning provider.
 final audioEngineFactoryProvider = Provider<AudioEngine Function()>(
@@ -32,13 +32,6 @@ Future<void> _disposeAudioEngine(AudioEngine engine) async {
   try {
     await engine.dispose();
   } catch (error, stackTrace) {
-    FlutterError.reportError(
-      FlutterErrorDetails(
-        exception: error,
-        stack: stackTrace,
-        library: 'MusicXFlow',
-        context: ErrorDescription('while disposing the audio engine'),
-      ),
-    );
+    reportError(error, stackTrace, 'while disposing the audio engine');
   }
 }

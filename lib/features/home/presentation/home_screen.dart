@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/persistence_notice.dart';
 import '../../../shared/localization.dart';
 import '../../../shared/widgets/common.dart';
 import '../../collections/presentation/collection_screens.dart';
@@ -8,6 +9,7 @@ import '../../collections/presentation/playlist_screens.dart';
 import '../../library/application/library_controller.dart';
 import '../../library/presentation/import_screen.dart';
 import '../../library/presentation/library_view.dart';
+import '../../library/presentation/music_access_notice.dart';
 import '../../playback/presentation/playback_widgets.dart';
 import '../../settings/presentation/settings_screens.dart';
 
@@ -107,16 +109,24 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       body: SafeArea(
         top: false,
         bottom: false,
-        child: IndexedStack(
-          index: _tab,
+        child: Column(
           children: [
-            for (final (index, screen) in _screens.indexed)
-              TickerMode(
-                enabled: index == _tab,
-                child: _visitedTabs.contains(index)
-                    ? screen
-                    : const SizedBox.shrink(),
+            const PersistenceNotice(),
+            const MusicAccessNotice(),
+            Expanded(
+              child: IndexedStack(
+                index: _tab,
+                children: [
+                  for (final (index, screen) in _screens.indexed)
+                    TickerMode(
+                      enabled: index == _tab,
+                      child: _visitedTabs.contains(index)
+                          ? screen
+                          : const SizedBox.shrink(),
+                    ),
+                ],
               ),
+            ),
           ],
         ),
       ),

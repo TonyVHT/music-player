@@ -1,0 +1,65 @@
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:musixflow/core/database/app_database.dart';
+import 'package:musixflow/core/music/music_models.dart';
+import 'package:musixflow/features/equalizer/data/repositories/drift_equalizer_repository.dart';
+import 'package:musixflow/features/equalizer/domain/equalizer_state.dart';
+
+void main() {
+  late AppDatabase database;
+  late DriftEqualizerRepository repository;
+  setUp(() {
+    database = AppDatabase(NativeDatabase.memory());
+    repository = DriftEqualizerRepository(database);
+  });
+  tearDown(() => database.close());
+
+  test('the first launch has no saved state', () async {
+    expect(await repository.load(), isNull);
+  });
+
+  test('the adjustment and presets survive, then get replaced', () async {
+    final gains = [for (var i = 0; i < 10; i++) i / 2 - 2];
+    final state = EqualizerState(
+      eqEnabled: true,
+      gains: gains,
+      automaticPreamp: false,
+      manualPreamp: -3.5,
+      preset: 'preset2',
+      presets: [
+        EqualizerPreset('preset2', 'Mío', gains, automatic: false, preamp: -6),
+        EqualizerPreset('preset1', 'Zen', List.filled(10, 0)),
+      ],
+    );
+    await repository.save(state);
+
+    final loaded = (await repository.load())!;
+    expect(loaded.eqEnabled, isTrue);
+    expect(loaded.gains, gains);
+    expect(loaded.automaticPreamp, isFalse);
+    expect(loaded.manualPreamp, -3.5);
+    expect(loaded.preset, 'preset2');
+    expect(loaded.presets.map((p) => p.name), ['Mío', 'Zen']);
+    expect(loaded.presets.first.gains, gains);
+    expect(loaded.presets.first.automatic, isFalse);
+    expect(loaded.presets.first.preamp, -6);
+
+    await repository.save(state.copyWith(preset: '', presets: const []));
+    expect((await repository.load())!.presets, isEmpty);
+  });
+
+  test('equivalent preset names are rejected by the database', () async {
+    EqualizerPreset preset(String id, String name) =>
+        EqualizerPreset(id, name, List.filled(10, 0));
+
+    await expectLater(
+      repository.save(
+        EqualizerState(
+          presets: [preset('a', 'Café'), preset('b', 'Cafe\u0301')],
+        ),
+      ),
+      throwsA(isA<Exception>()),
+    );
+    expect(await repository.load(), isNull);
+  });
+}

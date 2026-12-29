@@ -34,7 +34,15 @@ Repositories own persisted entities; the playback coordinator owns the active qu
 
 Application code depends on contracts and receives implementations through Riverpod providers assembled at startup. Repositories do not import widgets or other feature repositories. Put operations spanning repositories in an application service. Add domain use-case classes only when shared or complex rules need them. See the [Flutter architecture guidance](https://docs.flutter.dev/app-architecture/recommendations).
 
-Drift is accessed through DAOs and repositories. Export schema snapshots for every schema version and preserve user data on upgrade. The import service journals filesystem work before copying and recovers incomplete imports before exposing the library. Reconciliation must distinguish unavailable storage from confirmed deletion (`BR-13` through `BR-16`).
+Drift is accessed through DAOs and repositories. Export schema snapshots for every schema version and preserve user data on upgrade. `PersistenceController` (`lib/app/persistence.dart`) restores the saved state before the interface accepts input and stores later changes; feature controllers stay synchronous and unaware of storage. If saved data cannot be read, the app reports it and writes nothing over it. The import service journals filesystem work before copying and recovers incomplete imports before exposing the library. Reconciliation must distinguish unavailable storage from confirmed deletion (`BR-13` through `BR-16`).
+
+Android discovery reads MediaStore in pages through `MusicIndex.kt`, on a background task queue, and never opens the files. `LibraryScanner` stages every page in `scanned_tracks`; `DriftTrackScanRepository` then applies the whole scan in one transaction, so a canceled or failed one changes nothing:
+
+- A track keeps its ID while its volume and media ID match. When the system rebuilds its index (`MediaStore.getVersion` changes) and reassigns those IDs, tracks are matched once by their path in the volume.
+- Removals are confirmed only for volumes that were mounted, with the same index version, before and after the scan, and while the system was not indexing.
+- After the commit, `LibraryController.replaceTracks` drops references to missing tracks and emptied albums, and the playback coordinator selects the next available entry at `0:00`, paused.
+
+MediaStore supplies the tags, with known gaps. Before Android 11 it has no album artist, so `BR-08` falls back to the track artist. It reports the folder name for a missing album without saying so, which `AndroidMusicSource` detects only for files without an artist or placed directly in a shared folder such as `Music`. Files whose duration MediaStore cannot read are skipped because the 30-second rule cannot be checked; on the Android 9 emulator this affected a 192 kHz FLAC file, and that version did not index ALAC or `.opus` files at all. Engine probing would recover the former. Alarm sounds are excluded with ringtones and notifications.
 
 Generate localizations from `app_en.arb` and `app_es.arb`. Persist the locale preference independently of translated labels, and store stable keys for built-in presets and missing metadata. Runtime translations never become database identity keys (`BR-18`).
 
@@ -50,7 +58,9 @@ The versions below were selected on **December 22, 2026** as a proposed stable b
 | [flutter_riverpod](https://pub.dev/packages/flutter_riverpod/versions/3.5.0) | **3.5.0** | MIT | State management and dependency injection (start without codegen API). |
 | [drift](https://pub.dev/packages/drift/versions/2.36.0) | **2.36.0** | MIT | Library and state persistence. |
 | [drift_dev](https://pub.dev/packages/drift_dev/versions/2.36.0) | **2.36.0** | MIT | Dev-time code generation. |
-| [sqlite3 (Dart)](https://pub.dev/packages/sqlite3/versions/3.9.3) | **3.9.3** | MIT for package; SQLite core is public domain | Native SQLite bindings. Also inventory exact bundled SQLite binary version. |
+| [sqlite3 (Dart)](https://pub.dev/packages/sqlite3/versions/3.9.4) | **3.9.4** | MIT for package; SQLite core is public domain | Native SQLite bindings. Also inventory exact bundled SQLite binary version. |
+| [path_provider](https://pub.dev/packages/path_provider/versions/2.1.7) | **2.1.7** | BSD-3-Clause | Locate the app-private directory holding the database. |
+| [build_runner](https://pub.dev/packages/build_runner/versions/2.17.2) | **2.17.2** | BSD-3-Clause | Dev-time execution of Drift code generation. |
 | [mpv_audio_kit](https://pub.dev/packages/mpv_audio_kit/versions/0.9.0) | **0.9.0** | BSD-3-Clause for wrapper; **LGPL-3.0-or-later** for bundled `libmpv` and component notices | Playback, metadata, DSP effects, and media controls. Requires Flutter `>=3.41.0` and Dart `^3.10.0`. |
 
 ### Dependency Governance Notes
@@ -78,7 +88,7 @@ The proposed `google_mobile_ads` plugin and native/UMP SDKs are pending version 
 
 Use the existing `mpv_audio_kit` decoder and container support for local music, including lossless FLAC/ALAC and PCM WAV. The [format matrix](audio-formats.md#format-matrix) lists the families and profiles to validate against the exact bundled binaries. Do not add another codec package, a custom codec build, or a transcoding path to satisfy the matrix.
 
-The engine adapter probes codec/container and available metadata before indexing or importing. Probing never starts audible playback or replaces the active queue. Android discovery considers MediaStore audio entries across formats; the iOS picker and folder importer use the native audio format set. File extension and MIME are discovery hints, not decoder validation.
+The engine adapter probes codec/container and available metadata before indexing or importing. Android scanning does not do this yet: it accepts the extensions of the format matrix and uses MediaStore's tags. Probing never starts audible playback or replaces the active queue. Android discovery considers MediaStore audio entries across formats; the iOS picker and folder importer use the native audio format set. File extension and MIME are discovery hints, not decoder validation.
 
 Record decoder availability per native artifact during `SPIKE-01` and repeat the matrix on engine/native dependency changes. Upstream FFmpeg capabilities do not establish what the shipped build contains. Any absent format/profile is a documented baseline limitation; revise the support list and test corpus before release rather than introducing an extra decoder.
 
