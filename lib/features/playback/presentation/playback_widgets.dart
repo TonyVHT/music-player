@@ -7,6 +7,7 @@ import '../../../app/theme.dart';
 import '../../../core/music/music_models.dart';
 import '../../../shared/localization.dart';
 import '../../../shared/widgets/common.dart';
+import '../../../shared/widgets/cover_art.dart';
 import '../../../shared/widgets/playback_gestures.dart';
 import '../application/playback_progress.dart';
 import '../application/playback_session_controller.dart';
@@ -56,7 +57,7 @@ class TrackTile extends ConsumerWidget {
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 0, vertical: 4),
       leading: available
-          ? _TrackCover(art: track.art, active: active)
+          ? _TrackCover(track: track, active: active)
           : Icon(
               Icons.music_off_outlined,
               size: 48,
@@ -117,15 +118,15 @@ class UnavailableTrackTile extends StatelessWidget {
 }
 
 class _TrackCover extends StatelessWidget {
-  const _TrackCover({required this.art, required this.active});
-  final int art;
+  const _TrackCover({required this.track, required this.active});
+  final Track track;
   final bool active;
 
   @override
   Widget build(BuildContext context) => Stack(
     alignment: Alignment.center,
     children: [
-      CoverArt(art: art, size: 48),
+      CoverArt(track: track, size: 48),
       if (active)
         Container(
           width: 48,
@@ -179,7 +180,7 @@ class MiniPlayer extends ConsumerWidget {
               Row(
                 children: [
                   const SizedBox(width: 12),
-                  CoverArt(art: track.art, size: 40),
+                  CoverArt(track: track, size: 40),
                   Expanded(
                     child: ListTile(
                       dense: false,

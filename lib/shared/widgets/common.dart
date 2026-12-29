@@ -1,7 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../app/theme.dart';
-
 void openScreen(BuildContext context, Widget screen) {
   FocusScope.of(context).unfocus();
   Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => screen));
@@ -309,90 +307,6 @@ class EmptyState extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [artwork, const SizedBox(height: 24), copy],
             ),
-    );
-  }
-}
-
-class CoverArt extends StatelessWidget {
-  const CoverArt({super.key, required this.art, this.size = 56, this.label});
-  final int art;
-  final double size;
-  final String? label;
-
-  /// Neutral placeholder shades, so real artwork is the only color on screen.
-  static const palettes = [
-    [Color(0xFF5A5A61), Color(0xFF1C1C20)],
-    [Color(0xFF3E3E44), Color(0xFF141416)],
-    [Color(0xFF75757C), Color(0xFF2A2A2F)],
-    [Color(0xFF4B4B52), Color(0xFF202024)],
-    [Color(0xFF67676E), Color(0xFF18181B)],
-  ];
-  @override
-  Widget build(BuildContext context) {
-    final colors = palettes[art % palettes.length];
-    return ExcludeSemantics(
-      child: Container(
-        width: size,
-        height: size,
-        clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(size < 96 ? 12 : surfaceRadius),
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: colors,
-          ),
-        ),
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            Positioned(
-              right: -size * .22,
-              top: -size * .12,
-              child: Container(
-                width: size * .9,
-                height: size * .9,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Colors.white.withValues(alpha: .12),
-                ),
-              ),
-            ),
-            Container(
-              width: size * .67,
-              height: size * .67,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Colors.black.withValues(alpha: .58),
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: .18),
-                  width: size * .025,
-                ),
-              ),
-              child: Center(
-                child: Container(
-                  width: size * .17,
-                  height: size * .17,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: colors.first,
-                  ),
-                  child: Center(
-                    child: Container(
-                      width: size * .035,
-                      height: size * .035,
-                      decoration: const BoxDecoration(
-                        color: Colors.black,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

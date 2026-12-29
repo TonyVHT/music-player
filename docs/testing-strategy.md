@@ -92,8 +92,8 @@ Inject failures before and after temporary copy, final rename, database commit, 
 
 On December 28, 2026, a debug x86_64 build was exercised on emulators with generated audio, one file per family of the format matrix:
 
-- **API 35:** first scan, denied, blocked, revoked, and restored access, removal of the current track, a rescan with an ejected virtual SD card, and restart. MP3, FLAC 24-bit/192 kHz, ALAC, AAC (M4A and ADTS), WAV, Opus, and Vorbis were indexed and advanced during playback.
-- **API 28:** permission, scan with legacy volumes and genres, and playback.
+- **API 35:** first scan, denied, blocked, revoked, and restored access, removal of the current track, a rescan with an ejected virtual SD card, and restart. MP3, FLAC 24-bit/192 kHz, ALAC, AAC (M4A and ADTS), WAV, Opus, and Vorbis were indexed and advanced during playback. Covers were shown for MP3, FLAC, ALAC, and AAC files and for an image next to the file; a damaged cover kept the placeholder. Covers inside Opus and Vorbis files were not tested.
+- **API 28:** permission, scan with legacy volumes and genres, and playback. Scrolling through 600 songs with embedded covers added about 8 MiB to the debug process.
 - **API 26:** not run; the system image does not boot on the host used.
 
 This is not evidence of audible output, timing, battery use, or behavior on a physical device.

@@ -5,6 +5,7 @@ import '../../../app/preferences.dart';
 import '../../../core/music/music_models.dart';
 import '../../../shared/localization.dart';
 import '../../../shared/widgets/common.dart';
+import '../../../shared/widgets/cover_art.dart';
 import '../../../shared/widgets/filter_chips.dart';
 import '../../../shared/widgets/input_sheet.dart';
 import '../../../shared/widgets/search_field.dart';
@@ -226,12 +227,12 @@ class _LibraryViewState extends ConsumerState<LibraryView> {
     GroupKind kind,
     String Function(Track) nameOf,
   ) {
-    final groups = <String, ({int art, int count})>{};
+    final groups = <String, ({Track first, int count})>{};
     for (final track in tracks) {
       groups.update(
         nameOf(track),
-        (group) => (art: group.art, count: group.count + 1),
-        ifAbsent: () => (art: track.art, count: 1),
+        (group) => (first: group.first, count: group.count + 1),
+        ifAbsent: () => (first: track, count: 1),
       );
     }
     final names = groups.keys.toList();
@@ -245,7 +246,7 @@ class _LibraryViewState extends ConsumerState<LibraryView> {
         final group = groups[name]!;
         return ListTile(
           contentPadding: const EdgeInsets.symmetric(vertical: 4),
-          leading: CoverArt(art: group.art, size: 48),
+          leading: CoverArt(track: group.first, size: 48),
           title: Text(kind.label(context.l10n, name)),
           subtitle: Text(context.l10n.songCount(group.count)),
           trailing: const Icon(Icons.chevron_right_rounded),

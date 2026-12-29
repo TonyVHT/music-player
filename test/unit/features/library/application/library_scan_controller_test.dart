@@ -4,6 +4,7 @@ import 'package:drift/native.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:musixflow/app/artwork_provider.dart';
 import 'package:musixflow/app/audio_engine_provider.dart';
 import 'package:musixflow/app/bootstrap.dart';
 import 'package:musixflow/app/persistence.dart';
@@ -85,6 +86,8 @@ void main() {
     expect(container.read(libraryScanProvider).summary!.added, 3);
     expect(counts, containsAllInOrder([0, 2, 3]));
     expect(container.read(libraryProvider).tracks, hasLength(3));
+    // Covers read before the scan may be outdated.
+    expect(container.read(artworkRevisionProvider), 1);
   });
 
   test('denied access is explained and resumes once it is granted', () async {

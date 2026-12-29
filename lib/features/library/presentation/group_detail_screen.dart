@@ -7,6 +7,7 @@ import '../../../core/music/music_models.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../shared/localization.dart';
 import '../../../shared/widgets/common.dart';
+import '../../../shared/widgets/cover_art.dart';
 import '../../playback/presentation/playback_widgets.dart';
 import '../../playback/presentation/track_actions.dart';
 import '../application/library_controller.dart';
@@ -70,7 +71,7 @@ class GroupDetailScreen extends ConsumerWidget {
       child: ReadingList.builder(
         header: [
           if (tracks.isNotEmpty)
-            Center(child: CoverArt(art: tracks.first.art, size: 180)),
+            Center(child: CoverArt(track: tracks.first, size: 180)),
           SectionTitle(label, subtitle: context.l10n.songCount(tracks.length)),
           FilledButton.icon(
             onPressed: tracks.isEmpty
@@ -109,7 +110,7 @@ class AlbumTile extends StatelessWidget {
     return ListTile(
       key: ValueKey(album.id),
       contentPadding: const EdgeInsets.symmetric(vertical: 4),
-      leading: CoverArt(art: album.art, size: 48),
+      leading: CoverArt(track: album.tracks.first, size: 48),
       title: Text(context.l10n.albumLabel(album.name)),
       subtitle: Text(
         '$artist · ${context.l10n.songCount(album.tracks.length)}',

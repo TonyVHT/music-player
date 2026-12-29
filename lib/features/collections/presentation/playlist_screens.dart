@@ -5,6 +5,7 @@ import '../../../app/session_page.dart';
 import '../../../core/music/music_models.dart';
 import '../../../shared/localization.dart';
 import '../../../shared/widgets/common.dart';
+import '../../../shared/widgets/cover_art.dart';
 import '../../../shared/widgets/input_sheet.dart';
 import '../../../shared/widgets/reorderable_reading_list.dart';
 import '../../library/application/library_controller.dart';
@@ -350,12 +351,7 @@ class PlaylistDetailScreen extends ConsumerWidget {
         onMove: (from, to) =>
             ref.read(libraryProvider.notifier).movePlaylistTrack(id, from, to),
         header: [
-          Center(
-            child: CoverArt(
-              art: tracks.isEmpty ? 1 : tracks.first.art,
-              size: 160,
-            ),
-          ),
+          Center(child: CoverArt(track: tracks.firstOrNull, size: 160)),
           SectionTitle(playlist.name, subtitle: l.songCount(tracks.length)),
           Wrap(
             spacing: 12,

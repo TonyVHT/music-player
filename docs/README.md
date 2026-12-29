@@ -7,7 +7,7 @@
 - **License:** GNU GPL v3 or later (`GPL-3.0-or-later`, copyleft open source)
 - **Specification Version:** 1.5
 - **Date:** December 24, 2026
-- **Status:** Prototype interface integrated; Android music discovery implemented; iOS import, artwork, DSP, and device validation pending
+- **Status:** Prototype interface integrated; Android music discovery and artwork implemented; iOS import, DSP, and device validation pending
 - **Interface Languages:** English (`en`) and Spanish (`es`)
 - **Development Language:** English for code, identifiers, comments, tests, and developer documentation
 

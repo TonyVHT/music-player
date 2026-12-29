@@ -6,6 +6,7 @@ import '../../../app/preferences.dart';
 import '../../../core/music/music_models.dart';
 import '../../../shared/localization.dart';
 import '../../../shared/widgets/common.dart';
+import '../../../shared/widgets/cover_art.dart';
 import '../../playback/application/playback_session_controller.dart';
 import 'group_detail_screen.dart';
 
@@ -32,7 +33,7 @@ class LastPlayedCard extends ConsumerWidget {
               padding: const EdgeInsets.all(16),
               child: Row(
                 children: [
-                  CoverArt(art: track.art, size: 96),
+                  CoverArt(track: track, size: 96),
                   const SizedBox(width: 16),
                   Expanded(
                     child: Column(

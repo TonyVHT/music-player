@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/theme.dart';
 import '../../../core/music/music_models.dart';
 import '../../../shared/localization.dart';
-import '../../../shared/widgets/common.dart';
+import '../../../shared/widgets/cover_art.dart';
 
 class TrackGridTile extends StatelessWidget {
   const TrackGridTile({
@@ -14,6 +14,9 @@ class TrackGridTile extends StatelessWidget {
   });
   final Track track;
   final VoidCallback onPlay, onMore;
+
+  /// Keeps white text readable over a white cover (`NFR-07`).
+  static const _scrim = Color(0xA6000000);
 
   @override
   Widget build(BuildContext context) => Material(
@@ -26,48 +29,50 @@ class TrackGridTile extends StatelessWidget {
       children: [
         LayoutBuilder(
           builder: (context, constraints) =>
-              CoverArt(art: track.art, size: constraints.maxWidth),
-        ),
-        Positioned.fill(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  Colors.transparent,
-                  Colors.black.withValues(alpha: .9),
-                ],
-              ),
-            ),
-          ),
+              CoverArt(track: track, size: constraints.maxWidth),
         ),
         InkWell(
           onTap: onPlay,
           onLongPress: onMore,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 48, 12, 12),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.end,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  track.title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.titleSmall
-                      ?.copyWith(color: Colors.white),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.end,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(
+                height: 48,
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Colors.transparent, _scrim],
+                  ),
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  context.l10n.artistLabel(track.artist),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodySmall
-                      ?.copyWith(color: Colors.white),
+              ),
+              Container(
+                color: _scrim,
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      track.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.titleSmall
+                          ?.copyWith(color: Colors.white),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      context.l10n.artistLabel(track.artist),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodySmall
+                          ?.copyWith(color: Colors.white),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
         Positioned(

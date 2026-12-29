@@ -10,10 +10,10 @@ subject to `SPIKE-01` and the [testing strategy](testing-strategy.md).
 
 | Surface | Integrated interactions | Remaining integration |
 | :--- | :--- | :--- |
-| Library and inline search | Recent card, accent-insensitive filtering, sort, list/grid, empty results, track actions; an empty library shows one add-music action | Artwork; paged loading for very large libraries |
-| Album, artist, and genre details | Shared detail template, track lists, album favorites, playback entry point; album identity uses normalized title and album artist, falling back to track artist | Artwork |
+| Library and inline search | Recent card, accent-insensitive filtering, sort, list/grid, empty results, track actions; an empty library shows one add-music action | Paged loading for very large libraries |
+| Album, artist, and genre details | Shared detail template, track lists, album favorites, playback entry point; album identity uses normalized title and album artist, falling back to track artist | Physical-device validation |
 | Playlists and song selection | Create/rename/delete, search, add, remove/reorder duplicate occurrences, capacity rejection; stored in the local database | Paged loading for very large libraries |
-| Favorites and recents | Song/album views and shared playback; independent histories retain 50 tracks and 20 albums using compound album identity; stored in the local database | Artwork |
+| Favorites and recents | Song/album views and shared playback; independent histories retain 50 tracks and 20 albums using compound album identity; stored in the local database | Physical-device validation |
 | Player and mini-player | Play/pause, one seek on drag release, previous/next with actual shuffled visit history, shuffle/repeat, gestures, reduced motion, favorites; bounded source-error recovery and temporary-volume access feedback | Native background/media-session integration and device validation |
 | Queue | Select, remove, drag, accessible move actions; stable occurrence identity; the queue, modes, and position return paused after a restart | Storage recovery before restoring |
 | Equalizer and presets | Ten-band draft editing, locale-formatted gains and accessibility labels, automatic/manual preamp, built-in/custom presets, reset | Applying DSP to audio; master switch remains disabled |
@@ -27,7 +27,8 @@ subject to `SPIKE-01` and the [testing strategy](testing-strategy.md).
 
 `lib/app/theme.dart` defines explicit monochrome light and dark color schemes
 without surface tint. Screens read color roles from the theme. Red is reserved
-for favorites and errors; placeholder artwork is neutral.
+for favorites and errors; placeholder artwork is neutral. A track's own cover
+  replaces the placeholder once it is read.
 Cards, secondary buttons, and search fields have a subtle outline in both themes.
 
 - Buttons, chips, and search fields are full pills. Large artwork, cards, sheets,

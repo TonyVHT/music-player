@@ -7,6 +7,7 @@ class MainActivity : FlutterActivity() {
     private var storageEvents: StorageEvents? = null
     private var musicAccess: MusicAccess? = null
     private var musicIndex: MusicIndex? = null
+    private var artworkReader: ArtworkReader? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -14,6 +15,7 @@ class MainActivity : FlutterActivity() {
         storageEvents = StorageEvents(applicationContext, messenger)
         musicAccess = MusicAccess(this, messenger)
         musicIndex = MusicIndex(applicationContext, messenger)
+        artworkReader = ArtworkReader(applicationContext, messenger)
     }
 
     override fun onRequestPermissionsResult(
@@ -32,6 +34,8 @@ class MainActivity : FlutterActivity() {
         musicAccess = null
         musicIndex?.dispose()
         musicIndex = null
+        artworkReader?.dispose()
+        artworkReader = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
 }

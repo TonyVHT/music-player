@@ -7,6 +7,7 @@ import '../../../app/session_page.dart';
 import '../../../core/music/music_models.dart';
 import '../../../shared/localization.dart';
 import '../../../shared/widgets/common.dart';
+import '../../../shared/widgets/cover_art.dart';
 import '../application/playback_session_controller.dart';
 import 'player_details.dart';
 import 'player_progress.dart';
@@ -102,7 +103,7 @@ class _PlayerPage extends ConsumerWidget {
 
     Widget artwork(double size) => CoverArt(
       key: ValueKey(isPreview ? 'preview-artwork' : 'player-artwork'),
-      art: track.art,
+      track: track,
       size: size,
     );
 

@@ -53,7 +53,6 @@ class Album {
   AlbumId get id => tracks.first.albumId;
   String get name => tracks.first.album;
   String get artist => tracks.first.effectiveAlbumArtist;
-  int get art => tracks.first.art;
 
   static List<Track> _inAlbumOrder(Iterable<Track> tracks) {
     if (tracks.every((track) => track.trackNumber == null)) {

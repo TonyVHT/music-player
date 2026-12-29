@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/artwork_provider.dart';
 import '../../../app/error_reporting.dart';
 import '../../../app/persistence.dart';
 import '../../../app/storage_availability_provider.dart';
@@ -86,6 +87,7 @@ class LibraryScanController extends Notifier<LibraryScanState> {
       final tracks = await repositories.library.loadTracks();
       if (!ref.mounted) return;
       ref.read(libraryProvider.notifier).replaceTracks(tracks);
+      ref.read(artworkRevisionProvider.notifier).advance();
       state = LibraryScanState(LibraryScanStatus.finished, summary: summary);
     } on MusicSourceFailure catch (failure) {
       if (!ref.mounted) return;
