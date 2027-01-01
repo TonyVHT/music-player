@@ -64,9 +64,12 @@ void paintDesignedCover(
   Offset at(double x, double y) => Offset(side * x, side * y);
   switch (design) {
     case CoverDesign.disc:
+      final vinyl = Paint()..color = Colors.black.withValues(alpha: .3);
+      final hole = Paint()..color = Colors.white.withValues(alpha: .9);
       canvas
-        ..drawCircle(at(.5, .5), side * .32, dark)
-        ..drawCircle(at(.5, .5), side * .08, Paint()..color = color);
+        ..drawCircle(at(.5, .5), side * .32, vinyl)
+        ..drawCircle(at(.5, .5), side * .1, Paint()..color = color)
+        ..drawCircle(at(.5, .5), side * .02, hole);
     case CoverDesign.arcs:
       final arc = Paint()..color = Colors.white.withValues(alpha: .1);
       for (final radius in const [.95, .68, .41]) {

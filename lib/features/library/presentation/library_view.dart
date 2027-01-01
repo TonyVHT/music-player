@@ -73,7 +73,6 @@ class _LibraryViewState extends ConsumerState<LibraryView> {
 
   @override
   Widget build(BuildContext context) {
-    final last = ref.watch(visibleLibraryProvider.select((s) => s.lastPlayed));
     final layout = ref.watch(
       preferencesProvider.select((p) => p.libraryLayout),
     );
@@ -86,7 +85,7 @@ class _LibraryViewState extends ConsumerState<LibraryView> {
         body: l.emptyLibraryBody,
         icon: Icons.library_music_outlined,
         action: FilledButton.icon(
-          onPressed: () => openScreen(context, const ImportScreen()),
+          onPressed: () => openImport(context),
           icon: const Icon(Icons.add_rounded),
           label: Text(l.importMusic),
         ),
@@ -101,9 +100,7 @@ class _LibraryViewState extends ConsumerState<LibraryView> {
         controller: _query,
         hint: l.searchHint,
       ),
-      const SizedBox(height: 8),
-      if (last != null) LastPlayedCard(track: last),
-      const SizedBox(height: 8),
+      const SizedBox(height: 16),
       LibraryToolbar(songCount: tracks.length, onSort: _chooseSort),
       const SizedBox(height: 4),
       FilterChips(

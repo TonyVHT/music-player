@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/text/name_policy.dart';
 import '../localization.dart';
+import 'common.dart';
 
 Future<String?> askName(
   BuildContext context, {
@@ -71,7 +72,7 @@ class _NameSheetState extends State<_NameSheet> {
     return PopScope<String>(
       canPop: !keyboard,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && keyboard) FocusScope.of(context).unfocus();
+        if (!didPop && keyboard) closeKeyboard();
       },
       child: Padding(
         padding: EdgeInsets.only(

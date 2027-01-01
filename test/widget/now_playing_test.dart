@@ -97,7 +97,7 @@ void main() {
         .read(libraryProvider.notifier)
         .setAlbumCover(
           first.albumId,
-          const DesignedCover(CoverDesign.disc, CoverColor.teal),
+          const DesignedCover(CoverDesign.bars, CoverColor.teal),
         );
     await settle();
 

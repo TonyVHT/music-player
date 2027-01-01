@@ -4,18 +4,21 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musixflow/app/audio_engine_provider.dart';
+import 'package:musixflow/app/navigation.dart';
 import 'package:musixflow/app/persistence.dart';
 import 'package:musixflow/app/preferences.dart';
 import 'package:musixflow/core/audio/audio_probe.dart';
 import 'package:musixflow/core/music/music_models.dart';
 import 'package:musixflow/features/equalizer/domain/equalizer_repository.dart';
 import 'package:musixflow/features/equalizer/domain/equalizer_state.dart';
+import 'package:musixflow/features/home/presentation/home_screen.dart';
 import 'package:musixflow/features/library/application/library_scan_controller.dart';
 import 'package:musixflow/features/library/domain/library_repository.dart';
 import 'package:musixflow/features/library/domain/music_source.dart';
 import 'package:musixflow/features/library/domain/track_scan_repository.dart';
 import 'package:musixflow/features/library/presentation/import_screen.dart';
 import 'package:musixflow/features/playback/domain/playback_session_repository.dart';
+import 'package:musixflow/features/playback/presentation/player_screen.dart';
 import 'package:musixflow/l10n/generated/app_localizations.dart';
 
 import '../support/fake_audio_probe.dart';
@@ -74,10 +77,130 @@ void main() {
 
     gate.complete();
     await tester.pumpAndSettle();
-    expect(find.text(_l.libraryUpdated), findsOneWidget);
-    expect(find.text('2 canciones · 2 nuevas'), findsOneWidget);
-    await tapVisible(tester, key('finish-scan'));
+    expect(find.byType(ImportScreen), findsNothing);
+    expect(find.text('Biblioteca actualizada · 2 nuevas'), findsOneWidget);
     expect(find.text(sampleTracks.first.title), findsOneWidget);
+
+    // The next scan starts over instead of showing the last result.
+    await tapVisible(tester, key('library-add'));
+    expect(find.text(_l.scanExplanation), findsOneWidget);
+  });
+
+  for (final leaves in [false, true]) {
+    testWidgets('the result is shown outside the scan screen, left: $leaves', (
+      tester,
+    ) async {
+      final gate = Completer<void>();
+      storage
+        ..scannedTracks = sampleTracks.take(2).toList()
+        ..skippedCount = 1;
+      await mountInterface(tester, overrides: overrides());
+      await tapVisible(tester, find.text(_l.importMusic));
+      source.onPage = () => gate.future;
+      await tester.tap(key('start-scan'));
+      await tester.pump();
+      final navigator = tester.state<NavigatorState>(
+        find.byType(Navigator).first,
+      );
+      if (leaves) {
+        navigator.pop();
+      } else {
+        unawaited(navigator.pushNamed(playerRoute));
+      }
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byType(leaves ? HomeScreen : PlayerScreen),
+          matching: find.text(
+            'Biblioteca actualizada · 2 nuevas · 1 archivo no compatible',
+          ),
+        ),
+        findsOneWidget,
+      );
+      expect(find.byType(ImportScreen, skipOffstage: false), findsNothing);
+    });
+  }
+
+  testWidgets('an empty result is shown after leaving the scan screen', (
+    tester,
+  ) async {
+    final gate = Completer<void>();
+    source.onPage = () => gate.future;
+    storage.skippedCount = 2;
+    await mountInterface(tester, overrides: overrides());
+    await tapVisible(tester, find.text(_l.importMusic));
+    await tester.tap(key('start-scan'));
+    await tester.pump();
+    tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+    await tester.pump();
+
+    // The screen can still be closing when the scan ends.
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(
+      find.text('${_l.scanFoundNothing} · 2 archivos no compatibles'),
+      findsOneWidget,
+    );
+  });
+
+  for (final (failure, message) in [
+    (MusicSourceFailure.unavailable, _l.scanFailed),
+    (MusicSourceFailure.accessDenied, _l.musicAccessNeeded),
+  ]) {
+    testWidgets('$failure is shown after leaving the scan screen', (
+      tester,
+    ) async {
+      final gate = Completer<void>();
+      source.onPage = () => gate.future;
+      await mountInterface(tester, overrides: overrides());
+      await tapVisible(tester, find.text(_l.importMusic));
+      await tester.tap(key('start-scan'));
+      await tester.pump();
+      tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+      await tester.pump();
+
+      gate.completeError(failure);
+      await tester.pumpAndSettle();
+      expect(find.text(message), findsOneWidget);
+    });
+  }
+
+  testWidgets('the result waits until an open form closes', (tester) async {
+    final gate = Completer<void>();
+    storage.scannedTracks = sampleTracks.take(2).toList();
+    await mountInterface(tester, overrides: overrides());
+    await tapVisible(tester, find.text(_l.importMusic));
+    source.onPage = () => gate.future;
+    await tester.tap(key('start-scan'));
+    await tester.pump();
+    tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tapVisible(tester, key('nav-1'));
+    await tapVisible(tester, find.text(_l.createPlaylist));
+    await tester.enterText(find.byType(TextField).last, 'Nueva');
+
+    gate.complete();
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 5));
+    final result = find.text('Biblioteca actualizada · 2 nuevas');
+    expect(result, findsNothing);
+
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    // A notice about the form itself comes first.
+    for (var i = 0; i < 5 && result.evaluate().isEmpty; i++) {
+      await tester.pump(const Duration(seconds: 1));
+    }
+    await tester.pumpAndSettle();
+    expect(result, findsOneWidget);
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
+    expect(result, findsNothing);
   });
 
   testWidgets('a scan without results suggests what to do', (tester) async {
@@ -105,7 +228,7 @@ void main() {
       ..scannedTracks = sampleTracks.take(2).toList();
     await tapVisible(tester, key('start-scan'));
     expect(
-      find.text('2 canciones · 2 nuevas · 1 archivo no compatible'),
+      find.text('Biblioteca actualizada · 2 nuevas · 1 archivo no compatible'),
       findsOneWidget,
     );
   });
@@ -210,11 +333,9 @@ void main() {
         await tapVisible(tester, key('start-scan'));
 
         expect(
-          find.text(
-            access == MusicAccess.granted
-                ? _l.libraryUpdated
-                : _l.musicAccessNeeded,
-          ),
+          access == MusicAccess.granted
+              ? find.textContaining(_l.libraryUpdated)
+              : find.text(_l.musicAccessNeeded),
           findsOneWidget,
         );
         expect(tester.takeException(), isNull);

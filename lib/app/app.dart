@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../features/home/presentation/home_screen.dart';
+import '../features/library/application/library_controller.dart';
+import '../features/library/application/library_scan_controller.dart';
 import '../features/playback/presentation/player_screen.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../shared/localization.dart';
@@ -24,9 +26,41 @@ class _AppState extends ConsumerState<App> {
   late final _lightTheme = appTheme(Brightness.light);
   late final _darkTheme = appTheme(Brightness.dark);
 
+  /// The scan continues without its screen, so its result is shown from here.
+  void _showScanResult(LibraryScanState? previous, LibraryScanState scan) {
+    if (previous?.status != LibraryScanStatus.scanning) return;
+    final isEmpty = ref.read(libraryProvider).tracks.isEmpty;
+    final isScreenOpen = ref.read(navigationProvider).isOpen(importRoute);
+    final l = _observer.navigator!.context.l10n;
+    final message = switch (scan.status) {
+      LibraryScanStatus.finished when !isEmpty => l.libraryUpdated,
+      // The scan screen explains the other results if it is open.
+      _ when isScreenOpen => null,
+      LibraryScanStatus.finished => l.scanFoundNothing,
+      LibraryScanStatus.failed => l.scanFailed,
+      // A library with songs explains it in its own notice.
+      LibraryScanStatus.accessDenied ||
+      LibraryScanStatus.accessBlocked when isEmpty => l.musicAccessNeeded,
+      _ => null,
+    };
+    if (message == null) return;
+    _observer.showResult(
+      [
+        message,
+        if (scan.summary case final summary?) ...[
+          if (summary.added > 0) l.scanAdded(summary.added),
+          if (summary.removed > 0) l.scanRemoved(summary.removed),
+          if (summary.skipped > 0) l.scanSkipped(summary.skipped),
+        ],
+      ].join(' · '),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    ref.watch(nowPlayingProvider);
+    ref
+      ..watch(nowPlayingProvider)
+      ..listen(libraryScanProvider, _showScanResult);
     final preferences = ref.watch(preferencesProvider);
     return MaterialApp(
       onGenerateTitle: (context) => context.l10n.appTitle,

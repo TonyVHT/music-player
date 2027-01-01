@@ -1,11 +1,15 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/navigation.dart';
 import '../../../app/session_page.dart';
 import '../../../shared/localization.dart';
 import '../../../shared/widgets/common.dart';
 import '../application/library_controller.dart';
 import '../application/library_scan_controller.dart';
+
+void openImport(BuildContext context) =>
+    openScreen(context, const ImportScreen(), name: importRoute);
 
 class ImportScreen extends ConsumerWidget {
   const ImportScreen({super.key});
@@ -41,13 +45,34 @@ class _UnavailableView extends StatelessWidget {
   }
 }
 
-class _ScanView extends ConsumerWidget {
+class _ScanView extends ConsumerStatefulWidget {
   const _ScanView();
+  @override
+  ConsumerState<_ScanView> createState() => _ScanViewState();
+}
+
+class _ScanViewState extends ConsumerState<_ScanView> {
+  bool _isClosing = false;
+
+  /// Returns to the library. The app shows the result.
+  void _closeWhenUpdated(LibraryScanState? previous, LibraryScanState scan) {
+    if (previous?.status != LibraryScanStatus.scanning ||
+        scan.status != LibraryScanStatus.finished ||
+        ref.read(libraryProvider).tracks.isEmpty) {
+      return;
+    }
+    _isClosing = true;
+    final route = ModalRoute.of(context)!;
+    final navigator = Navigator.of(context);
+    // Another screen, such as the player, can be open on top.
+    route.isCurrent ? navigator.pop() : navigator.removeRoute(route);
+  }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l = context.l10n;
     final scan = ref.watch(libraryScanProvider);
+    ref.listen(libraryScanProvider, _closeWhenUpdated);
     final controller = ref.read(libraryScanProvider.notifier);
     final trackCount = ref.watch(
       libraryProvider.select((library) => library.tracks.length),
@@ -63,8 +88,19 @@ class _ScanView extends ConsumerWidget {
       child: Text(l.openSystemSettings),
     );
 
-    return switch (scan.status) {
-      LibraryScanStatus.idle => EmptyStatePage(
+    // The progress stays while the screen closes.
+    return switch (_isClosing ? LibraryScanStatus.scanning : scan.status) {
+      LibraryScanStatus.finished when trackCount == 0 => EmptyStatePage(
+        title: l.scanFoundNothing,
+        body: [
+          if (scan.summary case final summary? when summary.skipped > 0)
+            '${l.scanSkipped(summary.skipped)}.',
+          l.scanFoundNothingBody,
+        ].join(' '),
+        icon: Icons.music_off_outlined,
+        action: startButton(l.scanAgain),
+      ),
+      LibraryScanStatus.idle || LibraryScanStatus.finished => EmptyStatePage(
         title: l.scanLocalLibrary,
         body: l.scanExplanation,
         icon: Icons.library_add_outlined,
@@ -84,40 +120,6 @@ class _ScanView extends ConsumerWidget {
               child: Text(l.cancel),
             ),
           ],
-        ),
-      ),
-      LibraryScanStatus.finished when trackCount == 0 => EmptyStatePage(
-        title: l.scanFoundNothing,
-        body: [
-          if (scan.summary case final summary? when summary.skipped > 0)
-            '${l.scanSkipped(summary.skipped)}.',
-          l.scanFoundNothingBody,
-        ].join(' '),
-        icon: Icons.music_off_outlined,
-        action: startButton(l.scanAgain),
-      ),
-      LibraryScanStatus.finished => EmptyStatePage(
-        title: l.libraryUpdated,
-        body: [
-          l.songCount(trackCount),
-          if (scan.summary case final summary?) ...[
-            if (summary.added > 0) l.scanAdded(summary.added),
-            if (summary.removed > 0) l.scanRemoved(summary.removed),
-            if (summary.skipped > 0) l.scanSkipped(summary.skipped),
-          ],
-        ].join(' · '),
-        icon: Icons.library_music_outlined,
-        action: _ActionPair(
-          primary: FilledButton(
-            key: const ValueKey('finish-scan'),
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(l.done),
-          ),
-          secondary: OutlinedButton(
-            key: const ValueKey('start-scan'),
-            onPressed: controller.start,
-            child: Text(l.scanAgain),
-          ),
         ),
       ),
       LibraryScanStatus.accessDenied => EmptyStatePage(

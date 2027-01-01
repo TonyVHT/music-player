@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:musixflow/core/audio/audio_probe.dart';
 import 'package:musixflow/features/library/application/library_scanner.dart';
@@ -25,7 +27,7 @@ void main() {
   Future<TrackScanSummary?> scan({
     void Function(int)? onProgress,
     bool Function()? isCanceled,
-  }) => LibraryScanner(source, repository, probe).scan(
+  }) => LibraryScanner(source, repository, [probe]).scan(
     onProgress: onProgress ?? (_) {},
     isCanceled: isCanceled ?? () => false,
   );
@@ -78,6 +80,50 @@ void main() {
     expect(repository.commitCount, 0);
   });
 
+  test('probes share the files and read at the same time', () async {
+    final probes = [_GatedProbe(), _GatedProbe()];
+    final result = LibraryScanner(
+      source,
+      repository,
+      probes,
+    ).scan(onProgress: (_) {}, isCanceled: () => false);
+    await pumpEventQueue();
+    expect(probes.map((probe) => probe.probed), [
+      [discovered(1).source],
+      [discovered(2).source],
+    ]);
+
+    for (final probe in probes) {
+      probe.gate.complete();
+    }
+    await result;
+    expect(
+      [for (final probe in probes) ...probe.probed],
+      unorderedEquals([for (var id = 1; id <= 4; id++) discovered(id).source]),
+    );
+    expect(repository.formats, hasLength(4));
+  });
+
+  test('a failed probe stops the others before the scan ends', () async {
+    final failing = FakeAudioProbe()..onProbe = () => throw StateError('probe');
+    final waiting = _GatedProbe();
+    var hasEnded = false;
+    final result = expectLater(
+      LibraryScanner(source, repository, [
+        failing,
+        waiting,
+      ]).scan(onProgress: (_) {}, isCanceled: () => false),
+      throwsStateError,
+    ).whenComplete(() => hasEnded = true);
+    await pumpEventQueue();
+    expect(hasEnded, isFalse);
+
+    waiting.gate.complete();
+    await result;
+    expect(waiting.probed, [discovered(2).source]);
+    expect(repository.commitCount, 0);
+  });
+
   test('a volume ejected during the scan is not reconciled', () async {
     source.onPage = () async {
       if (source.pageCount == 3) source.files.remove('card');
@@ -118,6 +164,17 @@ void main() {
 
     expect(repository.commitCount, 0);
   });
+}
+
+class _GatedProbe extends FakeAudioProbe {
+  final gate = Completer<void>();
+
+  @override
+  Future<AudioFormat?> probe(Uri source) async {
+    probed.add(source);
+    await gate.future;
+    return mp3Format;
+  }
 }
 
 class _RecordingRepository implements TrackScanRepository {

@@ -27,7 +27,6 @@ void main() {
     tester,
   ) async {
     expect(playback.retry(), isFalse);
-    expect(playback.resumeLast(), isFalse);
     playback.togglePlay();
     playback.seek(10);
     playback.skip(1);
@@ -83,7 +82,7 @@ void main() {
       playback.togglePlay();
       await tester.pump();
       final commands = engine.commands.length;
-      expect(playback.resumeLast(), isTrue);
+      playback.togglePlay();
       await tester.pump();
       expect(engine.commands.skip(commands), ['play']);
       expect(container.read(playbackPositionProvider), 4);
@@ -92,21 +91,9 @@ void main() {
         await tester.pump();
       }
       expect(container.read(libraryProvider).history, ['t1']);
-      expect(playback.resumeLast(), isTrue);
-      await tester.pump();
       expect(engine.openedSources, hasLength(1));
     },
   );
-
-  testWidgets('resuming a remembered song rebuilds its album queue', (
-    tester,
-  ) async {
-    container.read(libraryProvider.notifier).remember('t2');
-    expect(playback.resumeLast(), isTrue);
-    await tester.pump();
-    expect(container.read(playbackProvider).queue, ['t1', 't2']);
-    expect(container.read(playbackProvider).current?.id, 't2');
-  });
 
   testWidgets(
     'retry reopens at the paused position while preserving queue modes',

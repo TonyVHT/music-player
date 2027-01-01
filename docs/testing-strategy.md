@@ -104,7 +104,9 @@ The equalizer was checked on December 29, 2026 on the same emulator with FLAC fi
 - **API 28:** permission, scan with legacy volumes and genres, and playback. Scrolling through 600 songs with embedded covers added about 8 MiB to the debug process.
 - **API 26:** not run; the system image does not boot on the host used.
 
-Codec probing was checked on January 1, 2027 on the API 35 emulator (debug build) with 613 files: one per family of the format matrix, 600 copies of MP3, AAC, and Vorbis files, and five with misleading or damaged contents. Repeated first scans left out only the two files without decodable audio. A rescan of 600 modified files kept every track, and the song that was playing advanced without interruption in the same media session. Older Android versions, SD cards, and scan times on a physical device remain untested.
+Codec probing was checked on January 1, 2027 on the API 35 emulator (debug build) with 613 files: one per family of the format matrix, 600 copies of MP3, AAC, and Vorbis files, and five with misleading or damaged contents. Repeated first scans left out only the two files without decodable audio. A rescan of 600 modified files kept every track, and the song that was playing advanced without interruption in the same media session. Older Android versions and SD cards remain untested.
+
+On the same day, a release build ran on a Redmi 9 (Android 12, 3 GB RAM, 31% battery), which is not the reference device. Probing 600 files took 24.5 s one at a time, 13.1 s with two probes, and 10.3 to 11.8 s with four; six gained nothing. With the volume at zero, 11 sample songs in MP3, AAC, Opus, Vorbis, WAV, FLAC, and ALAC, up to 24-bit/192 kHz, reached the mixer within 0.2 s of the tap, plus about 0.14 s of output latency. Ten cold starts took 0.44 to 1.49 s. Sound, headsets, Bluetooth, and calls remain unchecked there.
 
 This is not evidence of audible output, timing, battery use, or behavior on a physical device.
 

@@ -147,7 +147,6 @@ void main() {
             const PresetsScreen(),
             const BandTuningScreen(),
             const ImportScreen(),
-            const UpdatesScreen(),
             const AboutScreen(),
             const LicensesScreen(),
             const LegalTextScreen(title: 'GPL', asset: 'LICENSE'),

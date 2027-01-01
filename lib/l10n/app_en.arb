@@ -398,10 +398,6 @@
   "@lightTheme": {
     "description": "Appearance option using a light interface regardless of the device preference."
   },
-  "updates": "Updates",
-  "@updates": {
-    "description": "Settings navigation label and page title for application update checks."
-  },
   "installedVersion": "Development build",
   "@installedVersion": {
     "description": "Build-status label on About; this development build has no published release identifier."
@@ -422,14 +418,6 @@
   "@license": {
     "description": "Label opening the original full application GPL text; preserve the GPL version and or-later meaning."
   },
-  "sourceCode": "Source code",
-  "@sourceCode": {
-    "description": "About action showing availability of corresponding application source."
-  },
-  "sourcePending": "A published source link for this development build is not configured yet.",
-  "@sourcePending": {
-    "description": "Informational dialog explaining that this development build has no configured published source link."
-  },
   "noWarranty": "Free software, without warranty. Redistribution is subject to the license terms.",
   "@noWarranty": {
     "description": "About summary of no warranty and redistribution under license terms; it does not replace the original license."
@@ -437,14 +425,6 @@
   "legalLoadError": "The legal text could not be loaded.",
   "@legalLoadError": {
     "description": "Recoverable message when an offline legal-text asset cannot be loaded."
-  },
-  "permissionInfo": "Permissions",
-  "@permissionInfo": {
-    "description": "Settings action and dialog title explaining access to local audio."
-  },
-  "done": "Done",
-  "@done": {
-    "description": "Short completion action label confirming that the current interaction is finished."
   },
   "operationComplete": "Done. Your collection was updated.",
   "@operationComplete": {
@@ -467,18 +447,6 @@
         "format": "decimalPattern"
       }
     }
-  },
-  "lastPlayed": "Pick up your rhythm",
-  "@lastPlayed": {
-    "description": "Heading of the home card offering the most recently opened song."
-  },
-  "resumeSong": "Resume song",
-  "@resumeSong": {
-    "description": "Recent-song card action continuing playback from its retained position when possible."
-  },
-  "openAlbum": "Open album",
-  "@openAlbum": {
-    "description": "Recent-song card action opening that song’s album without starting playback."
   },
   "gridView": "Tile view",
   "@gridView": {
@@ -534,24 +502,16 @@
     "description": "Application brand used for the window title; keep MusicXFlow unchanged."
   },
   "libraryIntegrationPending": "Importing audio files is not available on this device in this development build yet.",
-  "updatesNotConfigured": "Update checking is not configured for this build.",
   "storageLoadFailed": "Your saved library could not be opened. Nothing was deleted, but changes made now will not be kept.",
   "storageSaveFailed": "Your latest changes could not be saved. Check that your device has free space.",
-  "permissionInfoBody": "MusicXFlow only asks to read the audio files on this device. It cannot see your photos or documents, and you can remove access at any time in the system settings.",
   "@libraryIntegrationPending": {
     "description": "Development notice on platforms where importing audio files has not been implemented yet."
-  },
-  "@updatesNotConfigured": {
-    "description": "Availability message when no update-feed service is configured for this build."
   },
   "@storageLoadFailed": {
     "description": "Persistent home notice when the database cannot be opened; saved data is untouched and this session is not stored."
   },
   "@storageSaveFailed": {
     "description": "Persistent home notice shown while writing collections, queue or settings to the device fails."
-  },
-  "@permissionInfoBody": {
-    "description": "Local-audio access explanation; native import and permission controls still require library discovery integration."
   },
   "rockPreset": "Rock",
   "popPreset": "Pop",

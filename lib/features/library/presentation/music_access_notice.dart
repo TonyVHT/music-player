@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/storage_availability_provider.dart';
 import '../../../shared/localization.dart';
-import '../../../shared/widgets/common.dart';
 import '../../../shared/widgets/notice_card.dart';
 import '../application/library_controller.dart';
 import '../application/library_scan_controller.dart';
@@ -54,7 +53,7 @@ class _MusicAccessNoticeState extends ConsumerState<MusicAccessNotice> {
         key: const ValueKey('restore-music-access'),
         onPressed: () {
           unawaited(ref.read(libraryScanProvider.notifier).start());
-          openScreen(context, const ImportScreen());
+          openImport(context);
         },
         child: Text(context.l10n.allowAccess),
       ),

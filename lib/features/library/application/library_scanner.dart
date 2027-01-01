@@ -4,10 +4,12 @@ import '../domain/track_scan_repository.dart';
 
 /// Runs one complete scan. A failed or canceled scan changes nothing.
 class LibraryScanner {
-  const LibraryScanner(this._source, this._repository, this._probe);
+  const LibraryScanner(this._source, this._repository, this._probes);
   final MusicSource _source;
   final TrackScanRepository _repository;
-  final AudioProbe _probe;
+
+  /// Each one reads a different file at the same time.
+  final List<AudioProbe> _probes;
 
   /// Returns null when [isCanceled] stopped the scan before it was applied.
   Future<TrackScanSummary?> scan({
@@ -30,14 +32,28 @@ class LibraryScanner {
           ...await _repository.knownFormats(volume.id, page.tracks),
         };
         onProgress(foundCount += formats.length);
-        for (final track in page.tracks) {
-          if (formats.containsKey(track.filePath)) continue;
-          final format = await _probe.probe(track.source);
-          if (isCanceled()) return null;
-          if (format == null) continue;
-          formats[track.filePath] = format;
-          onProgress(++foundCount);
+        final pending = [
+          for (final track in page.tracks)
+            if (!formats.containsKey(track.filePath)) track,
+        ].iterator;
+        var hasFailed = false;
+        Future<void> readPending(AudioProbe probe) async {
+          try {
+            while (!hasFailed && !isCanceled() && pending.moveNext()) {
+              final track = pending.current;
+              final format = await probe.probe(track.source);
+              if (format == null || hasFailed || isCanceled()) continue;
+              formats[track.filePath] = format;
+              onProgress(++foundCount);
+            }
+          } catch (_) {
+            hasFailed = true;
+            rethrow;
+          }
         }
+
+        await Future.wait(_probes.map(readPending));
+        if (isCanceled()) return null;
         await _repository.stage(volume.id, page.tracks, formats);
         afterMediaId = page.nextAfterMediaId;
       }

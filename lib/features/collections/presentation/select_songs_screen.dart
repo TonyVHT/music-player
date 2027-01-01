@@ -43,7 +43,7 @@ class _SelectSongsScreenState extends ConsumerState<SelectSongsScreen> {
 
   void _toggle(Track track) {
     // The keyboard covers the docked confirmation.
-    FocusScope.of(context).unfocus();
+    closeKeyboard();
     setState(() {
       if (_selected.remove(track.id)) {
         _checkedShown--;
@@ -55,7 +55,7 @@ class _SelectSongsScreenState extends ConsumerState<SelectSongsScreen> {
   }
 
   void _toggleAll() {
-    FocusScope.of(context).unfocus();
+    closeKeyboard();
     final ids = _shown.map((track) => track.id);
     setState(() {
       if (_checkedShown == _shown.length) {
