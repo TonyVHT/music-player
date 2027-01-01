@@ -76,6 +76,61 @@ void main() {
       await received;
     });
 
+    test('the last rate is available without earlier subscribers', () async {
+      final player = _createPlayer();
+      final engine = MpvAudioEngine(player);
+
+      player.emitAudioParams(const mpv.AudioParams(sampleRate: 96000));
+      player.emitAudioParams(const mpv.AudioParams());
+      await player.closeStreams();
+
+      expect(await engine.equalizerRate.first, 96000);
+      expect(await engine.equalizerRate.first, 96000);
+    });
+
+    test(
+      'new subscribers receive the retained rate and later changes',
+      () async {
+        final player = _createPlayer();
+        final engine = MpvAudioEngine(player);
+        final firstRate = engine.equalizerRate.first;
+        player.emitAudioParams(const mpv.AudioParams(sampleRate: 11025));
+        expect(await firstRate, 44100);
+
+        final rates = engine.equalizerRate;
+        expect(rates.isBroadcast, isTrue);
+        final first = expectLater(
+          rates,
+          emitsInOrder([44100, 192000, emitsDone]),
+        );
+        final second = expectLater(
+          rates,
+          emitsInOrder([44100, 192000, emitsDone]),
+        );
+        player.emitAudioParams(const mpv.AudioParams());
+        player.emitAudioParams(const mpv.AudioParams(sampleRate: 192000));
+        await player.closeStreams();
+
+        await Future.wait([first, second]);
+      },
+    );
+
+    test('rate stream errors do not prevent later rate updates', () async {
+      final player = _createPlayer();
+      final engine = MpvAudioEngine(player);
+      final error = StateError('Audio parameters unavailable');
+      final received = expectLater(
+        engine.equalizerRate,
+        emitsInOrder([emitsError(same(error)), 44100, emitsDone]),
+      );
+
+      player.emitAudioParamsError(error);
+      player.emitAudioParams(const mpv.AudioParams(sampleRate: 44100));
+      await player.closeStreams();
+
+      await received;
+    });
+
     test('a newer change replaces one in progress', () async {
       final player = _createPlayer();
       final engine = MpvAudioEngine(player);
@@ -579,6 +634,35 @@ void main() {
     expect(player.position, position);
   });
 
+  test(
+    'dispose releases the player while a rate subscriber is paused',
+    () async {
+      final player = _createPlayer();
+      final engine = MpvAudioEngine(player);
+      final streamCompleted = Completer<void>();
+      final subscription = engine.equalizerRate.listen(
+        (_) {},
+        onDone: streamCompleted.complete,
+      );
+      subscription.pause();
+
+      final disposal = engine.dispose();
+      try {
+        await disposal.timeout(const Duration(seconds: 5));
+        expect(player.isDisposed, isTrue);
+        expect(player.disposeCalls, 1);
+        expect(player.hasAudioParamsListener, isFalse);
+        expect(streamCompleted.isCompleted, isFalse);
+
+        subscription.resume();
+        await streamCompleted.future;
+      } finally {
+        await subscription.cancel();
+        await disposal;
+      }
+    },
+  );
+
   test('dispose releases the player and completes all streams', () async {
     final player = _createPlayer();
     final engine = MpvAudioEngine(player);
@@ -588,6 +672,7 @@ void main() {
       expectLater(engine.position, emitsInOrder([Duration.zero, emitsDone])),
       expectLater(engine.duration, emitsInOrder([Duration.zero, emitsDone])),
       expectLater(engine.completed, emitsDone),
+      expectLater(engine.equalizerRate, emitsDone),
     ]);
 
     await engine.dispose();
@@ -596,6 +681,7 @@ void main() {
     expect(player.isDisposed, isTrue);
     expect(player.disposeCalls, 1);
     expect(player.hasErrorListener, isFalse);
+    expect(player.hasAudioParamsListener, isFalse);
 
     await expectLater(engine.play(), throwsA(AudioEngineFailure.disposed));
   });
@@ -616,6 +702,8 @@ class _FakePlayer extends Fake implements mpv.PlayerApi {
 
   final _audioParams = StreamController<mpv.AudioParams>.broadcast();
   void emitAudioParams(mpv.AudioParams params) => _audioParams.add(params);
+  void emitAudioParamsError(Object error) => _audioParams.addError(error);
+  bool get hasAudioParamsListener => _audioParams.hasListener;
 
   final _commands = StreamController<mpv.MediaSessionCommand>.broadcast();
   void emitCommand(mpv.MediaSessionCommand command) => _commands.add(command);

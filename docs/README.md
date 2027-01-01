@@ -46,6 +46,7 @@ Each document owns a different part of the specification. Update related rules, 
 | [coding-standards.md](./coding-standards.md) | Language, naming, formatting, errors, resource ownership, and localization | Development |
 | [testing-strategy.md](./testing-strategy.md) | Test scope, coverage calculation, migrations, devices, and CI | Verification |
 | [interface-integration.md](./interface-integration.md) | Integrated prototype screens, interaction checks, and remaining service integrations | Implementation status |
+| [verification/interface-2026-12.md](./verification/interface-2026-12.md) | Historical host verification records and their limitations | Verification history |
 | [release-and-licensing.md](./release-and-licensing.md) | GPLv3 compliance, Google Play 16 KB/SDK/manifest rules, iOS store note, public repo checklist | Policy |
 
 See the repository [README](../README.md), [contribution guide](../CONTRIBUTING.md), and [license](../LICENSE) for project status and participation.

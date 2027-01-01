@@ -13,22 +13,22 @@ Tests verify the behavior in [user-stories.md](user-stories.md), [business-rules
 | Schema or file lifecycle change | Migration, transaction, interrupted-operation, and recovery tests in addition to relevant application tests. |
 | Release | Both-platform functional tests, full benchmarks, accessibility walkthroughs in both languages, native artifact audit, and source/license checks. Google Play checks apply to Android distribution. |
 
-The Flutter scaffold exists. Configure the commands below as their corresponding generators and test suites are introduced; code generation and feature/device validation are not completed merely by creating the project.
+The project has localization and database generators, unit and widget suites, and a coverage gate. Run:
 
 ```sh
 flutter pub get --enforce-lockfile
 flutter gen-l10n
 dart run build_runner build
-dart format --output=none --set-exit-if-changed lib test tool integration_test
+dart format --output=none --set-exit-if-changed lib test tool
 flutter analyze --fatal-infos --fatal-warnings
 flutter test --coverage test/unit
 dart run tool/check_coverage.dart
 flutter test test/widget
 ```
 
-Pin a compatible `build_runner` version when initializing Drift code generation. Create `integration_test/` when integration tests are added and include only existing directories in formatter commands. Regenerate committed generated files and fail CI if they differ. Generated localization files are build outputs and must be reproducible from the ARB resources. Configure an untranslated-message report and fail CI when it contains missing messages; compare resource keys and placeholder types separately because generation alone does not establish complete translations.
+Regenerate committed database files and fail CI if they differ. Generated localization files are build outputs and must be reproducible from the ARB resources. Configure an untranslated-message report and fail CI when it contains missing messages; compare resource keys and placeholder types separately because generation alone does not establish complete translations.
 
-Place unit tests in `test/unit/`, widget tests in `test/widget/`, and platform integration tests in `integration_test/`. Create the unit/widget suites during initialization. Collect business-logic coverage from the unit suite only; widget and integration runs are separate checks.
+Place unit tests in `test/unit/` and widget tests in `test/widget/`. Add `integration_test/` when introducing platform integration suites and include it in formatting checks then. Collect business-logic coverage from the unit suite only; widget and integration runs are separate checks.
 
 ## Unit and widget tests
 
@@ -154,7 +154,7 @@ Actions are pinned to full commit SHAs. Verify upstream commits when updating th
 
 The unit suite verifies the audio adapter, the engine provider, and the playback controller using fake engines and replaying state streams. Controller checks cover unknown duration, initialization failures, serialized commands across controller recreation, asynchronous failures, cancellation, and stale completions after disposal or engine replacement. The command queue shares the engine's app scope rather than the controller's lifecycle. CI enforces the business-logic coverage gate. Translation completeness checks, documentation checks, and native release builds remain pending; the workflow does not establish full compliance with this strategy.
 
-Output-device failures, including the SDK's fallback-to-null error signal, must reach the application's failure stream. A failed open or playback failure blocks queued play/seek commands until a new open succeeds; pause remains available. Test both these policies with fakes before native-device validation. Media-session commands must use the same coordinator policies when that integration is added.
+Output-device failures, including the SDK's fallback-to-null error signal, must reach the application's failure stream. A failed open or playback failure blocks queued play/seek commands until a new open succeeds; pause remains available. Test both these policies with fakes before native-device validation. Media-session commands use the same coordinator policies.
 
 Run automated application checks on code pull requests and on the resulting `main` commit. Documentation-only changes use documentation checks. A green check on the previous target-branch commit does not validate an incoming change.
 

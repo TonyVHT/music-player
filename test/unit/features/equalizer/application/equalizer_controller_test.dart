@@ -140,6 +140,24 @@ void main() {
     expect(settings.bands.first.gain, 6);
   });
 
+  test('renaming a preset does not reapply engine settings', () async {
+    equalizer
+      ..setEnabled(true)
+      ..savePreset('Bass');
+    final id = container.read(equalizerProvider).preset;
+    final changes = <EqualizerSettings?>[];
+    container.listen(equalizerSettingsProvider, (_, next) => changes.add(next));
+
+    equalizer.renamePreset(id, 'Headphones');
+    await container.pump();
+    expect(changes, isEmpty);
+
+    equalizer.setBand(0, 6);
+    await container.pump();
+    expect(changes, hasLength(1));
+    expect(changes.single!.bands.first.gain, 6);
+  });
+
   test('custom preset snapshots restore bands and manual preamp', () {
     equalizer.setEnabled(true);
     equalizer.setBand(0, 6);

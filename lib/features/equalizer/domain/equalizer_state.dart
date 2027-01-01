@@ -45,12 +45,28 @@ class EqualizerPreset {
 
 class EqualizerState {
   EqualizerState({
-    this.eqEnabled = false,
-    this.bands = standardBands,
-    this.automaticPreamp = true,
-    this.manualPreamp = 0,
-    this.preset = 'flat',
-    this.presets = const [],
+    bool eqEnabled = false,
+    Iterable<EqualizerBand> bands = standardBands,
+    bool automaticPreamp = true,
+    double manualPreamp = 0,
+    String preset = 'flat',
+    Iterable<EqualizerPreset> presets = const [],
+  }) : this._(
+         eqEnabled: eqEnabled,
+         bands: List.unmodifiable(bands),
+         automaticPreamp: automaticPreamp,
+         manualPreamp: manualPreamp,
+         preset: preset,
+         presets: List.unmodifiable(presets),
+       );
+
+  EqualizerState._({
+    required this.eqEnabled,
+    required this.bands,
+    required this.automaticPreamp,
+    required this.manualPreamp,
+    required this.preset,
+    required this.presets,
   });
   final bool eqEnabled, automaticPreamp;
   final List<EqualizerBand> bands;
@@ -58,7 +74,7 @@ class EqualizerState {
   final String preset;
   final List<EqualizerPreset> presets;
 
-  /// Kept, because finding the highest point of the curve takes a while.
+  /// Computed once per snapshot; band changes create a new state.
   late final double preamp = automaticPreamp
       ? automaticPreampOf(bands)
       : (manualPreamp == 0 ? 0 : manualPreamp);
@@ -70,7 +86,7 @@ class EqualizerState {
     double? manualPreamp,
     String? preset,
     Iterable<EqualizerPreset>? presets,
-  }) => EqualizerState(
+  }) => EqualizerState._(
     eqEnabled: eqEnabled ?? this.eqEnabled,
     bands: bands == null ? this.bands : List.unmodifiable(bands),
     automaticPreamp: automaticPreamp ?? this.automaticPreamp,
