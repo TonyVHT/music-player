@@ -110,14 +110,14 @@ Record decoder availability per native artifact during `SPIKE-01` and repeat the
 
 ## Equalizer DSP Specification
 
-- **Processing Format:** The enabled EQ chain uses floating-point PCM at **48 kHz**. Resample decoded sources to that rate before the preamp when needed; source formats, rates, and bit depths are defined separately in [audio-formats.md](audio-formats.md).
-- **Bypass & Output:** With EQ disabled, remove the app DSP and its forced 48 kHz conversion. Do not force 16-bit output or a fixed sample rate from app settings. Let libmpv, the OS, and the device negotiate output; native-rate hardware output and bit-perfect playback are not guaranteed. Enabling EQ does not re-encode the source or change the stored file.
-- **Filter Topology:** 10 cascaded peaking EQ filters with **Q = √2** at **31, 62, 125, 250, 500 Hz; 1, 2, 4, 8, 16 kHz**, applying identical gains to both channels.
-- **Range & Step:** `−12.0` to `+12.0 dB` in `0.5 dB` steps.
+- **Processing Format:** The enabled EQ chain uses 64-bit floating-point PCM at the **rate of the file**, from 44.1 to 384 kHz. Only files below 44.1 kHz are resampled, because the highest bands do not fit in them.
+- **Bypass & Output:** The app asks for 32-bit floating-point output, which holds 24-bit samples; Android's `audiotrack` would otherwise reduce them to 16 bits. That output plays at most at the native rate of the device, usually 48 kHz. Do not force a fixed sample rate from app settings. Let libmpv, the OS, and the device negotiate output; native-rate hardware output and bit-perfect playback are not guaranteed. Enabling EQ does not re-encode the source or change the stored file.
+- **Filter Topology:** 10 cascaded second-order filters, by default peaking with **Q = 1.41** at **31, 62, 125, 250, 500 Hz; 1, 2, 4, 8, 16 kHz**, identical for both channels. The Listener can tune the frequency and Q of each one and turn the first and last into shelves. `equalizer_response.dart` computes the same curve for the chart, at the rate of the open file (48 kHz before any opens), and for the automatic preamp, at the least favorable rate: the shape of the highest bands depends on it.
+- **Range & Step:** `−12.0` to `+12.0 dB` in `0.5 dB` steps, or `0.1 dB` when tuning a band.
 - **Cross-Platform Parity:** Both Android and iOS run this exact `libmpv`/FFmpeg filter chain. Resampling and hardware output conversion occur outside the digital parity comparison in `NFR-11`.
-- **Smoothing:** Gain transitions are smoothed to meet the `≤ 200 ms` latency limit without clicks or dropouts (`NFR-11`).
-- **Preamp & Limiter:** Governed by `BR-12` (Preamp `−12` to `0 dB` in `0.5 dB` steps, auto-preamp `−max(0, g1..g10)`, output limiter ceiling `−1 dBFS`, `5 ms` attack, `50 ms` release, auto makeup gain off). Output limiting prevents digital clipping from band summation; it does not repair clipping already baked into the source file or introduced by output hardware.
-- **Custom Preset Payload:** Persists the 10 band gains, auto/manual preamp mode, and manual preamp value. The master EQ enable toggle is independent of presets and persisted separately (`BR-10`).
+- **Smoothing:** `MpvEqualizer` keeps a fixed chain and changes its parameters in ten steps over 150 ms, because adding or removing a filter interrupts the audio. The filters use direct form I, the structure that measured the least noise while changing, and the preamp is a first-order shelf from 1 Hz, which changes gain without a step in the signal. The engine applies a step between two decoded blocks, so large blocks (up to 93 ms in FLAC) make transitions coarser.
+- **Preamp & Limiter:** Governed by `BR-12` (Preamp `−24` to `0 dB` in `0.5 dB` steps, auto-preamp from the combined curve, output limiter ceiling `−1 dBFS`, `5 ms` attack, `50 ms` release, auto makeup gain off). Output limiting prevents digital clipping from band summation; it does not repair clipping already baked into the source file or introduced by output hardware.
+- **Custom Preset Payload:** Persists the gain, frequency, Q, and shelf of the 10 bands, auto/manual preamp mode, and manual preamp value. The master EQ enable toggle is independent of presets and persisted separately (`BR-10`).
 
 ### Built-in Preset Gains (dB)
 

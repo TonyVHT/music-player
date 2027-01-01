@@ -5027,6 +5027,15 @@ class Equalizer extends Table with TableInfo<Equalizer, EqualizerRow> {
     requiredDuringInsert: true,
     $customConstraints: 'NOT NULL',
   );
+  static const VerificationMeta _tuningMeta = const VerificationMeta('tuning');
+  late final GeneratedColumn<String> tuning = GeneratedColumn<String>(
+    'tuning',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: 'CHECK (json_array_length(tuning) = 10)',
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -5035,6 +5044,7 @@ class Equalizer extends Table with TableInfo<Equalizer, EqualizerRow> {
     automaticPreamp,
     manualPreamp,
     preset,
+    tuning,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -5097,6 +5107,12 @@ class Equalizer extends Table with TableInfo<Equalizer, EqualizerRow> {
     } else if (isInserting) {
       context.missing(_presetMeta);
     }
+    if (data.containsKey('tuning')) {
+      context.handle(
+        _tuningMeta,
+        tuning.isAcceptableOrUnknown(data['tuning']!, _tuningMeta),
+      );
+    }
     return context;
   }
 
@@ -5130,6 +5146,10 @@ class Equalizer extends Table with TableInfo<Equalizer, EqualizerRow> {
         DriftSqlType.string,
         data['${effectivePrefix}preset'],
       )!,
+      tuning: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}tuning'],
+      ),
     );
   }
 
@@ -5149,6 +5169,9 @@ class EqualizerRow extends DataClass implements Insertable<EqualizerRow> {
   final bool automaticPreamp;
   final double manualPreamp;
   final String preset;
+
+  /// Frequency, Q, and shelf of each band; null for the standard ones.
+  final String? tuning;
   const EqualizerRow({
     required this.id,
     required this.enabled,
@@ -5156,6 +5179,7 @@ class EqualizerRow extends DataClass implements Insertable<EqualizerRow> {
     required this.automaticPreamp,
     required this.manualPreamp,
     required this.preset,
+    this.tuning,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -5166,6 +5190,9 @@ class EqualizerRow extends DataClass implements Insertable<EqualizerRow> {
     map['automatic_preamp'] = Variable<bool>(automaticPreamp);
     map['manual_preamp'] = Variable<double>(manualPreamp);
     map['preset'] = Variable<String>(preset);
+    if (!nullToAbsent || tuning != null) {
+      map['tuning'] = Variable<String>(tuning);
+    }
     return map;
   }
 
@@ -5177,6 +5204,9 @@ class EqualizerRow extends DataClass implements Insertable<EqualizerRow> {
       automaticPreamp: Value(automaticPreamp),
       manualPreamp: Value(manualPreamp),
       preset: Value(preset),
+      tuning: tuning == null && nullToAbsent
+          ? const Value.absent()
+          : Value(tuning),
     );
   }
 
@@ -5192,6 +5222,7 @@ class EqualizerRow extends DataClass implements Insertable<EqualizerRow> {
       automaticPreamp: serializer.fromJson<bool>(json['automatic_preamp']),
       manualPreamp: serializer.fromJson<double>(json['manual_preamp']),
       preset: serializer.fromJson<String>(json['preset']),
+      tuning: serializer.fromJson<String?>(json['tuning']),
     );
   }
   @override
@@ -5204,6 +5235,7 @@ class EqualizerRow extends DataClass implements Insertable<EqualizerRow> {
       'automatic_preamp': serializer.toJson<bool>(automaticPreamp),
       'manual_preamp': serializer.toJson<double>(manualPreamp),
       'preset': serializer.toJson<String>(preset),
+      'tuning': serializer.toJson<String?>(tuning),
     };
   }
 
@@ -5214,6 +5246,7 @@ class EqualizerRow extends DataClass implements Insertable<EqualizerRow> {
     bool? automaticPreamp,
     double? manualPreamp,
     String? preset,
+    Value<String?> tuning = const Value.absent(),
   }) => EqualizerRow(
     id: id ?? this.id,
     enabled: enabled ?? this.enabled,
@@ -5221,6 +5254,7 @@ class EqualizerRow extends DataClass implements Insertable<EqualizerRow> {
     automaticPreamp: automaticPreamp ?? this.automaticPreamp,
     manualPreamp: manualPreamp ?? this.manualPreamp,
     preset: preset ?? this.preset,
+    tuning: tuning.present ? tuning.value : this.tuning,
   );
   EqualizerRow copyWithCompanion(EqualizerCompanion data) {
     return EqualizerRow(
@@ -5234,6 +5268,7 @@ class EqualizerRow extends DataClass implements Insertable<EqualizerRow> {
           ? data.manualPreamp.value
           : this.manualPreamp,
       preset: data.preset.present ? data.preset.value : this.preset,
+      tuning: data.tuning.present ? data.tuning.value : this.tuning,
     );
   }
 
@@ -5245,14 +5280,22 @@ class EqualizerRow extends DataClass implements Insertable<EqualizerRow> {
           ..write('gains: $gains, ')
           ..write('automaticPreamp: $automaticPreamp, ')
           ..write('manualPreamp: $manualPreamp, ')
-          ..write('preset: $preset')
+          ..write('preset: $preset, ')
+          ..write('tuning: $tuning')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, enabled, gains, automaticPreamp, manualPreamp, preset);
+  int get hashCode => Object.hash(
+    id,
+    enabled,
+    gains,
+    automaticPreamp,
+    manualPreamp,
+    preset,
+    tuning,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -5262,7 +5305,8 @@ class EqualizerRow extends DataClass implements Insertable<EqualizerRow> {
           other.gains == this.gains &&
           other.automaticPreamp == this.automaticPreamp &&
           other.manualPreamp == this.manualPreamp &&
-          other.preset == this.preset);
+          other.preset == this.preset &&
+          other.tuning == this.tuning);
 }
 
 class EqualizerCompanion extends UpdateCompanion<EqualizerRow> {
@@ -5272,6 +5316,7 @@ class EqualizerCompanion extends UpdateCompanion<EqualizerRow> {
   final Value<bool> automaticPreamp;
   final Value<double> manualPreamp;
   final Value<String> preset;
+  final Value<String?> tuning;
   const EqualizerCompanion({
     this.id = const Value.absent(),
     this.enabled = const Value.absent(),
@@ -5279,6 +5324,7 @@ class EqualizerCompanion extends UpdateCompanion<EqualizerRow> {
     this.automaticPreamp = const Value.absent(),
     this.manualPreamp = const Value.absent(),
     this.preset = const Value.absent(),
+    this.tuning = const Value.absent(),
   });
   EqualizerCompanion.insert({
     this.id = const Value.absent(),
@@ -5287,6 +5333,7 @@ class EqualizerCompanion extends UpdateCompanion<EqualizerRow> {
     required bool automaticPreamp,
     required double manualPreamp,
     required String preset,
+    this.tuning = const Value.absent(),
   }) : enabled = Value(enabled),
        gains = Value(gains),
        automaticPreamp = Value(automaticPreamp),
@@ -5299,6 +5346,7 @@ class EqualizerCompanion extends UpdateCompanion<EqualizerRow> {
     Expression<bool>? automaticPreamp,
     Expression<double>? manualPreamp,
     Expression<String>? preset,
+    Expression<String>? tuning,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -5307,6 +5355,7 @@ class EqualizerCompanion extends UpdateCompanion<EqualizerRow> {
       if (automaticPreamp != null) 'automatic_preamp': automaticPreamp,
       if (manualPreamp != null) 'manual_preamp': manualPreamp,
       if (preset != null) 'preset': preset,
+      if (tuning != null) 'tuning': tuning,
     });
   }
 
@@ -5317,6 +5366,7 @@ class EqualizerCompanion extends UpdateCompanion<EqualizerRow> {
     Value<bool>? automaticPreamp,
     Value<double>? manualPreamp,
     Value<String>? preset,
+    Value<String?>? tuning,
   }) {
     return EqualizerCompanion(
       id: id ?? this.id,
@@ -5325,6 +5375,7 @@ class EqualizerCompanion extends UpdateCompanion<EqualizerRow> {
       automaticPreamp: automaticPreamp ?? this.automaticPreamp,
       manualPreamp: manualPreamp ?? this.manualPreamp,
       preset: preset ?? this.preset,
+      tuning: tuning ?? this.tuning,
     );
   }
 
@@ -5349,6 +5400,9 @@ class EqualizerCompanion extends UpdateCompanion<EqualizerRow> {
     if (preset.present) {
       map['preset'] = Variable<String>(preset.value);
     }
+    if (tuning.present) {
+      map['tuning'] = Variable<String>(tuning.value);
+    }
     return map;
   }
 
@@ -5360,7 +5414,8 @@ class EqualizerCompanion extends UpdateCompanion<EqualizerRow> {
           ..write('gains: $gains, ')
           ..write('automaticPreamp: $automaticPreamp, ')
           ..write('manualPreamp: $manualPreamp, ')
-          ..write('preset: $preset')
+          ..write('preset: $preset, ')
+          ..write('tuning: $tuning')
           ..write(')'))
         .toString();
   }
@@ -5443,6 +5498,15 @@ class EqualizerPresets extends Table
     requiredDuringInsert: true,
     $customConstraints: 'NOT NULL',
   );
+  static const VerificationMeta _tuningMeta = const VerificationMeta('tuning');
+  late final GeneratedColumn<String> tuning = GeneratedColumn<String>(
+    'tuning',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: 'CHECK (json_array_length(tuning) = 10)',
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -5452,6 +5516,7 @@ class EqualizerPresets extends Table
     gains,
     automaticPreamp,
     manualPreamp,
+    tuning,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -5524,6 +5589,12 @@ class EqualizerPresets extends Table
     } else if (isInserting) {
       context.missing(_manualPreampMeta);
     }
+    if (data.containsKey('tuning')) {
+      context.handle(
+        _tuningMeta,
+        tuning.isAcceptableOrUnknown(data['tuning']!, _tuningMeta),
+      );
+    }
     return context;
   }
 
@@ -5561,6 +5632,10 @@ class EqualizerPresets extends Table
         DriftSqlType.double,
         data['${effectivePrefix}manual_preamp'],
       )!,
+      tuning: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}tuning'],
+      ),
     );
   }
 
@@ -5582,6 +5657,7 @@ class EqualizerPresetRow extends DataClass
   final String gains;
   final bool automaticPreamp;
   final double manualPreamp;
+  final String? tuning;
   const EqualizerPresetRow({
     required this.id,
     required this.position,
@@ -5590,6 +5666,7 @@ class EqualizerPresetRow extends DataClass
     required this.gains,
     required this.automaticPreamp,
     required this.manualPreamp,
+    this.tuning,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -5601,6 +5678,9 @@ class EqualizerPresetRow extends DataClass
     map['gains'] = Variable<String>(gains);
     map['automatic_preamp'] = Variable<bool>(automaticPreamp);
     map['manual_preamp'] = Variable<double>(manualPreamp);
+    if (!nullToAbsent || tuning != null) {
+      map['tuning'] = Variable<String>(tuning);
+    }
     return map;
   }
 
@@ -5613,6 +5693,9 @@ class EqualizerPresetRow extends DataClass
       gains: Value(gains),
       automaticPreamp: Value(automaticPreamp),
       manualPreamp: Value(manualPreamp),
+      tuning: tuning == null && nullToAbsent
+          ? const Value.absent()
+          : Value(tuning),
     );
   }
 
@@ -5629,6 +5712,7 @@ class EqualizerPresetRow extends DataClass
       gains: serializer.fromJson<String>(json['gains']),
       automaticPreamp: serializer.fromJson<bool>(json['automatic_preamp']),
       manualPreamp: serializer.fromJson<double>(json['manual_preamp']),
+      tuning: serializer.fromJson<String?>(json['tuning']),
     );
   }
   @override
@@ -5642,6 +5726,7 @@ class EqualizerPresetRow extends DataClass
       'gains': serializer.toJson<String>(gains),
       'automatic_preamp': serializer.toJson<bool>(automaticPreamp),
       'manual_preamp': serializer.toJson<double>(manualPreamp),
+      'tuning': serializer.toJson<String?>(tuning),
     };
   }
 
@@ -5653,6 +5738,7 @@ class EqualizerPresetRow extends DataClass
     String? gains,
     bool? automaticPreamp,
     double? manualPreamp,
+    Value<String?> tuning = const Value.absent(),
   }) => EqualizerPresetRow(
     id: id ?? this.id,
     position: position ?? this.position,
@@ -5661,6 +5747,7 @@ class EqualizerPresetRow extends DataClass
     gains: gains ?? this.gains,
     automaticPreamp: automaticPreamp ?? this.automaticPreamp,
     manualPreamp: manualPreamp ?? this.manualPreamp,
+    tuning: tuning.present ? tuning.value : this.tuning,
   );
   EqualizerPresetRow copyWithCompanion(EqualizerPresetsCompanion data) {
     return EqualizerPresetRow(
@@ -5675,6 +5762,7 @@ class EqualizerPresetRow extends DataClass
       manualPreamp: data.manualPreamp.present
           ? data.manualPreamp.value
           : this.manualPreamp,
+      tuning: data.tuning.present ? data.tuning.value : this.tuning,
     );
   }
 
@@ -5687,7 +5775,8 @@ class EqualizerPresetRow extends DataClass
           ..write('nameKey: $nameKey, ')
           ..write('gains: $gains, ')
           ..write('automaticPreamp: $automaticPreamp, ')
-          ..write('manualPreamp: $manualPreamp')
+          ..write('manualPreamp: $manualPreamp, ')
+          ..write('tuning: $tuning')
           ..write(')'))
         .toString();
   }
@@ -5701,6 +5790,7 @@ class EqualizerPresetRow extends DataClass
     gains,
     automaticPreamp,
     manualPreamp,
+    tuning,
   );
   @override
   bool operator ==(Object other) =>
@@ -5712,7 +5802,8 @@ class EqualizerPresetRow extends DataClass
           other.nameKey == this.nameKey &&
           other.gains == this.gains &&
           other.automaticPreamp == this.automaticPreamp &&
-          other.manualPreamp == this.manualPreamp);
+          other.manualPreamp == this.manualPreamp &&
+          other.tuning == this.tuning);
 }
 
 class EqualizerPresetsCompanion extends UpdateCompanion<EqualizerPresetRow> {
@@ -5723,6 +5814,7 @@ class EqualizerPresetsCompanion extends UpdateCompanion<EqualizerPresetRow> {
   final Value<String> gains;
   final Value<bool> automaticPreamp;
   final Value<double> manualPreamp;
+  final Value<String?> tuning;
   final Value<int> rowid;
   const EqualizerPresetsCompanion({
     this.id = const Value.absent(),
@@ -5732,6 +5824,7 @@ class EqualizerPresetsCompanion extends UpdateCompanion<EqualizerPresetRow> {
     this.gains = const Value.absent(),
     this.automaticPreamp = const Value.absent(),
     this.manualPreamp = const Value.absent(),
+    this.tuning = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   EqualizerPresetsCompanion.insert({
@@ -5742,6 +5835,7 @@ class EqualizerPresetsCompanion extends UpdateCompanion<EqualizerPresetRow> {
     required String gains,
     required bool automaticPreamp,
     required double manualPreamp,
+    this.tuning = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        position = Value(position),
@@ -5758,6 +5852,7 @@ class EqualizerPresetsCompanion extends UpdateCompanion<EqualizerPresetRow> {
     Expression<String>? gains,
     Expression<bool>? automaticPreamp,
     Expression<double>? manualPreamp,
+    Expression<String>? tuning,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -5768,6 +5863,7 @@ class EqualizerPresetsCompanion extends UpdateCompanion<EqualizerPresetRow> {
       if (gains != null) 'gains': gains,
       if (automaticPreamp != null) 'automatic_preamp': automaticPreamp,
       if (manualPreamp != null) 'manual_preamp': manualPreamp,
+      if (tuning != null) 'tuning': tuning,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -5780,6 +5876,7 @@ class EqualizerPresetsCompanion extends UpdateCompanion<EqualizerPresetRow> {
     Value<String>? gains,
     Value<bool>? automaticPreamp,
     Value<double>? manualPreamp,
+    Value<String?>? tuning,
     Value<int>? rowid,
   }) {
     return EqualizerPresetsCompanion(
@@ -5790,6 +5887,7 @@ class EqualizerPresetsCompanion extends UpdateCompanion<EqualizerPresetRow> {
       gains: gains ?? this.gains,
       automaticPreamp: automaticPreamp ?? this.automaticPreamp,
       manualPreamp: manualPreamp ?? this.manualPreamp,
+      tuning: tuning ?? this.tuning,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -5818,6 +5916,9 @@ class EqualizerPresetsCompanion extends UpdateCompanion<EqualizerPresetRow> {
     if (manualPreamp.present) {
       map['manual_preamp'] = Variable<double>(manualPreamp.value);
     }
+    if (tuning.present) {
+      map['tuning'] = Variable<String>(tuning.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -5834,6 +5935,7 @@ class EqualizerPresetsCompanion extends UpdateCompanion<EqualizerPresetRow> {
           ..write('gains: $gains, ')
           ..write('automaticPreamp: $automaticPreamp, ')
           ..write('manualPreamp: $manualPreamp, ')
+          ..write('tuning: $tuning, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();

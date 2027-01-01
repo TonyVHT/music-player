@@ -69,6 +69,8 @@ The declaration-only `lib/core/audio/audio_engine.dart` and `lib/core/audio/audi
 
 The native adapter `lib/core/audio/mpv_audio_engine.dart` is explicitly excluded from this business-logic denominator. Its Dart boundary behavior remains covered by unit tests, while bundled-engine and device behavior require the separate native checks above.
 
+`test/unit/core/audio/mpv_equalizer_test.dart` runs the bundled engine of the development computer and measures the audio it produces: the response against the curve shown by the app, the output rate, the limiter ceiling, unchanged samples without the equalizer, and smooth transitions. It needs no speakers. It does not establish device output or audible latency.
+
 The percentage does not waive explicit tests for data loss, permission loss, playback interruption, duplicate imports, and migration behavior.
 
 ## Database and recovery tests
@@ -95,6 +97,8 @@ On December 28, 2026, a debug x86_64 build was exercised on emulators with gener
 - **API 35:** first scan, denied, blocked, revoked, and restored access, removal of the current track, a rescan with an ejected virtual SD card, and restart. MP3, FLAC 24-bit/192 kHz, ALAC, AAC (M4A and ADTS), WAV, Opus, and Vorbis were indexed and advanced during playback. Covers were shown for MP3, FLAC, ALAC, and AAC files and for an image next to the file; a damaged cover kept the placeholder. Chosen covers were tested with a design, the photo picker, and the document picker of older versions, including a rotated photo and a restart. Covers inside Opus and Vorbis files were not tested.
 
 Background playback was checked on December 28, 2026 on an Android 15 emulator (debug build): leaving the app with Back, screen off, track changes with the screen off, lock-screen and notification controls with notifications not granted, headset and Bluetooth key events sent with `cmd media_session dispatch`, simulated calls, a pause before a call, and closing the app from the recent apps. The disconnection during a call used an artificial event in a temporary build, because the emulator has no external outputs. Real headsets, Bluetooth, long sessions, other Android versions, and iOS remain untested.
+
+The equalizer was checked on December 29, 2026 on the same emulator with FLAC files of 24-bit/192 kHz and 16-bit/44.1 kHz: activation, a preset, tuning, bypass, a track change, and restart. The output stayed in 32-bit floating point at 48 kHz, the native rate of the emulator, and in the same stream when the equalizer was turned on. The process used about 10% of one host core with the equalizer and 9% without it. Audible output, latency (`NFR-11`), and iOS remain untested.
 - **API 28:** permission, scan with legacy volumes and genres, and playback. Scrolling through 600 songs with embedded covers added about 8 MiB to the debug process.
 - **API 26:** not run; the system image does not boot on the host used.
 
@@ -120,7 +124,7 @@ Use [audio-formats.md](audio-formats.md) for codec/container combinations, tag s
 
 For each advertised combination, verify discovery/import, original/copy byte integrity, available metadata and artwork, play/pause, seek, end-of-track, background controls, and EQ on/off. Include 16/24-bit lossless sources up to 192 kHz, 32-bit float WAV, uppercase extensions, untagged files, and mixed-codec/rate queues. Unsupported codecs and corrupt inputs use the separate negative-fixture set and must not trigger decoder downloads or conversion.
 
-Capture decoded source parameters, EQ-stage parameters, and negotiated device output separately. With EQ on, assert the app processes at 48 kHz; with EQ off, assert app settings do not force that rate or a 16-bit format. A phone outputting 48 kHz does not invalidate decoding a 192 kHz file, and it is not evidence of native-rate or bit-perfect hardware output. Validate bypass transitions for the timing/click limits in `NFR-11`.
+Capture decoded source parameters, EQ-stage parameters, and negotiated device output separately. With EQ on or off, assert that app settings keep the rate of the file and do not force a 16-bit format. A phone outputting 48 kHz does not invalidate decoding a 192 kHz file, and it is not evidence of native-rate or bit-perfect hardware output. Validate bypass transitions for the timing/click limits in `NFR-11`.
 
 For layouts, record logical viewport size rather than diagonal alone. Test at least 320×568 and 430×932 logical pixels in portrait and swap width/height for landscape, at 100%, 150%, and 200% text scaling, in English and Spanish. Verify safe areas, scrolling, focus order, and TalkBack/VoiceOver interaction, including EQ sliders.
 

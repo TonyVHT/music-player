@@ -5,7 +5,7 @@ import '../../../app/persistence_notice.dart';
 import '../../../shared/localization.dart';
 import '../../../shared/widgets/common.dart';
 import '../../collections/presentation/collection_screens.dart';
-import '../../collections/presentation/playlist_screens.dart';
+import '../../collections/presentation/playlists_view.dart';
 import '../../library/application/library_controller.dart';
 import '../../library/presentation/import_screen.dart';
 import '../../library/presentation/library_view.dart';

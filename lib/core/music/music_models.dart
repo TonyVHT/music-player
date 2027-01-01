@@ -138,19 +138,4 @@ class Playlist {
   );
 }
 
-class EqualizerPreset {
-  EqualizerPreset(
-    this.id,
-    this.name,
-    Iterable<double> gains, {
-    this.automatic = true,
-    this.preamp = 0,
-  }) : gains = List.unmodifiable(gains);
-
-  final String id, name;
-  final List<double> gains;
-  final bool automatic;
-  final double preamp;
-}
-
 enum PlaybackRepeatMode { off, queue, one }

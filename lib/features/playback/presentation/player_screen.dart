@@ -8,13 +8,13 @@ import '../../../core/music/music_models.dart';
 import '../../../shared/localization.dart';
 import '../../../shared/widgets/common.dart';
 import '../../../shared/widgets/cover_art.dart';
+import '../../equalizer/presentation/equalizer_screen.dart';
 import '../application/playback_session_controller.dart';
 import 'player_details.dart';
 import 'player_progress.dart';
 import 'player_surface.dart';
 import 'player_transport.dart';
 import 'queue_screen.dart';
-import 'sound_screens.dart';
 import 'track_actions.dart';
 
 void _minimize(BuildContext context) {

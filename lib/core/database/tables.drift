@@ -142,7 +142,9 @@ CREATE TABLE equalizer (
   gains TEXT NOT NULL CHECK (json_array_length(gains) = 10),
   automatic_preamp BOOLEAN NOT NULL,
   manual_preamp REAL NOT NULL,
-  preset TEXT NOT NULL
+  preset TEXT NOT NULL,
+  -- Frequency, Q, and shelf of each band; null for the standard ones.
+  tuning TEXT CHECK (json_array_length(tuning) = 10)
 ) AS EqualizerRow;
 
 CREATE TABLE equalizer_presets (
@@ -152,7 +154,8 @@ CREATE TABLE equalizer_presets (
   name_key TEXT NOT NULL UNIQUE,
   gains TEXT NOT NULL CHECK (json_array_length(gains) = 10),
   automatic_preamp BOOLEAN NOT NULL,
-  manual_preamp REAL NOT NULL
+  manual_preamp REAL NOT NULL,
+  tuning TEXT CHECK (json_array_length(tuning) = 10)
 ) AS EqualizerPresetRow;
 
 CREATE TABLE interface_preferences (

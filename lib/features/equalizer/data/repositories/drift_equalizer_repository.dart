@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 
 import '../../../../core/database/app_database.dart';
-import '../../../../core/music/music_models.dart';
 import '../../../../core/text/text_normalization.dart';
 import '../../domain/equalizer_repository.dart';
 import '../../domain/equalizer_state.dart';
@@ -21,7 +20,7 @@ class DriftEqualizerRepository implements EqualizerRepository {
     )..orderBy([(preset) => OrderingTerm.asc(preset.position)])).get();
     return EqualizerState(
       eqEnabled: row.enabled,
-      gains: _decodeGains(row.gains),
+      bands: _decodeBands(row.gains, row.tuning),
       automaticPreamp: row.automaticPreamp,
       manualPreamp: row.manualPreamp,
       preset: row.preset,
@@ -30,7 +29,7 @@ class DriftEqualizerRepository implements EqualizerRepository {
           EqualizerPreset(
             preset.id,
             preset.name,
-            _decodeGains(preset.gains),
+            _decodeBands(preset.gains, preset.tuning),
             automatic: preset.automaticPreamp,
             preamp: preset.manualPreamp,
           ),
@@ -46,7 +45,8 @@ class DriftEqualizerRepository implements EqualizerRepository {
           EqualizerRow(
             id: 1,
             enabled: state.eqEnabled,
-            gains: jsonEncode(state.gains),
+            gains: _encodeGains(state.bands),
+            tuning: _encodeTuning(state.bands),
             automaticPreamp: state.automaticPreamp,
             manualPreamp: state.manualPreamp,
             preset: state.preset,
@@ -61,7 +61,8 @@ class DriftEqualizerRepository implements EqualizerRepository {
             position: position,
             name: preset.name,
             nameKey: identityKey(preset.name),
-            gains: jsonEncode(preset.gains),
+            gains: _encodeGains(preset.bands),
+            tuning: _encodeTuning(preset.bands),
             automaticPreamp: preset.automatic,
             manualPreamp: preset.preamp,
           ),
@@ -69,8 +70,36 @@ class DriftEqualizerRepository implements EqualizerRepository {
     );
   });
 
-  static List<double> _decodeGains(String gains) => List.unmodifiable([
-    for (final gain in jsonDecode(gains) as List<Object?>)
-      (gain! as num).toDouble(),
-  ]);
+  static String _encodeGains(List<EqualizerBand> bands) =>
+      jsonEncode([for (final band in bands) band.gain]);
+
+  static String? _encodeTuning(List<EqualizerBand> bands) {
+    final isStandard = bands.indexed.every(
+      (item) => item.$2 == standardBands[item.$1].copyWith(gain: item.$2.gain),
+    );
+    if (isStandard) return null;
+    return jsonEncode([
+      for (final band in bands) [band.frequency, band.q, band.isShelf],
+    ]);
+  }
+
+  static List<EqualizerBand> _decodeBands(String gains, String? tuning) {
+    final bands = standardBandsWith([
+      for (final gain in jsonDecode(gains) as List<Object?>)
+        (gain! as num).toDouble(),
+    ]);
+    if (tuning == null) return bands;
+    return List.unmodifiable([
+      for (final (index, item) in (jsonDecode(tuning) as List<Object?>).indexed)
+        if (item case [final num frequency, final num q, final bool isShelf])
+          EqualizerBand(
+            frequency.toDouble(),
+            gain: bands[index].gain,
+            q: q.toDouble(),
+            isShelf: isShelf,
+          )
+        else
+          throw FormatException('Invalid equalizer band', item),
+    ]);
+  }
 }

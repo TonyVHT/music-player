@@ -6,13 +6,15 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musixflow/features/equalizer/application/equalizer_controller.dart';
+import 'package:musixflow/features/equalizer/presentation/equalizer_screen.dart';
+import 'package:musixflow/features/equalizer/presentation/presets_screen.dart';
 import 'package:musixflow/features/home/presentation/home_screen.dart';
 import 'package:musixflow/features/playback/application/playback_session_controller.dart';
 import 'package:musixflow/features/playback/presentation/playback_widgets.dart';
-import 'package:musixflow/features/playback/presentation/sound_screens.dart';
 import 'package:musixflow/l10n/generated/app_localizations.dart';
 import 'package:musixflow/shared/widgets/common.dart';
 
+import '../support/equalizer_fixture.dart';
 import '../support/interface_harness.dart';
 import '../support/library_fixture.dart';
 
@@ -78,7 +80,6 @@ void main() {
           );
           final paragraph = tester.renderObject<RenderParagraph>(title);
           expect(paragraph.didExceedMaxLines, isFalse);
-          expect(find.text(l.equalizerDraftNotice), findsOneWidget);
           expect(find.text(l.eqCaption), findsNothing);
           final toolbarPreset = find.descendant(
             of: find.byType(AppBar),
@@ -114,7 +115,7 @@ void main() {
                     find.byKey(const ValueKey('eq-switch')),
                   )
                   .onChanged,
-              isNull,
+              isNotNull,
             );
             await tapVisible(tester, find.text(l.presets));
           }
@@ -132,14 +133,18 @@ void main() {
           }
           await tester.ensureVisible(row);
           await tester.pumpAndSettle();
-          final beforeGain = container.read(equalizerProvider).gains.first;
+          final beforeGain = container
+              .read(equalizerProvider)
+              .bands
+              .gains
+              .first;
           final slider = tester.getRect(
             find.byKey(const ValueKey('eq-band-0')),
           );
           await tester.tapAt(Offset(slider.right - 24, slider.center.dy));
           await tester.pumpAndSettle();
           expect(
-            container.read(equalizerProvider).gains.first,
+            container.read(equalizerProvider).bands.gains.first,
             isNot(beforeGain),
           );
           expect(container.read(playbackProvider).playing, isTrue);

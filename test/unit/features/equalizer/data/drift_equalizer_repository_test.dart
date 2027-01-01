@@ -1,9 +1,10 @@
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:musixflow/core/database/app_database.dart';
-import 'package:musixflow/core/music/music_models.dart';
 import 'package:musixflow/features/equalizer/data/repositories/drift_equalizer_repository.dart';
 import 'package:musixflow/features/equalizer/domain/equalizer_state.dart';
+
+import '../../../../support/equalizer_fixture.dart';
 
 void main() {
   late AppDatabase database;
@@ -20,27 +21,36 @@ void main() {
 
   test('the adjustment and presets survive, then get replaced', () async {
     final gains = [for (var i = 0; i < 10; i++) i / 2 - 2];
+    final bands = standardBandsWith(gains);
     final state = EqualizerState(
       eqEnabled: true,
-      gains: gains,
+      bands: bands,
       automaticPreamp: false,
       manualPreamp: -3.5,
       preset: 'preset2',
       presets: [
-        EqualizerPreset('preset2', 'Mío', gains, automatic: false, preamp: -6),
-        EqualizerPreset('preset1', 'Zen', List.filled(10, 0)),
+        EqualizerPreset('preset2', 'Mío', bands, automatic: false, preamp: -6),
+        EqualizerPreset('preset1', 'Zen', [
+          const EqualizerBand(105.5, gain: 2.3, q: .71, isShelf: true),
+          ...standardBands.skip(1),
+        ]),
       ],
     );
     await repository.save(state);
 
     final loaded = (await repository.load())!;
     expect(loaded.eqEnabled, isTrue);
-    expect(loaded.gains, gains);
+    expect(loaded.bands.gains, gains);
     expect(loaded.automaticPreamp, isFalse);
     expect(loaded.manualPreamp, -3.5);
     expect(loaded.preset, 'preset2');
     expect(loaded.presets.map((p) => p.name), ['Mío', 'Zen']);
-    expect(loaded.presets.first.gains, gains);
+    expect(loaded.presets.first.bands.gains, gains);
+    expect(
+      loaded.presets.last.bands.first,
+      const EqualizerBand(105.5, gain: 2.3, q: .71, isShelf: true),
+    );
+    expect(loaded.presets.last.bands.skip(1), standardBands.skip(1));
     expect(loaded.presets.first.automatic, isFalse);
     expect(loaded.presets.first.preamp, -6);
 
@@ -50,7 +60,7 @@ void main() {
 
   test('equivalent preset names are rejected by the database', () async {
     EqualizerPreset preset(String id, String name) =>
-        EqualizerPreset(id, name, List.filled(10, 0));
+        EqualizerPreset(id, name, standardBands);
 
     await expectLater(
       repository.save(

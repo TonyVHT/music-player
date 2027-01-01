@@ -1,18 +1,20 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:musixflow/features/collections/presentation/playlist_screens.dart';
+import 'package:musixflow/features/collections/presentation/playlist_detail_screen.dart';
 import 'package:musixflow/features/equalizer/application/equalizer_controller.dart';
+import 'package:musixflow/features/equalizer/presentation/equalizer_screen.dart';
+import 'package:musixflow/features/equalizer/presentation/presets_screen.dart';
 import 'package:musixflow/features/home/presentation/home_screen.dart';
 import 'package:musixflow/features/library/application/library_controller.dart';
 import 'package:musixflow/features/library/presentation/import_screen.dart';
 import 'package:musixflow/features/library/presentation/library_view.dart';
 import 'package:musixflow/features/playback/application/playback_session_controller.dart';
 import 'package:musixflow/features/playback/presentation/playback_widgets.dart';
-import 'package:musixflow/features/playback/presentation/sound_screens.dart';
 import 'package:musixflow/features/settings/presentation/settings_screens.dart';
 import 'package:musixflow/l10n/generated/app_localizations.dart';
 import 'package:musixflow/shared/widgets/common.dart';
 
+import '../support/equalizer_fixture.dart';
 import '../support/interface_harness.dart';
 import '../support/library_fixture.dart';
 
@@ -147,7 +149,10 @@ void main() {
           );
           await tester.tap(reset);
           await tester.pumpAndSettle();
-          expect(container.read(equalizerProvider).gains, everyElement(0));
+          expect(
+            container.read(equalizerProvider).bands.gains,
+            everyElement(0),
+          );
           await tester.tap(save);
           await tester.pumpAndSettle();
           expect(find.byKey(const ValueKey('name-input')), findsOneWidget);
@@ -168,7 +173,6 @@ void main() {
         language: language,
         theme: ThemeMode.dark,
       );
-      final l = lookupAppLocalizations(Locale(language));
       openScreen(
         tester.element(find.byType(HomeScreen)),
         const EqualizerScreen(),
@@ -178,9 +182,8 @@ void main() {
         tester
             .widget<Switch>(find.byKey(const ValueKey('eq-switch-compact')))
             .onChanged,
-        isNull,
+        isNotNull,
       );
-      expect(find.text(l.equalizerDraftNotice), findsOneWidget);
       final band = find.byKey(const ValueKey('eq-band-0'));
       final viewport = find
           .descendant(

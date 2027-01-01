@@ -18,6 +18,7 @@ import 'package:musixflow/features/playback/application/playback_progress.dart';
 import 'package:musixflow/features/playback/application/playback_session_controller.dart';
 
 import '../../support/database_fixture.dart';
+import '../../support/equalizer_fixture.dart';
 import '../../support/interface_harness.dart';
 import '../../support/library_fixture.dart';
 
@@ -117,7 +118,7 @@ void main() {
       expect(session.continueAfterAlbum, isFalse);
       expect(second.read(playbackPositionProvider), 30);
       final equalizer = second.read(equalizerProvider);
-      expect(equalizer.gains.first, 4);
+      expect(equalizer.bands.gains.first, 4);
       expect(equalizer.presets.single.name, 'Mío');
       expect(equalizer.preset, equalizer.presets.single.id);
       final preferences = second.read(preferencesProvider);

@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/music/music_models.dart';
+import '../../../core/audio/equalizer_settings.dart';
 import '../../../core/text/name_policy.dart';
 import '../domain/equalizer_state.dart';
 import 'built_in_presets.dart';
@@ -11,13 +11,21 @@ final equalizerProvider = NotifierProvider<EqualizerController, EqualizerState>(
   EqualizerController.new,
 );
 
+/// What the engine applies; null while the equalizer is off.
+final equalizerSettingsProvider = Provider<EqualizerSettings?>((ref) {
+  final (isEnabled, preamp, bands) = ref.watch(
+    equalizerProvider.select((s) => (s.eqEnabled, s.preamp, s.bands)),
+  );
+  return isEnabled ? (preamp: preamp, bands: bands) : null;
+});
+
 /// Presets the Listener can save (BR-09).
 const maxCustomPresets = 20;
 
 class EqualizerController extends Notifier<EqualizerState> {
   int _sequence = 0;
   @override
-  EqualizerState build() => const EqualizerState();
+  EqualizerState build() => EqualizerState();
 
   /// Replaces the initial state with the one saved in an earlier run.
   void restore(EqualizerState saved) => state = saved;
@@ -25,33 +33,46 @@ class EqualizerController extends Notifier<EqualizerState> {
   void setEnabled(bool isEnabled) =>
       state = state.copyWith(eqEnabled: isEnabled);
 
-  void setBand(int index, double gain) {
-    final gains = [...state.gains];
-    gains[index] = gain;
-    state = state.copyWith(gains: gains, preset: '');
+  void setBand(int index, double gain) =>
+      tuneBand(index, state.bands[index].copyWith(gain: gain));
+
+  /// Replaces one band, within the limits of the equalizer. Only the first
+  /// and the last band can be shelves.
+  void tuneBand(int index, EqualizerBand band) {
+    final isEnd = index == 0 || index == state.bands.length - 1;
+    final bands = [...state.bands];
+    bands[index] = EqualizerBand(
+      band.frequency.clamp(minBandFrequency, maxBandFrequency),
+      gain: band.gain.clamp(-maxBandGain, maxBandGain),
+      q: band.q.clamp(minBandQ, maxBandQ),
+      isShelf: band.isShelf && isEnd,
+    );
+    state = state.copyWith(bands: bands, preset: '');
   }
 
   void setAutoPreamp(bool isAutomatic) =>
       state = state.copyWith(automaticPreamp: isAutomatic, preset: '');
-  void setPreamp(double gain) =>
-      state = state.copyWith(manualPreamp: gain, preset: '');
+  void setPreamp(double gain) => state = state.copyWith(
+    manualPreamp: gain.clamp(minPreamp, 0),
+    preset: '',
+  );
   void resetEq() => state = state.copyWith(
-    gains: List.filled(10, 0),
+    bands: standardBands,
     automaticPreamp: true,
     preset: '',
   );
 
   void selectPreset(String id) {
-    if (builtInGains.containsKey(id)) {
+    if (builtInGains[id] case final gains?) {
       state = state.copyWith(
-        gains: builtInGains[id],
+        bands: standardBandsWith(gains),
         automaticPreamp: true,
         preset: id,
       );
     } else {
       final preset = state.presets.firstWhere((p) => p.id == id);
       state = state.copyWith(
-        gains: preset.gains,
+        bands: preset.bands,
         preset: id,
         automaticPreamp: preset.automatic,
         manualPreamp: preset.preamp,
@@ -77,7 +98,7 @@ class EqualizerController extends Notifier<EqualizerState> {
         EqualizerPreset(
           id,
           displayName,
-          state.gains,
+          state.bands,
           automatic: state.automaticPreamp,
           preamp: state.manualPreamp,
         ),
@@ -93,7 +114,7 @@ class EqualizerController extends Notifier<EqualizerState> {
           ? EqualizerPreset(
               id,
               p.name,
-              state.gains,
+              state.bands,
               automatic: state.automaticPreamp,
               preamp: state.manualPreamp,
             )
@@ -111,7 +132,7 @@ class EqualizerController extends Notifier<EqualizerState> {
             ? EqualizerPreset(
                 id,
                 displayName,
-                p.gains,
+                p.bands,
                 automatic: p.automatic,
                 preamp: p.preamp,
               )

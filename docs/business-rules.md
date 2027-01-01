@@ -111,13 +111,15 @@ These rules define valid data and behavior across MusicXFlow. Acceptance scenari
 #### BR-12 — Equalizer DSP Chain & Auto-Preamp
 - **Category:** Computation
 - **Rule:**
-  1. **Auto-preamp formula:** Automatic preamp gain is the negative of the highest positive band gain:
-     $$\text{preamp}_{\text{auto}} = -\max(0, g_1, g_2, \dots, g_{10})\ \text{dB}$$
-  2. **Signal chain order:** `Preamp → 10 Peaking Bands → Output Limiter`.
-  3. **Output limiter:** Ceiling `-1 dBFS`, attack `5 ms`, release `50 ms`, automatic makeup gain disabled. The limiter remains active in manual preamp mode as well, since adjacent bands can sum gain.
-  4. **Bypass:** Turning the equalizer off bypasses the app's preamp, bands, limiter, and EQ-specific 48 kHz conversion. It does not force a source rate or bit depth; engine/OS output negotiation still applies. See [audio-formats.md](audio-formats.md#decoding-equalizer-and-output).
-  5. **Reset:** Resetting sets all 10 bands to `0 dB` and switches preamp back to automatic mode.
-  6. **Transition validation:** Apply smoothing when changing gains, switching presets, or toggling bypass. Use the limiter after the bands and disable any additional engine normalization or automatic gain that would alter the specified comparison.
+  1. **Auto-preamp formula:** Automatic preamp gain is the negative of the highest point of the combined curve of all bands, rounded up to 0.1 dB, because adjacent bands add their gains and a shelf with a high Q overshoots, even one that only cuts:
+     $$\text{preamp}_{\text{auto}} = -\max(0, \max_{f,r} \textstyle\sum_i G_i(f, r))\ \text{dB}$$
+     $f$ covers 20 Hz–20 kHz and $r$ every rate at which the equalizer works, so the preamp does not change between files. An excess of up to 0.01 dB is ignored.
+  2. **Signal chain order:** `Preamp → 10 Bands → Output Limiter`.
+  3. **Bands:** Each band has a frequency (20 Hz–20 kHz), a gain (±12 dB), and a Q (0.3–10). The first band can be a low shelf and the last one a high shelf. Built-in presets use the standard frequencies and Q; custom presets store every property. Manual preamp ranges from −24 to 0 dB.
+  4. **Output limiter:** Ceiling `-1 dBFS`, attack `5 ms`, release `50 ms`, automatic makeup gain disabled. The limiter remains active in manual preamp mode as well, since adjacent bands can sum gain.
+  5. **Bypass:** Turning the equalizer off leaves the signal unchanged. During playback the filters stay without effect, because removing them would cut the audio, and they leave the engine with the next source. The equalizer works at the rate of the file and never lowers it. See [audio-formats.md](audio-formats.md#decoding-equalizer-and-output).
+  6. **Reset:** Resetting returns all 10 bands to `0 dB` and their standard frequency and Q, and switches preamp back to automatic mode.
+  7. **Transition validation:** Apply smoothing when changing gains, switching presets, or toggling bypass. Use the limiter after the bands and disable any additional engine normalization or automatic gain that would alter the specified comparison.
 
 ---
 

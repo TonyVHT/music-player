@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musixflow/core/music/music_models.dart';
-import 'package:musixflow/features/collections/presentation/playlist_screens.dart';
+import 'package:musixflow/features/collections/presentation/playlist_detail_screen.dart';
 import 'package:musixflow/features/collections/presentation/select_songs_screen.dart';
 import 'package:musixflow/features/library/application/library_controller.dart';
 import 'package:musixflow/features/library/presentation/group_detail_screen.dart';

@@ -534,16 +534,12 @@
     "description": "Application brand used for the window title; keep MusicXFlow unchanged."
   },
   "libraryIntegrationPending": "Importing audio files is not available on this device in this development build yet.",
-  "equalizerIntegrationPending": "You can edit preset drafts here. These adjustments are not applied to audio yet.",
   "updatesNotConfigured": "Update checking is not configured for this build.",
   "storageLoadFailed": "Your saved library could not be opened. Nothing was deleted, but changes made now will not be kept.",
   "storageSaveFailed": "Your latest changes could not be saved. Check that your device has free space.",
   "permissionInfoBody": "MusicXFlow only asks to read the audio files on this device. It cannot see your photos or documents, and you can remove access at any time in the system settings.",
   "@libraryIntegrationPending": {
     "description": "Development notice on platforms where importing audio files has not been implemented yet."
-  },
-  "@equalizerIntegrationPending": {
-    "description": "Development notice distinguishing editable preset drafts from DSP applied to audio."
   },
   "@updatesNotConfigured": {
     "description": "Availability message when no update-feed service is configured for this build."
@@ -713,10 +709,6 @@
       }
     }
   },
-  "equalizerDraftNotice": "Draft only. Not applied to audio.",
-  "@equalizerDraftNotice": {
-    "description": "Compact landscape notice explaining that equalizer controls only edit drafts while audio processing is unavailable."
-  },
   "activePresetName": "Sound preset: {name}",
   "@activePresetName": {
     "description": "Tooltip identifying the equalizer preset shown in the compact toolbar, including full custom names.",
@@ -863,6 +855,92 @@
     "placeholders": {
       "design": {
         "type": "String"
+      }
+    }
+  },
+  "tuneBands": "Tune bands",
+  "@tuneBands": {
+    "description": "Entry and title of the screen that edits the frequency, width, and gain of each equalizer band."
+  },
+  "tuneBandsBody": "Frequency, width, and gain of each band",
+  "@tuneBandsBody": {
+    "description": "Explains what the band tuning screen edits."
+  },
+  "responseCurve": "Equalizer curve",
+  "@responseCurve": {
+    "description": "Accessible name of the chart that shows the gain at each frequency."
+  },
+  "bandFrequency": "Frequency",
+  "@bandFrequency": {
+    "description": "Center frequency of an equalizer band."
+  },
+  "bandGain": "Gain",
+  "@bandGain": {
+    "description": "Gain of an equalizer band."
+  },
+  "bandWidth": "Width (Q)",
+  "@bandWidth": {
+    "description": "Width of an equalizer band as a Q factor; a higher Q is narrower."
+  },
+  "shelfBelow": "Affect everything below (shelf)",
+  "@shelfBelow": {
+    "description": "Switch that turns the first equalizer band into a low shelf."
+  },
+  "shelfAbove": "Affect everything above (shelf)",
+  "@shelfAbove": {
+    "description": "Switch that turns the last equalizer band into a high shelf."
+  },
+  "resetBand": "Reset band",
+  "@resetBand": {
+    "description": "Returns one equalizer band to its standard frequency and width without gain."
+  },
+  "frequencyInHertz": "{value} Hz",
+  "@frequencyInHertz": {
+    "description": "Frequency below 1000 hertz.",
+    "placeholders": {
+      "value": {
+        "type": "double",
+        "format": "decimalPattern",
+        "description": "Frequency in hertz."
+      }
+    }
+  },
+  "frequencyInKilohertz": "{value} kHz",
+  "@frequencyInKilohertz": {
+    "description": "Frequency from 1000 hertz.",
+    "placeholders": {
+      "value": {
+        "type": "double",
+        "format": "decimalPattern",
+        "description": "Frequency in kilohertz."
+      }
+    }
+  },
+  "qFactor": "{value}",
+  "@qFactor": {
+    "description": "Q factor of an equalizer band.",
+    "placeholders": {
+      "value": {
+        "type": "double",
+        "format": "decimalPatternDigits",
+        "optionalParameters": {
+          "decimalDigits": 2
+        },
+        "description": "Q factor; display with two decimal digits."
+      }
+    }
+  },
+  "settingAnnouncement": "{name}: {value}",
+  "@settingAnnouncement": {
+    "description": "Announced by a screen reader when a slider changes.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "description": "Localized name of the setting."
+      },
+      "value": {
+        "type": "String",
+        "description": "Already localized value with its unit."
       }
     }
   }
