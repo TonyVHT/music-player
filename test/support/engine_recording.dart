@@ -27,12 +27,10 @@ class RecordedEngine {
 
   /// Both channels of what the engine sends to the device, as fast as it can
   /// process [samples], followed by the rate it chose.
-  /// [onOutputReady] runs before stopping clears the decoder parameters.
   Future<(Float32List, int)> record(
     List<double> samples, {
     required int sampleRate,
     EqualizerSettings? settings,
-    Future<void> Function(int outputRate)? onOutputReady,
   }) async {
     final output = File('${_directory.path}/output.pcm');
     await player.setAudioDriver('pcm');
@@ -46,7 +44,6 @@ class RecordedEngine {
     final completed = engine.completed.first;
     await engine.play();
     final outputRate = (await rate).sampleRate!;
-    await onOutputReady?.call(outputRate);
     await completed;
     // Closes the file.
     await player.stop();

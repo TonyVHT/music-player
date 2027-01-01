@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:mpv_audio_kit/mpv_audio_kit.dart' as mpv;
 
 import 'audio_engine.dart';
@@ -15,10 +17,28 @@ final class MpvAudioEngine
   /// Takes ownership of [player] and releases it through [dispose].
   MpvAudioEngine(mpv.PlayerApi player)
     : _player = player,
-      _equalizer = MpvEqualizer(player);
+      _equalizer = MpvEqualizer(player) {
+    // Observe even without a screen listening: source parameters are cleared
+    // between files, but new subscribers still need the last known rate.
+    _equalizerRateSubscription = _player.stream.audioParams
+        .expand<int>((params) => [?params.sampleRate])
+        .map(equalizerRateFor)
+        .distinct()
+        .listen(
+          (rate) {
+            _lastEqualizerRate = rate;
+            _equalizerRates.add(rate);
+          },
+          onError: _equalizerRates.addError,
+          onDone: _equalizerRates.close,
+        );
+  }
 
   final mpv.PlayerApi _player;
   final MpvEqualizer _equalizer;
+  final _equalizerRates = StreamController<int>.broadcast();
+  late final StreamSubscription<int> _equalizerRateSubscription;
+  int? _lastEqualizerRate;
 
   @override
   Stream<bool> get playWhenReady => _player.stream.playWhenReady;
@@ -134,15 +154,26 @@ final class MpvAudioEngine
       _execute(() => _equalizer.change(settings));
 
   @override
-  Stream<int> get equalizerRate => _player.stream.audioParams
-      .expand<int>((params) => [?params.sampleRate])
-      .map(equalizerRateFor)
-      .distinct();
+  Stream<int> get equalizerRate => Stream<int>.multi((events) {
+    if (_lastEqualizerRate case final rate?) events.add(rate);
+    final subscription = _equalizerRates.stream.listen(
+      events.add,
+      onError: events.addError,
+      onDone: events.close,
+    );
+    events
+      ..onPause = subscription.pause
+      ..onResume = subscription.resume
+      ..onCancel = subscription.cancel;
+  }, isBroadcast: true).distinct();
 
   @override
-  Future<void> dispose() {
+  Future<void> dispose() async {
     _equalizer.cancel();
-    return _execute(_player.dispose);
+    await _equalizerRateSubscription.cancel();
+    // Paused subscribers can defer the done event indefinitely.
+    unawaited(_equalizerRates.close());
+    await _execute(_player.dispose);
   }
 
   Future<void> _execute(Future<void> Function() operation) async {

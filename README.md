@@ -2,7 +2,7 @@
 
 An open-source music player with offline local playback, built for Android and iOS with Flutter.
 
-MusicXFlow is in early development. The prototype interface is integrated into the Flutter application, including library browsing, playlists, favorites, the player, queue, preset editing, and settings. Playback actions use the existing `AudioEngine` boundary. Collections, the queue, and settings are stored locally. On Android, the library is filled by scanning the device's music, including its covers. Import on iOS, audio processing, and device validation remain pending; there is no installable release yet. Engine adoption remains gated by `SPIKE-01`.
+MusicXFlow is in early development. The app includes library browsing, playlists, favorites, a player, queue, equalizer, and settings. Collections, the queue, and settings are stored locally. Android supports music discovery, artwork, and background playback. The ten-band equalizer applies to playback through `AudioEngine`. Import on iOS and physical-device validation remain pending; there is no published release yet. Engine adoption remains gated by `SPIKE-01`.
 
 The application starts with an empty library until the first scan. Fictional metadata and fake audio engines are confined to tests. See the [interface integration inventory](docs/interface-integration.md) for implemented interactions, verification, and remaining integrations.
 
@@ -26,7 +26,7 @@ Google Play is the initial distribution target. iOS is a technical target; App S
 
 Start with the [project specification](docs/README.md). Development rules are in [coding standards](docs/coding-standards.md), and verification requirements are in [testing strategy](docs/testing-strategy.md).
 
-Build and installation instructions will be completed as the toolchain and platform builds are validated. Feature tests and release/device evidence remain pending.
+The [development commands](docs/testing-strategy.md#checks-by-stage) match CI. Unit and widget tests run on the host; native release builds and physical-device validation remain pending.
 
 ## Contributing
 
