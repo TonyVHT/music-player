@@ -1,9 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/artwork_provider.dart';
+import '../../../app/audio_engine_provider.dart';
 import '../../../app/error_reporting.dart';
 import '../../../app/persistence.dart';
 import '../../../app/storage_availability_provider.dart';
+import '../../../core/audio/audio_probe.dart';
 import '../domain/music_source.dart';
 import '../domain/track_scan_repository.dart';
 import 'library_controller.dart';
@@ -58,6 +62,7 @@ class LibraryScanController extends Notifier<LibraryScanState> {
     if (source == null || repositories == null || _isRunning) return;
     _isRunning = true;
     _isCanceled = false;
+    AudioProbe? probe;
     try {
       final access = await source.requestAccess();
       if (!ref.mounted) return;
@@ -69,7 +74,9 @@ class LibraryScanController extends Notifier<LibraryScanState> {
         return;
       }
       state = const LibraryScanState(LibraryScanStatus.scanning);
-      final summary = await LibraryScanner(source, repositories.trackScan).scan(
+      probe = ref.read(audioProbeFactoryProvider)();
+      final scanner = LibraryScanner(source, repositories.trackScan, probe);
+      final summary = await scanner.scan(
         onProgress: (foundCount) {
           if (!ref.mounted) return;
           state = LibraryScanState(
@@ -103,6 +110,15 @@ class LibraryScanController extends Notifier<LibraryScanState> {
       }
     } finally {
       _isRunning = false;
+      if (probe != null) unawaited(_disposeProbe(probe));
+    }
+  }
+
+  static Future<void> _disposeProbe(AudioProbe probe) async {
+    try {
+      await probe.dispose();
+    } catch (error, stack) {
+      reportError(error, stack, 'while releasing the audio probe');
     }
   }
 

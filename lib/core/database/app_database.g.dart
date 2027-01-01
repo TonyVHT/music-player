@@ -151,6 +151,37 @@ class Tracks extends Table with TableInfo<Tracks, TrackRow> {
     $customConstraints: 'NOT NULL DEFAULT FALSE',
     defaultValue: const CustomExpression('FALSE'),
   );
+  static const VerificationMeta _revisionMeta = const VerificationMeta(
+    'revision',
+  );
+  late final GeneratedColumn<String> revision = GeneratedColumn<String>(
+    'revision',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: '',
+  );
+  static const VerificationMeta _codecMeta = const VerificationMeta('codec');
+  late final GeneratedColumn<String> codec = GeneratedColumn<String>(
+    'codec',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: '',
+  );
+  static const VerificationMeta _containerMeta = const VerificationMeta(
+    'container',
+  );
+  late final GeneratedColumn<String> container = GeneratedColumn<String>(
+    'container',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: '',
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -167,6 +198,9 @@ class Tracks extends Table with TableInfo<Tracks, TrackRow> {
     mediaId,
     filePath,
     imported,
+    revision,
+    codec,
+    container,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -283,6 +317,24 @@ class Tracks extends Table with TableInfo<Tracks, TrackRow> {
         imported.isAcceptableOrUnknown(data['imported']!, _importedMeta),
       );
     }
+    if (data.containsKey('revision')) {
+      context.handle(
+        _revisionMeta,
+        revision.isAcceptableOrUnknown(data['revision']!, _revisionMeta),
+      );
+    }
+    if (data.containsKey('codec')) {
+      context.handle(
+        _codecMeta,
+        codec.isAcceptableOrUnknown(data['codec']!, _codecMeta),
+      );
+    }
+    if (data.containsKey('container')) {
+      context.handle(
+        _containerMeta,
+        container.isAcceptableOrUnknown(data['container']!, _containerMeta),
+      );
+    }
     return context;
   }
 
@@ -352,6 +404,18 @@ class Tracks extends Table with TableInfo<Tracks, TrackRow> {
         DriftSqlType.bool,
         data['${effectivePrefix}imported'],
       )!,
+      revision: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}revision'],
+      ),
+      codec: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}codec'],
+      ),
+      container: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}container'],
+      ),
     );
   }
 
@@ -387,6 +451,12 @@ class TrackRow extends DataClass implements Insertable<TrackRow> {
   /// Relative to the volume. Identifies the file once that index is rebuilt.
   final String? filePath;
   final bool imported;
+
+  /// What the engine found in the file when it had this revision. A null codec
+  /// means that it has not been checked or could not be read.
+  final String? revision;
+  final String? codec;
+  final String? container;
   const TrackRow({
     required this.id,
     this.source,
@@ -402,6 +472,9 @@ class TrackRow extends DataClass implements Insertable<TrackRow> {
     this.mediaId,
     this.filePath,
     required this.imported,
+    this.revision,
+    this.codec,
+    this.container,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -432,6 +505,15 @@ class TrackRow extends DataClass implements Insertable<TrackRow> {
       map['file_path'] = Variable<String>(filePath);
     }
     map['imported'] = Variable<bool>(imported);
+    if (!nullToAbsent || revision != null) {
+      map['revision'] = Variable<String>(revision);
+    }
+    if (!nullToAbsent || codec != null) {
+      map['codec'] = Variable<String>(codec);
+    }
+    if (!nullToAbsent || container != null) {
+      map['container'] = Variable<String>(container);
+    }
     return map;
   }
 
@@ -463,6 +545,15 @@ class TrackRow extends DataClass implements Insertable<TrackRow> {
           ? const Value.absent()
           : Value(filePath),
       imported: Value(imported),
+      revision: revision == null && nullToAbsent
+          ? const Value.absent()
+          : Value(revision),
+      codec: codec == null && nullToAbsent
+          ? const Value.absent()
+          : Value(codec),
+      container: container == null && nullToAbsent
+          ? const Value.absent()
+          : Value(container),
     );
   }
 
@@ -486,6 +577,9 @@ class TrackRow extends DataClass implements Insertable<TrackRow> {
       mediaId: serializer.fromJson<int?>(json['media_id']),
       filePath: serializer.fromJson<String?>(json['file_path']),
       imported: serializer.fromJson<bool>(json['imported']),
+      revision: serializer.fromJson<String?>(json['revision']),
+      codec: serializer.fromJson<String?>(json['codec']),
+      container: serializer.fromJson<String?>(json['container']),
     );
   }
   @override
@@ -506,6 +600,9 @@ class TrackRow extends DataClass implements Insertable<TrackRow> {
       'media_id': serializer.toJson<int?>(mediaId),
       'file_path': serializer.toJson<String?>(filePath),
       'imported': serializer.toJson<bool>(imported),
+      'revision': serializer.toJson<String?>(revision),
+      'codec': serializer.toJson<String?>(codec),
+      'container': serializer.toJson<String?>(container),
     };
   }
 
@@ -524,6 +621,9 @@ class TrackRow extends DataClass implements Insertable<TrackRow> {
     Value<int?> mediaId = const Value.absent(),
     Value<String?> filePath = const Value.absent(),
     bool? imported,
+    Value<String?> revision = const Value.absent(),
+    Value<String?> codec = const Value.absent(),
+    Value<String?> container = const Value.absent(),
   }) => TrackRow(
     id: id ?? this.id,
     source: source.present ? source.value : this.source,
@@ -541,6 +641,9 @@ class TrackRow extends DataClass implements Insertable<TrackRow> {
     mediaId: mediaId.present ? mediaId.value : this.mediaId,
     filePath: filePath.present ? filePath.value : this.filePath,
     imported: imported ?? this.imported,
+    revision: revision.present ? revision.value : this.revision,
+    codec: codec.present ? codec.value : this.codec,
+    container: container.present ? container.value : this.container,
   );
   TrackRow copyWithCompanion(TracksCompanion data) {
     return TrackRow(
@@ -566,6 +669,9 @@ class TrackRow extends DataClass implements Insertable<TrackRow> {
       mediaId: data.mediaId.present ? data.mediaId.value : this.mediaId,
       filePath: data.filePath.present ? data.filePath.value : this.filePath,
       imported: data.imported.present ? data.imported.value : this.imported,
+      revision: data.revision.present ? data.revision.value : this.revision,
+      codec: data.codec.present ? data.codec.value : this.codec,
+      container: data.container.present ? data.container.value : this.container,
     );
   }
 
@@ -585,7 +691,10 @@ class TrackRow extends DataClass implements Insertable<TrackRow> {
           ..write('storageVolumeId: $storageVolumeId, ')
           ..write('mediaId: $mediaId, ')
           ..write('filePath: $filePath, ')
-          ..write('imported: $imported')
+          ..write('imported: $imported, ')
+          ..write('revision: $revision, ')
+          ..write('codec: $codec, ')
+          ..write('container: $container')
           ..write(')'))
         .toString();
   }
@@ -606,6 +715,9 @@ class TrackRow extends DataClass implements Insertable<TrackRow> {
     mediaId,
     filePath,
     imported,
+    revision,
+    codec,
+    container,
   );
   @override
   bool operator ==(Object other) =>
@@ -624,7 +736,10 @@ class TrackRow extends DataClass implements Insertable<TrackRow> {
           other.storageVolumeId == this.storageVolumeId &&
           other.mediaId == this.mediaId &&
           other.filePath == this.filePath &&
-          other.imported == this.imported);
+          other.imported == this.imported &&
+          other.revision == this.revision &&
+          other.codec == this.codec &&
+          other.container == this.container);
 }
 
 class TracksCompanion extends UpdateCompanion<TrackRow> {
@@ -642,6 +757,9 @@ class TracksCompanion extends UpdateCompanion<TrackRow> {
   final Value<int?> mediaId;
   final Value<String?> filePath;
   final Value<bool> imported;
+  final Value<String?> revision;
+  final Value<String?> codec;
+  final Value<String?> container;
   const TracksCompanion({
     this.id = const Value.absent(),
     this.source = const Value.absent(),
@@ -657,6 +775,9 @@ class TracksCompanion extends UpdateCompanion<TrackRow> {
     this.mediaId = const Value.absent(),
     this.filePath = const Value.absent(),
     this.imported = const Value.absent(),
+    this.revision = const Value.absent(),
+    this.codec = const Value.absent(),
+    this.container = const Value.absent(),
   });
   TracksCompanion.insert({
     this.id = const Value.absent(),
@@ -673,6 +794,9 @@ class TracksCompanion extends UpdateCompanion<TrackRow> {
     this.mediaId = const Value.absent(),
     this.filePath = const Value.absent(),
     this.imported = const Value.absent(),
+    this.revision = const Value.absent(),
+    this.codec = const Value.absent(),
+    this.container = const Value.absent(),
   }) : title = Value(title),
        artist = Value(artist),
        album = Value(album),
@@ -693,6 +817,9 @@ class TracksCompanion extends UpdateCompanion<TrackRow> {
     Expression<int>? mediaId,
     Expression<String>? filePath,
     Expression<bool>? imported,
+    Expression<String>? revision,
+    Expression<String>? codec,
+    Expression<String>? container,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -709,6 +836,9 @@ class TracksCompanion extends UpdateCompanion<TrackRow> {
       if (mediaId != null) 'media_id': mediaId,
       if (filePath != null) 'file_path': filePath,
       if (imported != null) 'imported': imported,
+      if (revision != null) 'revision': revision,
+      if (codec != null) 'codec': codec,
+      if (container != null) 'container': container,
     });
   }
 
@@ -727,6 +857,9 @@ class TracksCompanion extends UpdateCompanion<TrackRow> {
     Value<int?>? mediaId,
     Value<String?>? filePath,
     Value<bool>? imported,
+    Value<String?>? revision,
+    Value<String?>? codec,
+    Value<String?>? container,
   }) {
     return TracksCompanion(
       id: id ?? this.id,
@@ -743,6 +876,9 @@ class TracksCompanion extends UpdateCompanion<TrackRow> {
       mediaId: mediaId ?? this.mediaId,
       filePath: filePath ?? this.filePath,
       imported: imported ?? this.imported,
+      revision: revision ?? this.revision,
+      codec: codec ?? this.codec,
+      container: container ?? this.container,
     );
   }
 
@@ -791,6 +927,15 @@ class TracksCompanion extends UpdateCompanion<TrackRow> {
     if (imported.present) {
       map['imported'] = Variable<bool>(imported.value);
     }
+    if (revision.present) {
+      map['revision'] = Variable<String>(revision.value);
+    }
+    if (codec.present) {
+      map['codec'] = Variable<String>(codec.value);
+    }
+    if (container.present) {
+      map['container'] = Variable<String>(container.value);
+    }
     return map;
   }
 
@@ -810,7 +955,10 @@ class TracksCompanion extends UpdateCompanion<TrackRow> {
           ..write('storageVolumeId: $storageVolumeId, ')
           ..write('mediaId: $mediaId, ')
           ..write('filePath: $filePath, ')
-          ..write('imported: $imported')
+          ..write('imported: $imported, ')
+          ..write('revision: $revision, ')
+          ..write('codec: $codec, ')
+          ..write('container: $container')
           ..write(')'))
         .toString();
   }
@@ -3109,6 +3257,37 @@ class ScannedTracks extends Table
     requiredDuringInsert: true,
     $customConstraints: 'NOT NULL',
   );
+  static const VerificationMeta _revisionMeta = const VerificationMeta(
+    'revision',
+  );
+  late final GeneratedColumn<String> revision = GeneratedColumn<String>(
+    'revision',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: '',
+  );
+  static const VerificationMeta _codecMeta = const VerificationMeta('codec');
+  late final GeneratedColumn<String> codec = GeneratedColumn<String>(
+    'codec',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: '',
+  );
+  static const VerificationMeta _containerMeta = const VerificationMeta(
+    'container',
+  );
+  late final GeneratedColumn<String> container = GeneratedColumn<String>(
+    'container',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: '',
+  );
   @override
   List<GeneratedColumn> get $columns => [
     storageVolumeId,
@@ -3125,6 +3304,9 @@ class ScannedTracks extends Table
     trackNumber,
     art,
     addedAtSeconds,
+    revision,
+    codec,
+    container,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -3259,6 +3441,24 @@ class ScannedTracks extends Table
     } else if (isInserting) {
       context.missing(_addedAtSecondsMeta);
     }
+    if (data.containsKey('revision')) {
+      context.handle(
+        _revisionMeta,
+        revision.isAcceptableOrUnknown(data['revision']!, _revisionMeta),
+      );
+    }
+    if (data.containsKey('codec')) {
+      context.handle(
+        _codecMeta,
+        codec.isAcceptableOrUnknown(data['codec']!, _codecMeta),
+      );
+    }
+    if (data.containsKey('container')) {
+      context.handle(
+        _containerMeta,
+        container.isAcceptableOrUnknown(data['container']!, _containerMeta),
+      );
+    }
     return context;
   }
 
@@ -3324,6 +3524,18 @@ class ScannedTracks extends Table
         DriftSqlType.int,
         data['${effectivePrefix}added_at_seconds'],
       )!,
+      revision: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}revision'],
+      ),
+      codec: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}codec'],
+      ),
+      container: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}container'],
+      ),
     );
   }
 
@@ -3359,6 +3571,9 @@ class ScannedTrackRow extends DataClass implements Insertable<ScannedTrackRow> {
   final int? trackNumber;
   final int art;
   final int addedAtSeconds;
+  final String? revision;
+  final String? codec;
+  final String? container;
   const ScannedTrackRow({
     required this.storageVolumeId,
     required this.mediaId,
@@ -3374,6 +3589,9 @@ class ScannedTrackRow extends DataClass implements Insertable<ScannedTrackRow> {
     this.trackNumber,
     required this.art,
     required this.addedAtSeconds,
+    this.revision,
+    this.codec,
+    this.container,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -3398,6 +3616,15 @@ class ScannedTrackRow extends DataClass implements Insertable<ScannedTrackRow> {
     }
     map['art'] = Variable<int>(art);
     map['added_at_seconds'] = Variable<int>(addedAtSeconds);
+    if (!nullToAbsent || revision != null) {
+      map['revision'] = Variable<String>(revision);
+    }
+    if (!nullToAbsent || codec != null) {
+      map['codec'] = Variable<String>(codec);
+    }
+    if (!nullToAbsent || container != null) {
+      map['container'] = Variable<String>(container);
+    }
     return map;
   }
 
@@ -3423,6 +3650,15 @@ class ScannedTrackRow extends DataClass implements Insertable<ScannedTrackRow> {
           : Value(trackNumber),
       art: Value(art),
       addedAtSeconds: Value(addedAtSeconds),
+      revision: revision == null && nullToAbsent
+          ? const Value.absent()
+          : Value(revision),
+      codec: codec == null && nullToAbsent
+          ? const Value.absent()
+          : Value(codec),
+      container: container == null && nullToAbsent
+          ? const Value.absent()
+          : Value(container),
     );
   }
 
@@ -3446,6 +3682,9 @@ class ScannedTrackRow extends DataClass implements Insertable<ScannedTrackRow> {
       trackNumber: serializer.fromJson<int?>(json['track_number']),
       art: serializer.fromJson<int>(json['art']),
       addedAtSeconds: serializer.fromJson<int>(json['added_at_seconds']),
+      revision: serializer.fromJson<String?>(json['revision']),
+      codec: serializer.fromJson<String?>(json['codec']),
+      container: serializer.fromJson<String?>(json['container']),
     );
   }
   @override
@@ -3466,6 +3705,9 @@ class ScannedTrackRow extends DataClass implements Insertable<ScannedTrackRow> {
       'track_number': serializer.toJson<int?>(trackNumber),
       'art': serializer.toJson<int>(art),
       'added_at_seconds': serializer.toJson<int>(addedAtSeconds),
+      'revision': serializer.toJson<String?>(revision),
+      'codec': serializer.toJson<String?>(codec),
+      'container': serializer.toJson<String?>(container),
     };
   }
 
@@ -3484,6 +3726,9 @@ class ScannedTrackRow extends DataClass implements Insertable<ScannedTrackRow> {
     Value<int?> trackNumber = const Value.absent(),
     int? art,
     int? addedAtSeconds,
+    Value<String?> revision = const Value.absent(),
+    Value<String?> codec = const Value.absent(),
+    Value<String?> container = const Value.absent(),
   }) => ScannedTrackRow(
     storageVolumeId: storageVolumeId ?? this.storageVolumeId,
     mediaId: mediaId ?? this.mediaId,
@@ -3499,6 +3744,9 @@ class ScannedTrackRow extends DataClass implements Insertable<ScannedTrackRow> {
     trackNumber: trackNumber.present ? trackNumber.value : this.trackNumber,
     art: art ?? this.art,
     addedAtSeconds: addedAtSeconds ?? this.addedAtSeconds,
+    revision: revision.present ? revision.value : this.revision,
+    codec: codec.present ? codec.value : this.codec,
+    container: container.present ? container.value : this.container,
   );
   ScannedTrackRow copyWithCompanion(ScannedTracksCompanion data) {
     return ScannedTrackRow(
@@ -3526,6 +3774,9 @@ class ScannedTrackRow extends DataClass implements Insertable<ScannedTrackRow> {
       addedAtSeconds: data.addedAtSeconds.present
           ? data.addedAtSeconds.value
           : this.addedAtSeconds,
+      revision: data.revision.present ? data.revision.value : this.revision,
+      codec: data.codec.present ? data.codec.value : this.codec,
+      container: data.container.present ? data.container.value : this.container,
     );
   }
 
@@ -3545,7 +3796,10 @@ class ScannedTrackRow extends DataClass implements Insertable<ScannedTrackRow> {
           ..write('durationSeconds: $durationSeconds, ')
           ..write('trackNumber: $trackNumber, ')
           ..write('art: $art, ')
-          ..write('addedAtSeconds: $addedAtSeconds')
+          ..write('addedAtSeconds: $addedAtSeconds, ')
+          ..write('revision: $revision, ')
+          ..write('codec: $codec, ')
+          ..write('container: $container')
           ..write(')'))
         .toString();
   }
@@ -3566,6 +3820,9 @@ class ScannedTrackRow extends DataClass implements Insertable<ScannedTrackRow> {
     trackNumber,
     art,
     addedAtSeconds,
+    revision,
+    codec,
+    container,
   );
   @override
   bool operator ==(Object other) =>
@@ -3584,7 +3841,10 @@ class ScannedTrackRow extends DataClass implements Insertable<ScannedTrackRow> {
           other.durationSeconds == this.durationSeconds &&
           other.trackNumber == this.trackNumber &&
           other.art == this.art &&
-          other.addedAtSeconds == this.addedAtSeconds);
+          other.addedAtSeconds == this.addedAtSeconds &&
+          other.revision == this.revision &&
+          other.codec == this.codec &&
+          other.container == this.container);
 }
 
 class ScannedTracksCompanion extends UpdateCompanion<ScannedTrackRow> {
@@ -3602,6 +3862,9 @@ class ScannedTracksCompanion extends UpdateCompanion<ScannedTrackRow> {
   final Value<int?> trackNumber;
   final Value<int> art;
   final Value<int> addedAtSeconds;
+  final Value<String?> revision;
+  final Value<String?> codec;
+  final Value<String?> container;
   const ScannedTracksCompanion({
     this.storageVolumeId = const Value.absent(),
     this.mediaId = const Value.absent(),
@@ -3617,6 +3880,9 @@ class ScannedTracksCompanion extends UpdateCompanion<ScannedTrackRow> {
     this.trackNumber = const Value.absent(),
     this.art = const Value.absent(),
     this.addedAtSeconds = const Value.absent(),
+    this.revision = const Value.absent(),
+    this.codec = const Value.absent(),
+    this.container = const Value.absent(),
   });
   ScannedTracksCompanion.insert({
     required String storageVolumeId,
@@ -3633,6 +3899,9 @@ class ScannedTracksCompanion extends UpdateCompanion<ScannedTrackRow> {
     this.trackNumber = const Value.absent(),
     required int art,
     required int addedAtSeconds,
+    this.revision = const Value.absent(),
+    this.codec = const Value.absent(),
+    this.container = const Value.absent(),
   }) : storageVolumeId = Value(storageVolumeId),
        mediaId = Value(mediaId),
        source = Value(source),
@@ -3659,6 +3928,9 @@ class ScannedTracksCompanion extends UpdateCompanion<ScannedTrackRow> {
     Expression<int>? trackNumber,
     Expression<int>? art,
     Expression<int>? addedAtSeconds,
+    Expression<String>? revision,
+    Expression<String>? codec,
+    Expression<String>? container,
   }) {
     return RawValuesInsertable({
       if (storageVolumeId != null) 'storage_volume_id': storageVolumeId,
@@ -3675,6 +3947,9 @@ class ScannedTracksCompanion extends UpdateCompanion<ScannedTrackRow> {
       if (trackNumber != null) 'track_number': trackNumber,
       if (art != null) 'art': art,
       if (addedAtSeconds != null) 'added_at_seconds': addedAtSeconds,
+      if (revision != null) 'revision': revision,
+      if (codec != null) 'codec': codec,
+      if (container != null) 'container': container,
     });
   }
 
@@ -3693,6 +3968,9 @@ class ScannedTracksCompanion extends UpdateCompanion<ScannedTrackRow> {
     Value<int?>? trackNumber,
     Value<int>? art,
     Value<int>? addedAtSeconds,
+    Value<String?>? revision,
+    Value<String?>? codec,
+    Value<String?>? container,
   }) {
     return ScannedTracksCompanion(
       storageVolumeId: storageVolumeId ?? this.storageVolumeId,
@@ -3709,6 +3987,9 @@ class ScannedTracksCompanion extends UpdateCompanion<ScannedTrackRow> {
       trackNumber: trackNumber ?? this.trackNumber,
       art: art ?? this.art,
       addedAtSeconds: addedAtSeconds ?? this.addedAtSeconds,
+      revision: revision ?? this.revision,
+      codec: codec ?? this.codec,
+      container: container ?? this.container,
     );
   }
 
@@ -3757,6 +4038,15 @@ class ScannedTracksCompanion extends UpdateCompanion<ScannedTrackRow> {
     if (addedAtSeconds.present) {
       map['added_at_seconds'] = Variable<int>(addedAtSeconds.value);
     }
+    if (revision.present) {
+      map['revision'] = Variable<String>(revision.value);
+    }
+    if (codec.present) {
+      map['codec'] = Variable<String>(codec.value);
+    }
+    if (container.present) {
+      map['container'] = Variable<String>(container.value);
+    }
     return map;
   }
 
@@ -3776,7 +4066,10 @@ class ScannedTracksCompanion extends UpdateCompanion<ScannedTrackRow> {
           ..write('durationSeconds: $durationSeconds, ')
           ..write('trackNumber: $trackNumber, ')
           ..write('art: $art, ')
-          ..write('addedAtSeconds: $addedAtSeconds')
+          ..write('addedAtSeconds: $addedAtSeconds, ')
+          ..write('revision: $revision, ')
+          ..write('codec: $codec, ')
+          ..write('container: $container')
           ..write(')'))
         .toString();
   }
@@ -6479,9 +6772,23 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     );
   }
 
+  Selectable<KnownFormatsResult> knownFormats(String files, String? volumeId) {
+    return customSelect(
+      'SELECT tracks.file_path, tracks.codec, tracks.container FROM json_each(?1) AS item JOIN tracks ON tracks.file_path = CAST(item.value ->> 0 AS TEXT) AND tracks.revision = CAST(item.value ->> 1 AS TEXT) WHERE tracks.storage_volume_id = ?2 AND tracks.codec IS NOT NULL AND tracks.container IS NOT NULL',
+      variables: [Variable<String>(files), Variable<String>(volumeId)],
+      readsFrom: {this.tracks},
+    ).map(
+      (QueryRow row) => KnownFormatsResult(
+        filePath: row.readNullable<String>('file_path'),
+        codec: row.readNullable<String>('codec'),
+        container: row.readNullable<String>('container'),
+      ),
+    );
+  }
+
   Future<int> insertScannedTracks(String volumeId, String rows) {
     return customInsert(
-      'INSERT INTO scanned_tracks (storage_volume_id, media_id, source, file_path, title, artist, album, album_artist, genre, duration_seconds, track_number, art, added_at_seconds) SELECT ?1, CAST(item.value ->> 0 AS INTEGER), CAST(item.value ->> 1 AS TEXT), CAST(item.value ->> 2 AS TEXT), CAST(item.value ->> 3 AS TEXT), CAST(item.value ->> 4 AS TEXT), CAST(item.value ->> 5 AS TEXT), CAST(item.value ->> 6 AS TEXT), CAST(item.value ->> 7 AS TEXT), CAST(item.value ->> 8 AS INTEGER), CAST(item.value ->> 9 AS INTEGER), CAST(item.value ->> 10 AS INTEGER), CAST(item.value ->> 11 AS INTEGER) FROM json_each(?2) AS item',
+      'INSERT INTO scanned_tracks (storage_volume_id, media_id, source, file_path, title, artist, album, album_artist, genre, duration_seconds, track_number, art, added_at_seconds, revision, codec, container) SELECT ?1, CAST(item.value ->> 0 AS INTEGER), CAST(item.value ->> 1 AS TEXT), CAST(item.value ->> 2 AS TEXT), CAST(item.value ->> 3 AS TEXT), CAST(item.value ->> 4 AS TEXT), CAST(item.value ->> 5 AS TEXT), CAST(item.value ->> 6 AS TEXT), CAST(item.value ->> 7 AS TEXT), CAST(item.value ->> 8 AS INTEGER), CAST(item.value ->> 9 AS INTEGER), CAST(item.value ->> 10 AS INTEGER), CAST(item.value ->> 11 AS INTEGER), CAST(item.value ->> 12 AS TEXT), CAST(item.value ->> 13 AS TEXT), CAST(item.value ->> 14 AS TEXT) FROM json_each(?2) AS item',
       variables: [Variable<String>(volumeId), Variable<String>(rows)],
       updates: {this.scannedTracks},
     );
@@ -6525,7 +6832,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
 
   Future<int> updateMatchedTracks(String volumeId) {
     return customUpdate(
-      'UPDATE tracks SET source = scanned.source, title = scanned.title, artist = scanned.artist, album = scanned.album, album_artist = scanned.album_artist, genre = scanned.genre, duration_seconds = scanned.duration_seconds, track_number = scanned.track_number, art = scanned.art, media_id = scanned.media_id, file_path = scanned.file_path FROM scanned_tracks AS scanned WHERE scanned.track_id = tracks.id AND scanned.storage_volume_id = ?1 AND (tracks.source, tracks.title, tracks.artist, tracks.album, tracks.album_artist, tracks.genre, tracks.duration_seconds, tracks.track_number, tracks.art, tracks.media_id, tracks.file_path) IS NOT (scanned.source, scanned.title, scanned.artist, scanned.album, scanned.album_artist, scanned.genre, scanned.duration_seconds, scanned.track_number, scanned.art, scanned.media_id, scanned.file_path)',
+      'UPDATE tracks SET source = scanned.source, title = scanned.title, artist = scanned.artist, album = scanned.album, album_artist = scanned.album_artist, genre = scanned.genre, duration_seconds = scanned.duration_seconds, track_number = scanned.track_number, art = scanned.art, media_id = scanned.media_id, file_path = scanned.file_path, revision = scanned.revision, codec = scanned.codec, container = scanned.container FROM scanned_tracks AS scanned WHERE scanned.track_id = tracks.id AND scanned.storage_volume_id = ?1 AND (tracks.source, tracks.title, tracks.artist, tracks.album, tracks.album_artist, tracks.genre, tracks.duration_seconds, tracks.track_number, tracks.art, tracks.media_id, tracks.file_path, tracks.revision, tracks.codec, tracks.container) IS NOT (scanned.source, scanned.title, scanned.artist, scanned.album, scanned.album_artist, scanned.genre, scanned.duration_seconds, scanned.track_number, scanned.art, scanned.media_id, scanned.file_path, scanned.revision, scanned.codec, scanned.container)',
       variables: [Variable<String>(volumeId)],
       updates: {this.tracks},
       updateKind: UpdateKind.update,
@@ -6534,7 +6841,15 @@ abstract class _$AppDatabase extends GeneratedDatabase {
 
   Selectable<int> newTrackCount(String volumeIds) {
     return customSelect(
-      'SELECT COUNT(*) AS _c0 FROM scanned_tracks WHERE track_id IS NULL AND storage_volume_id IN (SELECT item.value FROM json_each(?1) AS item)',
+      'SELECT COUNT(*) AS _c0 FROM scanned_tracks WHERE track_id IS NULL AND codec IS NOT NULL AND storage_volume_id IN (SELECT item.value FROM json_each(?1) AS item)',
+      variables: [Variable<String>(volumeIds)],
+      readsFrom: {this.scannedTracks},
+    ).map((QueryRow row) => row.read<int>('_c0'));
+  }
+
+  Selectable<int> skippedTrackCount(String volumeIds) {
+    return customSelect(
+      'SELECT COUNT(*) AS _c0 FROM scanned_tracks WHERE track_id IS NULL AND codec IS NULL AND storage_volume_id IN (SELECT item.value FROM json_each(?1) AS item)',
       variables: [Variable<String>(volumeIds)],
       readsFrom: {this.scannedTracks},
     ).map((QueryRow row) => row.read<int>('_c0'));
@@ -6542,7 +6857,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
 
   Future<int> insertNewTracks(String volumeIds) {
     return customInsert(
-      'INSERT INTO tracks (storage_volume_id, media_id, source, file_path, title, artist, album, album_artist, genre, duration_seconds, track_number, art) SELECT storage_volume_id, media_id, source, file_path, title, artist, album, album_artist, genre, duration_seconds, track_number, art FROM scanned_tracks WHERE track_id IS NULL AND storage_volume_id IN (SELECT item.value FROM json_each(?1) AS item) ORDER BY added_at_seconds, media_id',
+      'INSERT INTO tracks (storage_volume_id, media_id, source, file_path, title, artist, album, album_artist, genre, duration_seconds, track_number, art, revision, codec, container) SELECT storage_volume_id, media_id, source, file_path, title, artist, album, album_artist, genre, duration_seconds, track_number, art, revision, codec, container FROM scanned_tracks WHERE track_id IS NULL AND codec IS NOT NULL AND storage_volume_id IN (SELECT item.value FROM json_each(?1) AS item) ORDER BY added_at_seconds, media_id',
       variables: [Variable<String>(volumeIds)],
       updates: {this.tracks},
     );
@@ -6650,4 +6965,11 @@ class AllPlaylistTracksResult {
   final String playlistId;
   final int trackId;
   AllPlaylistTracksResult({required this.playlistId, required this.trackId});
+}
+
+class KnownFormatsResult {
+  final String? filePath;
+  final String? codec;
+  final String? container;
+  KnownFormatsResult({this.filePath, this.codec, this.container});
 }

@@ -1,5 +1,6 @@
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:musixflow/core/audio/audio_probe.dart';
 import 'package:musixflow/core/database/app_database.dart';
 import 'package:musixflow/core/music/music_models.dart';
 import 'package:musixflow/features/library/data/repositories/drift_library_repository.dart';
@@ -9,9 +10,11 @@ import 'package:musixflow/features/library/domain/music_source.dart';
 import 'package:musixflow/features/library/domain/track_scan_repository.dart';
 
 import '../../../../support/database_fixture.dart';
+import '../../../../support/fake_audio_probe.dart';
 import '../../../../support/fake_music_source.dart';
 
 const _phone = 'external_primary', _card = '1234-abcd';
+const _alac = AudioFormat(codec: 'alac', container: 'mov,mp4');
 
 void main() {
   late AppDatabase database;
@@ -28,10 +31,14 @@ void main() {
     Map<String, List<DiscoveredTrack>> files, {
     String version = 'v1',
     bool confirmsRemovals = true,
+    Set<int> unreadable = const {},
   }) async {
     await scans.begin();
     for (final MapEntry(key: volume, value: tracks) in files.entries) {
-      await scans.stage(volume, tracks);
+      await scans.stage(volume, tracks, {
+        for (final track in tracks)
+          if (!unreadable.contains(track.mediaId)) track.filePath: _alac,
+      });
     }
     return scans.commit([
       for (final volume in files.keys)
@@ -88,6 +95,52 @@ void main() {
       'Song 2': before['Song 2'],
     });
     expect((await library.loadCollections()).favorites, favorites.favorites);
+  });
+
+  test('an unreadable file is skipped until it can be read', () async {
+    final files = {
+      _phone: [discovered(1), discovered(2)],
+    };
+    final first = await scan(files, unreadable: {2});
+    expect((first.added, first.skipped), (1, 1));
+    expect((await idsByTitle()).keys, {'Song 1'});
+
+    final second = await scan(files);
+    expect((second.added, second.skipped), (1, 0));
+    expect((await idsByTitle()).keys, {'Song 1', 'Song 2'});
+  });
+
+  test('a stored track that becomes unreadable keeps its references', () async {
+    await scan({
+      _phone: [discovered(1)],
+    });
+    final ids = await idsByTitle();
+    final damaged = [discovered(1, revision: '2')];
+
+    final summary = await scan({_phone: damaged}, unreadable: {1});
+
+    expect((summary.added, summary.removed, summary.skipped), (0, 0, 0));
+    expect(await idsByTitle(), ids);
+    // Every scan checks it again.
+    expect(await scans.knownFormats(_phone, damaged), isEmpty);
+  });
+
+  test('a format is known while its file stays the same', () async {
+    await scan({
+      _phone: [discovered(1), discovered(2), discovered(3)],
+      _card: [discovered(4)],
+    });
+
+    final known = await scans.knownFormats(_phone, [
+      discovered(1),
+      discovered(2, revision: '2'),
+      discovered(3, path: 'Music/renamed.mp3'),
+      discovered(4),
+    ]);
+
+    expect(known.keys, {'Music/1.mp3'});
+    final format = known.values.single;
+    expect((format.codec, format.container), (_alac.codec, _alac.container));
   });
 
   test('a confirmed removal cleans every reference', () async {
@@ -211,7 +264,11 @@ void main() {
 
   test('an interrupted scan leaves nothing for the next one', () async {
     await scans.begin();
-    await scans.stage(_phone, [discovered(9, title: 'Abandoned')]);
+    await scans.stage(
+      _phone,
+      [discovered(9, title: 'Abandoned')],
+      const {'Music/9.mp3': mp3Format},
+    );
 
     await scan({
       _phone: [discovered(1)],

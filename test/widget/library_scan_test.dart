@@ -3,8 +3,10 @@ import 'dart:async';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:musixflow/app/audio_engine_provider.dart';
 import 'package:musixflow/app/persistence.dart';
 import 'package:musixflow/app/preferences.dart';
+import 'package:musixflow/core/audio/audio_probe.dart';
 import 'package:musixflow/core/music/music_models.dart';
 import 'package:musixflow/features/equalizer/domain/equalizer_repository.dart';
 import 'package:musixflow/features/equalizer/domain/equalizer_state.dart';
@@ -16,6 +18,7 @@ import 'package:musixflow/features/library/presentation/import_screen.dart';
 import 'package:musixflow/features/playback/domain/playback_session_repository.dart';
 import 'package:musixflow/l10n/generated/app_localizations.dart';
 
+import '../support/fake_audio_probe.dart';
 import '../support/fake_cover_images.dart';
 import '../support/fake_music_source.dart';
 import '../support/interface_harness.dart';
@@ -36,6 +39,7 @@ void main() {
   });
   List<Override> overrides() => [
     musicSourceProvider.overrideWithValue(source),
+    audioProbeFactoryProvider.overrideWithValue(FakeAudioProbe.new),
     repositoriesProvider.overrideWithValue((
       library: storage,
       coverImages: FakeCoverImages(),
@@ -84,6 +88,26 @@ void main() {
 
     expect(find.text(_l.scanFoundNothing), findsOneWidget);
     expect(key('start-scan'), findsOneWidget);
+  });
+
+  testWidgets('unsupported files are mentioned in the result', (tester) async {
+    storage.skippedCount = 2;
+    await mountInterface(tester, overrides: overrides());
+    await tapVisible(tester, find.text(_l.importMusic));
+    await tapVisible(tester, key('start-scan'));
+    expect(
+      find.text('2 archivos no compatibles. ${_l.scanFoundNothingBody}'),
+      findsOneWidget,
+    );
+
+    storage
+      ..skippedCount = 1
+      ..scannedTracks = sampleTracks.take(2).toList();
+    await tapVisible(tester, key('start-scan'));
+    expect(
+      find.text('2 canciones · 2 nuevas · 1 archivo no compatible'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('a running scan can be canceled', (tester) async {
@@ -207,7 +231,7 @@ class _Storage
         PlaybackSessionRepository {
   List<Track> scannedTracks = const [];
   bool isScanned = false;
-  int commitCount = 0;
+  int commitCount = 0, skippedCount = 0;
 
   void useDeviceSources() => scannedTracks = [
     for (final (index, track) in scannedTracks.indexed)
@@ -238,12 +262,25 @@ class _Storage
   @override
   Future<void> begin() async {}
   @override
-  Future<void> stage(String volumeId, List<DiscoveredTrack> tracks) async {}
+  Future<Map<String, AudioFormat>> knownFormats(
+    String volumeId,
+    List<DiscoveredTrack> tracks,
+  ) async => const {};
+  @override
+  Future<void> stage(
+    String volumeId,
+    List<DiscoveredTrack> tracks,
+    Map<String, AudioFormat> formats,
+  ) async {}
   @override
   Future<TrackScanSummary> commit(List<ScannedVolume> volumes) async {
     commitCount++;
     isScanned = true;
-    return TrackScanSummary(added: scannedTracks.length, removed: 0);
+    return TrackScanSummary(
+      added: scannedTracks.length,
+      removed: 0,
+      skipped: skippedCount,
+    );
   }
 
   @override

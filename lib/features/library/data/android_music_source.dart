@@ -69,6 +69,8 @@ class AndroidMusicSource implements MusicSource {
       'path': final String filePath,
       'durationMilliseconds': final int durationMilliseconds,
       'addedAtSeconds': final int addedAtSeconds,
+      'modifiedAtSeconds': final int modifiedAtSeconds,
+      'sizeBytes': final int sizeBytes,
     }) {
       final folders = filePath.split('/');
       final fileName = folders.removeLast();
@@ -97,6 +99,7 @@ class AndroidMusicSource implements MusicSource {
         trackNumber: trackNumber is int && trackNumber > 0 ? trackNumber : null,
         art: _placeholderShade(album.isEmpty ? artist : album),
         addedAtSeconds: addedAtSeconds,
+        revision: '$sizeBytes:$modifiedAtSeconds',
       );
     }
     throw MusicSourceFailure.unavailable;

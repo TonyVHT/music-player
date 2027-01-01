@@ -71,6 +71,8 @@ The native adapter `lib/core/audio/mpv_audio_engine.dart` is explicitly excluded
 
 `test/unit/core/audio/mpv_equalizer_test.dart` runs the bundled engine of the development computer and measures the audio it produces: the response against the curve shown by the app, the output rate, the limiter ceiling, unchanged samples without the equalizer, and smooth transitions. It needs no speakers. It does not establish device output or audible latency.
 
+`test/unit/core/audio/mpv_audio_probe_test.dart` also runs that engine, on one short generated tone per family of the format matrix (`test/fixtures/audio/`, written by `generate.sh`) and on invalid files. It does not establish which decoders the Android and iOS binaries contain.
+
 The percentage does not waive explicit tests for data loss, permission loss, playback interruption, duplicate imports, and migration behavior.
 
 ## Database and recovery tests
@@ -101,6 +103,8 @@ Background playback was checked on December 28, 2026 on an Android 15 emulator (
 The equalizer was checked on December 29, 2026 on the same emulator with FLAC files of 24-bit/192 kHz and 16-bit/44.1 kHz: activation, a preset, tuning, bypass, a track change, and restart. The output stayed in 32-bit floating point at 48 kHz, the native rate of the emulator, and in the same stream when the equalizer was turned on. The process used about 10% of one host core with the equalizer and 9% without it. Audible output, latency (`NFR-11`), and iOS remain untested.
 - **API 28:** permission, scan with legacy volumes and genres, and playback. Scrolling through 600 songs with embedded covers added about 8 MiB to the debug process.
 - **API 26:** not run; the system image does not boot on the host used.
+
+Codec probing was checked on January 1, 2027 on the API 35 emulator (debug build) with 613 files: one per family of the format matrix, 600 copies of MP3, AAC, and Vorbis files, and five with misleading or damaged contents. Repeated first scans left out only the two files without decodable audio. A rescan of 600 modified files kept every track, and the song that was playing advanced without interruption in the same media session. Older Android versions, SD cards, and scan times on a physical device remain untested.
 
 This is not evidence of audible output, timing, battery use, or behavior on a physical device.
 

@@ -17,6 +17,11 @@ CREATE TABLE tracks (
   -- Relative to the volume. Identifies the file once that index is rebuilt.
   file_path TEXT,
   imported BOOLEAN NOT NULL DEFAULT FALSE,
+  -- What the engine found in the file when it had this revision. A null codec
+  -- means that it has not been checked or could not be read.
+  revision TEXT,
+  codec TEXT,
+  container TEXT,
   UNIQUE (storage_volume_id, media_id)
 ) AS TrackRow;
 CREATE INDEX tracks_file_path ON tracks (storage_volume_id, file_path);
@@ -44,6 +49,9 @@ CREATE TABLE scanned_tracks (
   track_number INTEGER,
   art INTEGER NOT NULL,
   added_at_seconds INTEGER NOT NULL,
+  revision TEXT,
+  codec TEXT,
+  container TEXT,
   PRIMARY KEY (storage_volume_id, media_id)
 ) WITHOUT ROWID AS ScannedTrackRow;
 CREATE INDEX scanned_tracks_track ON scanned_tracks (track_id);

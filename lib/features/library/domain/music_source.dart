@@ -39,6 +39,7 @@ class DiscoveredTrack {
     required this.genre,
     required this.seconds,
     required this.art,
+    required this.revision,
     this.albumArtist,
     this.trackNumber,
     this.addedAtSeconds = 0,
@@ -51,6 +52,9 @@ class DiscoveredTrack {
   /// Relative to the volume.
   final String filePath;
   final String title, artist, album, genre;
+
+  /// Differs once the contents of the file have changed.
+  final String revision;
   final String? albumArtist;
   final int seconds, art, addedAtSeconds;
   final int? trackNumber;

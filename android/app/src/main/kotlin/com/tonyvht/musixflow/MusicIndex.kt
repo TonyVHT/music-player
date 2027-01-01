@@ -152,6 +152,10 @@ internal class MusicIndex(
                                 cursor.getInt(cursor.getColumnIndexOrThrow(Media.TRACK)),
                             "addedAtSeconds" to
                                 cursor.getLong(cursor.getColumnIndexOrThrow(Media.DATE_ADDED)),
+                            "modifiedAtSeconds" to
+                                cursor.getLong(cursor.getColumnIndexOrThrow(Media.DATE_MODIFIED)),
+                            "sizeBytes" to
+                                cursor.getLong(cursor.getColumnIndexOrThrow(Media.SIZE)),
                         ),
                     )
                 }
@@ -242,6 +246,8 @@ internal class MusicIndex(
             DURATION_COLUMN,
             Media.TRACK,
             Media.DATE_ADDED,
+            Media.DATE_MODIFIED,
+            Media.SIZE,
         )
         const val SELECTION = "${Media._ID} > ? AND $DURATION_COLUMN >= ?" +
             " AND ${Media.IS_RINGTONE} IS NOT 1" +

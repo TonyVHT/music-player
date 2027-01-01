@@ -9,6 +9,7 @@ import 'package:musixflow/app/audio_engine_provider.dart';
 import 'package:musixflow/app/bootstrap.dart';
 import 'package:musixflow/app/persistence.dart';
 import 'package:musixflow/app/storage_availability_provider.dart';
+import 'package:musixflow/core/audio/audio_engine_failure.dart';
 import 'package:musixflow/core/database/app_database.dart';
 import 'package:musixflow/core/music/cover.dart';
 import 'package:musixflow/features/library/application/library_controller.dart';
@@ -17,6 +18,7 @@ import 'package:musixflow/features/library/domain/music_source.dart';
 import 'package:musixflow/features/playback/application/playback_progress.dart';
 import 'package:musixflow/features/playback/application/playback_session_controller.dart';
 
+import '../../../../support/fake_audio_probe.dart';
 import '../../../../support/fake_music_source.dart';
 import '../../../../support/interface_harness.dart';
 
@@ -27,10 +29,12 @@ void main() {
   late AppRepositories repositories;
   late FakeMusicSource source;
   late InterfaceAudioEngine engine;
+  late FakeAudioProbe probe;
   var engineCount = 0;
   setUp(() {
     database = AppDatabase(NativeDatabase.memory());
     repositories = driftRepositories(database);
+    probe = FakeAudioProbe();
     source = FakeMusicSource(
       files: {
         _phone: [
@@ -56,6 +60,7 @@ void main() {
         }),
         repositoriesProvider.overrideWithValue(repositories),
         musicSourceProvider.overrideWithValue(source),
+        audioProbeFactoryProvider.overrideWithValue(() => probe),
       ],
     );
     addTearDown(container.dispose);
@@ -89,6 +94,39 @@ void main() {
     expect(container.read(libraryProvider).tracks, hasLength(3));
     // Covers read before the scan may be outdated.
     expect(container.read(artworkRevisionProvider), 1);
+  });
+
+  test('unsupported files are reported, and a rescan skips the rest', () async {
+    probe.unreadable.add(discovered(2).source);
+    final container = await launch();
+    final controller = container.read(libraryScanProvider.notifier);
+
+    await controller.start();
+    final summary = container.read(libraryScanProvider).summary!;
+    expect((summary.added, summary.skipped), (2, 1));
+    expect(container.read(libraryProvider).tracks, hasLength(2));
+    expect(probe.disposeCount, 1);
+
+    probe.probed.clear();
+    await controller.start();
+    expect(probe.probed, [discovered(2).source]);
+    expect(probe.disposeCount, 2);
+  });
+
+  test('a failing engine changes nothing and is released', () async {
+    final errors = <FlutterErrorDetails>[];
+    final original = FlutterError.onError;
+    FlutterError.onError = errors.add;
+    addTearDown(() => FlutterError.onError = original);
+    probe.onProbe = () => throw AudioEngineFailure.operationFailed;
+    final container = await launch();
+
+    await container.read(libraryScanProvider.notifier).start();
+
+    expect(status(container), LibraryScanStatus.failed);
+    expect(errors, hasLength(1));
+    expect(probe.disposeCount, 1);
+    expect(container.read(libraryProvider).tracks, isEmpty);
   });
 
   test('denied access is explained and resumes once it is granted', () async {

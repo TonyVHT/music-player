@@ -62,6 +62,7 @@ DiscoveredTrack discovered(
   String album = 'Album',
   int? trackNumber,
   int addedAtSeconds = 0,
+  String revision = '1',
 }) => DiscoveredTrack(
   mediaId: mediaId,
   source: Uri.parse('content://media/external_primary/audio/media/$mediaId'),
@@ -74,4 +75,5 @@ DiscoveredTrack discovered(
   art: 0,
   trackNumber: trackNumber,
   addedAtSeconds: addedAtSeconds,
+  revision: revision,
 );

@@ -34,7 +34,7 @@ Repositories own persisted entities; the playback coordinator owns the active qu
 
 Application code depends on contracts and receives implementations through Riverpod providers assembled at startup. Repositories do not import widgets or other feature repositories. Put operations spanning repositories in an application service. Add domain use-case classes only when shared or complex rules need them. See the [Flutter architecture guidance](https://docs.flutter.dev/app-architecture/recommendations).
 
-Drift is accessed through DAOs and repositories. Export schema snapshots for every schema version and preserve user data on upgrade. `PersistenceController` (`lib/app/persistence.dart`) restores the saved state before the interface accepts input and stores later changes; feature controllers stay synchronous and unaware of storage. If saved data cannot be read, the app reports it and writes nothing over it. The import service journals filesystem work before copying and recovers incomplete imports before exposing the library. Reconciliation must distinguish unavailable storage from confirmed deletion (`BR-13` through `BR-16`).
+Drift is accessed through DAOs and repositories. Export schema snapshots for every schema version and preserve user data on upgrade. `PersistenceController` (`lib/app/persistence.dart`) restores the saved state before the interface accepts input and stores later changes; feature controllers stay synchronous and unaware of storage. If saved data cannot be read, the app reports it and writes nothing over it. The import service journals filesystem work before copying and recovers incomplete imports before exposing the library. Reconciliation must distinguish unavailable storage from confirmed deletion (`BR-13` through `BR-16`). Android backups are disabled because they would upload the library and history (`NFR-08`).
 
 System controls and background playback use the media session of `mpv_audio_kit`, which runs Android's foreground service, requests audio focus, and handles calls. `MpvAudioEngine` exposes it as `AudioEngineSystemControls`; `nowPlayingProvider` publishes the current track and its cover, and `PlaybackSessionController` applies the commands. The package applies play, pause, and seeking to the open source by itself, so the coordinator only decides when another source must play. Two gaps are covered by the app:
 
@@ -45,8 +45,10 @@ Three presses of a wired headset button reach the package as Next followed by a 
 
 A single-button press pauses or resumes. iOS reports it as a toggle, which the coordinator resolves from the requested playback, even while a track opens. Android resolves it before the app does, from the state the engine reports, so a press in the brief moment in which a track opens arrives as play and is honored as one.
 
-Android discovery reads MediaStore in pages through `MusicIndex.kt`, on a background task queue, and never opens the files. `LibraryScanner` stages every page in `scanned_tracks`; `DriftTrackScanRepository` then applies the whole scan in one transaction, so a canceled or failed one changes nothing:
+Android discovery reads MediaStore in pages through `MusicIndex.kt`, on a background task queue, and never opens the files. `LibraryScanner` probes the new and changed ones with the engine (see [Native Audio Formats](#native-audio-formats)) and stages every page in `scanned_tracks`; `DriftTrackScanRepository` then applies the whole scan in one transaction, so a canceled or failed one changes nothing:
 
+- `tracks` stores the codec and container found in each file together with its revision, made of the size and modification date that MediaStore reports. A rescan does not open a file whose path and revision have not changed.
+- A new file that the engine cannot decode is left out and counted in the result; later scans try it again. A stored track whose file becomes unreadable keeps its references (`BR-16`) and is checked in every scan.
 - A track keeps its ID while its volume and media ID match. When the system rebuilds its index (`MediaStore.getVersion` changes) and reassigns those IDs, tracks are matched once by their path in the volume.
 - Removals are confirmed only for volumes that were mounted, with the same index version, before and after the scan, and while the system was not indexing.
 - After the commit, `LibraryController.replaceTracks` drops references to missing tracks and emptied albums, and the playback coordinator selects the next available entry at `0:00`, paused.
@@ -57,6 +59,7 @@ Covers in audio files are read on demand and never stored by the app. Images cho
 
 - Up to 320 px, from Android 10, it prefers the system's thumbnails, which are stored on disk and also use images next to the file.
 - Larger covers, and every cover before Android 10, come from the picture embedded in the file. Before Android 10, images next to the file are not used.
+- `CoverBitmaps.sampleSize` limits the decoded size on both sides, because a small file can hold a picture a million pixels long.
 
 Generate localizations from `app_en.arb` and `app_es.arb`. Persist the locale preference independently of translated labels, and store stable keys for built-in presets and missing metadata. Runtime translations never become database identity keys (`BR-18`).
 
@@ -102,7 +105,7 @@ The proposed `google_mobile_ads` plugin and native/UMP SDKs are pending version 
 
 Use the existing `mpv_audio_kit` decoder and container support for local music, including lossless FLAC/ALAC and PCM WAV. The [format matrix](audio-formats.md#format-matrix) lists the families and profiles to validate against the exact bundled binaries. Do not add another codec package, a custom codec build, or a transcoding path to satisfy the matrix.
 
-The engine adapter probes codec/container and available metadata before indexing or importing. Android scanning does not do this yet: it accepts the extensions of the format matrix and uses MediaStore's tags. Probing never starts audible playback or replaces the active queue. Android discovery considers MediaStore audio entries across formats; the iOS picker and folder importer use the native audio format set. File extension and MIME are discovery hints, not decoder validation.
+`MpvAudioProbe` checks the codec and container before a file is indexed: it opens the file paused and waits until the engine has decoded its first samples. It uses a player of its own, without an output device or media session, created for each scan, so probing never starts audible playback or replaces the active queue. `restrictToLocalFiles` keeps the probe and the playback engine from opening what a playlist, cue sheet, or manifest named like a song refers to, on the network or on the device (`BR-19`). Android scanning probes the files whose extension belongs to the format matrix and takes their tags from MediaStore. The iOS import must probe its copies in the same way. Android discovery considers MediaStore audio entries across formats; the iOS picker and folder importer use the native audio format set. File extension and MIME are discovery hints, not decoder validation.
 
 Record decoder availability per native artifact during `SPIKE-01` and repeat the matrix on engine/native dependency changes. Upstream FFmpeg capabilities do not establish what the shipped build contains. Any absent format/profile is a documented baseline limitation; revise the support list and test corpus before release rather than introducing an extra decoder.
 

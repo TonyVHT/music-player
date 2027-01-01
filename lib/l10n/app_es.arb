@@ -167,6 +167,7 @@
   "libraryUpdated": "Biblioteca actualizada",
   "scanAdded": "{count, plural, one{1 nueva} other{{count} nuevas}}",
   "scanRemoved": "{count, plural, one{1 eliminada} other{{count} eliminadas}}",
+  "scanSkipped": "{count, plural, one{1 archivo no compatible} other{{count} archivos no compatibles}}",
   "scanFailed": "La búsqueda no terminó",
   "scanFailedBody": "Tu biblioteca no ha cambiado. Inténtalo de nuevo en un momento.",
   "musicAccessNeeded": "MusicXFlow no puede leer tu música",
