@@ -90,7 +90,7 @@ void main() {
         sampleRate: fileRate,
         settings: (preamp: 0, bands: shaped),
       );
-      expect(await recorded.engine.equalizerRate.first, outputRate);
+      expect(recorded.equalizerRate, outputRate);
     });
   }
 
