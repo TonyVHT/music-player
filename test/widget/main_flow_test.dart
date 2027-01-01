@@ -33,11 +33,7 @@ void main() {
         await tapVisible(tester, find.byKey(const ValueKey('open-queue')));
         expect(container.read(playbackProvider).queue, ['t4']);
         await back(tester);
-        await tapVisible(tester, find.byKey(const ValueKey('player-more')));
-        await tapVisible(
-          tester,
-          find.byKey(const ValueKey('option-equalizer')),
-        );
+        await tapVisible(tester, find.byKey(const ValueKey('open-equalizer')));
         await tapVisible(tester, find.byKey(const ValueKey('eq-switch')));
         expect(container.read(equalizerProvider).eqEnabled, isTrue);
         await tapVisible(tester, find.text(l.presets));

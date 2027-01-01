@@ -18,8 +18,10 @@ class PlayerProgress extends StatelessWidget {
     return Column(
       children: [
         SliderTheme(
-          data: SliderTheme.of(context)
-              .copyWith(trackShape: const _SeekTrackShape()),
+          data: SliderTheme.of(context).copyWith(
+            trackShape: const _SeekTrackShape(),
+            thumbShape: const _SeekThumbShape(),
+          ),
           child: track == null
               ? const _SeekBar()
               : Slider(
@@ -28,11 +30,18 @@ class PlayerProgress extends StatelessWidget {
                   onChanged: null,
                 ),
         ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: track == null
-              ? const _PlaybackTime()
-              : _TimeLabels(position: 0, duration: track.seconds),
+        // The slider's touch height leaves a gap below its track. The labels
+        // move into it without taking its touches.
+        IgnorePointer(
+          child: Transform.translate(
+            offset: const Offset(0, -8),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: track == null
+                  ? const _PlaybackTime()
+                  : _TimeLabels(position: 0, duration: track.seconds),
+            ),
+          ),
         ),
       ],
     );
@@ -58,6 +67,44 @@ class _SeekTrackShape extends RoundedRectSliderTrackShape {
       offset.dy + (parentBox.size.height - height) / 2,
       parentBox.size.width - 40,
       height,
+    );
+  }
+}
+
+/// Keeps the whole thumb within the ends of the track.
+class _SeekThumbShape extends RoundSliderThumbShape {
+  const _SeekThumbShape() : super(enabledThumbRadius: 7);
+
+  @override
+  void paint(
+    PaintingContext context,
+    Offset center, {
+    required Animation<double> activationAnimation,
+    required Animation<double> enableAnimation,
+    required bool isDiscrete,
+    required TextPainter labelPainter,
+    required RenderBox parentBox,
+    required SliderThemeData sliderTheme,
+    required TextDirection textDirection,
+    required double value,
+    required double textScaleFactor,
+    required Size sizeWithOverflow,
+  }) {
+    // Flutter already leaves half the track's height at each end.
+    final inset = enabledThumbRadius - sliderTheme.trackHeight! / 2;
+    super.paint(
+      context,
+      center.translate(inset * (1 - 2 * value), 0),
+      activationAnimation: activationAnimation,
+      enableAnimation: enableAnimation,
+      isDiscrete: isDiscrete,
+      labelPainter: labelPainter,
+      parentBox: parentBox,
+      sliderTheme: sliderTheme,
+      textDirection: textDirection,
+      value: value,
+      textScaleFactor: textScaleFactor,
+      sizeWithOverflow: sizeWithOverflow,
     );
   }
 }

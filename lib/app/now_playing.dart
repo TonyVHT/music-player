@@ -7,6 +7,7 @@ import '../core/audio/system_controls.dart';
 import '../core/music/music_models.dart';
 import '../features/playback/application/playback_session_controller.dart';
 import '../shared/resolved_cover.dart';
+import 'app_brightness.dart';
 import 'artwork_provider.dart';
 import 'audio_engine_provider.dart';
 import 'error_reporting.dart';
@@ -26,6 +27,7 @@ final nowPlayingProvider = Provider<void>((ref) {
       publish,
     )
     ..listen(albumCoversProvider, publish)
+    ..listen(appBrightnessProvider, publish)
     ..listen(artworkRevisionProvider, publish);
 });
 

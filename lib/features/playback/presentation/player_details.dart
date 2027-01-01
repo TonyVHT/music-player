@@ -12,11 +12,11 @@ class PlayerDetails extends ConsumerWidget {
     super.key,
     required this.track,
     this.isPreview = false,
-    this.trailing,
+    this.trailing = const [],
   });
   final Track track;
   final bool isPreview;
-  final Widget? trailing;
+  final List<Widget> trailing;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -74,7 +74,7 @@ class PlayerDetails extends ConsumerWidget {
               color: favorite ? Theme.of(context).colorScheme.favorite : null,
             ),
           ),
-          ?trailing,
+          ...trailing,
         ],
       ),
     );

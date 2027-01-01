@@ -158,40 +158,36 @@ void main() {
     },
   );
 
-  testWidgets(
-    'slider dragging seeks without changing the song; EQ lives in the menu',
-    (tester) async {
-      final container = await mountInterface(tester);
-      final controller = container.read(playbackProvider.notifier);
-      controller.open(sampleTracks.take(3), sampleTracks[1]);
-      await tester.pumpAndSettle();
-      controller.togglePlay();
-      await tester.pumpAndSettle();
-      await openMiniPlayer(tester);
-      final slider = find.byKey(const ValueKey('playback-slider'));
-      await tester.ensureVisible(slider);
-      await tester.pumpAndSettle();
-      await tester.drag(slider, const Offset(100, 0));
-      await tester.pumpAndSettle();
-      expect(container.read(playbackProvider).current?.id, 't2');
-      expect(container.read(playbackPositionProvider), greaterThan(0));
-      expect(find.byKey(const ValueKey('open-equalizer')), findsNothing);
-      final semantics = tester.ensureSemantics();
-      try {
-        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
-        expect(
-          tester
-              .getSize(find.byKey(const ValueKey('minimize-player')))
-              .shortestSide,
-          greaterThanOrEqualTo(48),
-        );
-        await tapVisible(tester, find.byKey(const ValueKey('player-more')));
-        expect(find.byKey(const ValueKey('option-equalizer')), findsOneWidget);
-      } finally {
-        semantics.dispose();
-      }
-    },
-  );
+  testWidgets('slider dragging seeks without changing the song', (
+    tester,
+  ) async {
+    final container = await mountInterface(tester);
+    final controller = container.read(playbackProvider.notifier);
+    controller.open(sampleTracks.take(3), sampleTracks[1]);
+    await tester.pumpAndSettle();
+    controller.togglePlay();
+    await tester.pumpAndSettle();
+    await openMiniPlayer(tester);
+    final slider = find.byKey(const ValueKey('playback-slider'));
+    await tester.ensureVisible(slider);
+    await tester.pumpAndSettle();
+    await tester.drag(slider, const Offset(100, 0));
+    await tester.pumpAndSettle();
+    expect(container.read(playbackProvider).current?.id, 't2');
+    expect(container.read(playbackPositionProvider), greaterThan(0));
+    final semantics = tester.ensureSemantics();
+    try {
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      expect(
+        tester
+            .getSize(find.byKey(const ValueKey('minimize-player')))
+            .shortestSide,
+        greaterThanOrEqualTo(48),
+      );
+    } finally {
+      semantics.dispose();
+    }
+  });
 
   testWidgets(
     'queue drag handles and accessible actions retain duplicate occurrence identity',

@@ -80,6 +80,11 @@ Cards, secondary buttons, and search fields have a subtle outline in both themes
   portrait. Artwork takes the height the controls leave, down to 120 px; longer
   titles, larger text, or shorter screens scroll. The seek bar and transport row
   span the same margins as the artwork's column.
+  Shuffle and repeat show a dot while active. The equalizer and the queue have
+  buttons of less weight than the transport.
+- Group and playlist screens show their name in the app bar only after its
+  heading scrolls away.
+- A cover without an image, genre color, or chosen design uses the theme's surface color.
 - Main navigation has four labeled destinations: Library, Playlists, Favorites,
   and Recent. The selected one differs by weight and contrast, and by a filled
   icon where one exists. At 600 px wide, or in landscape below 480 px tall,

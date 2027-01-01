@@ -81,16 +81,7 @@ class PlaylistsView extends ConsumerWidget {
             child: Row(
               children: [
                 Expanded(
-                  child: Semantics(
-                    header: true,
-                    child: Text(
-                      l.playlistCount(state.playlists.length),
-                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        letterSpacing: .6,
-                      ),
-                    ),
-                  ),
+                  child: _GroupLabel(l.playlistCount(state.playlists.length)),
                 ),
                 const SizedBox(width: 12),
                 IconButton.filled(
@@ -155,7 +146,11 @@ class PlaylistsView extends ConsumerWidget {
             },
           ),
         ],
-        if (state.index.tracks.isNotEmpty) SectionTitle(l.automaticCollections),
+        if (state.index.tracks.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 24),
+            child: _GroupLabel(l.automaticCollections),
+          ),
       ],
       itemCount: sections.fold(0, (rows, s) => rows + s.count + 1),
       itemBuilder: (context, index) {
@@ -189,6 +184,27 @@ class PlaylistsView extends ConsumerWidget {
         onTap: () => openScreen(
           context,
           GroupDetailScreen(name: names[index], kind: kind),
+        ),
+      ),
+    );
+  }
+}
+
+/// Introduces a group without competing with the titles inside it.
+class _GroupLabel extends StatelessWidget {
+  const _GroupLabel(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Semantics(
+      header: true,
+      child: Text(
+        text,
+        style: theme.textTheme.labelLarge?.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
+          letterSpacing: .6,
         ),
       ),
     );

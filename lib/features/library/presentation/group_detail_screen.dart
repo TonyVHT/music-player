@@ -52,6 +52,7 @@ class GroupDetailScreen extends ConsumerWidget {
     final favorite = state.favoriteAlbums.contains(albumId);
     return SessionPage(
       title: label,
+      hasHeading: tracks.isNotEmpty,
       actions: [
         if (kind == GroupKind.album && tracks.isNotEmpty) ...[
           IconButton(
@@ -92,7 +93,10 @@ class GroupDetailScreen extends ConsumerWidget {
                   ? CoverArt.genre(name, size: 180)
                   : CoverArt(track: tracks.first, size: 180),
             ),
-          SectionTitle(label, subtitle: context.l10n.songCount(tracks.length)),
+          SectionTitle.centered(
+            label,
+            subtitle: context.l10n.songCount(tracks.length),
+          ),
           FilledButton.icon(
             onPressed: tracks.isEmpty
                 ? null

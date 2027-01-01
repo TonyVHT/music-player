@@ -22,14 +22,6 @@ void _minimize(BuildContext context) {
   if (navigator.canPop()) navigator.pop();
 }
 
-void _showActions(BuildContext context, WidgetRef ref, Track track) =>
-    showTrackActions(
-      context,
-      ref,
-      track,
-      onEqualizer: () => openScreen(context, const EqualizerScreen()),
-    );
-
 class PlayerScreen extends ConsumerWidget {
   const PlayerScreen({super.key});
 
@@ -52,7 +44,7 @@ class PlayerScreen extends ConsumerWidget {
       onMinimize: () => _minimize(context),
       onLongPress: () {
         final track = ref.read(playbackProvider).current;
-        if (track != null) _showActions(context, ref, track);
+        if (track != null) showTrackActions(context, ref, track);
       },
       onNext: state.hasNext ? () => controller.skip(1) : null,
       onPrevious: state.hasPrevious
@@ -109,8 +101,17 @@ class _PlayerPage extends ConsumerWidget {
 
     final progress = PlayerProgress(preview: displayTrack);
     final transport = PlayerTransport(navigate: navigate);
+    final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
+    final equalizerButton = IconButton(
+      key: const ValueKey('open-equalizer'),
+      color: secondary,
+      tooltip: l.equalizer,
+      onPressed: () => openScreen(context, const EqualizerScreen()),
+      icon: const Icon(Icons.graphic_eq_rounded),
+    );
     final queueButton = IconButton(
       key: const ValueKey('open-queue'),
+      color: secondary,
       tooltip: l.queue,
       onPressed: () => openScreen(context, const QueueScreen()),
       icon: const Icon(Icons.queue_music_rounded),
@@ -129,7 +130,7 @@ class _PlayerPage extends ConsumerWidget {
         IconButton(
           key: const ValueKey('player-more'),
           tooltip: l.more,
-          onPressed: () => _showActions(context, ref, track),
+          onPressed: () => showTrackActions(context, ref, track),
           icon: const Icon(Icons.more_horiz_rounded),
         ),
       ],
@@ -160,7 +161,7 @@ class _PlayerPage extends ConsumerWidget {
                         PlayerDetails(
                           track: track,
                           isPreview: isPreview,
-                          trailing: queueButton,
+                          trailing: [equalizerButton, queueButton],
                         ),
                         progress,
                         transport,
@@ -196,9 +197,9 @@ class _PlayerPage extends ConsumerWidget {
                   // because each 48 px target insets its 24 px glyph by 12.
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 8),
-                    child: Align(
-                      alignment: Alignment.centerRight,
-                      child: queueButton,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [equalizerButton, queueButton],
                     ),
                   ),
                 ],

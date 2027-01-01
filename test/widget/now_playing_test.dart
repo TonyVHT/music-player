@@ -6,9 +6,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musixflow/app/artwork_provider.dart';
 import 'package:musixflow/app/now_playing.dart';
+import 'package:musixflow/app/preferences.dart';
+import 'package:musixflow/app/theme.dart';
 import 'package:musixflow/core/music/music_models.dart';
 import 'package:musixflow/features/library/application/library_controller.dart';
 import 'package:musixflow/features/playback/application/playback_session_controller.dart';
+import 'package:musixflow/shared/resolved_cover.dart';
 import 'package:musixflow/shared/widgets/designed_cover.dart';
 
 import '../support/fake_artwork_source.dart';
@@ -39,11 +42,13 @@ void main() {
   Future<void> settle() =>
       Future<void>.delayed(const Duration(milliseconds: 150));
 
-  Future<Color> centerOf(Uint8List png) async {
+  Future<Color> colorAt(Uint8List png, {required bool center}) async {
     final codec = await ui.instantiateImageCodec(png);
     final image = (await codec.getNextFrame()).image;
     final pixels = (await image.toByteData())!;
-    final offset = 4 * (image.width * (image.height ~/ 2) + image.width ~/ 2);
+    final offset = center
+        ? 4 * (image.width * (image.height ~/ 2) + image.width ~/ 2)
+        : 0;
     return Color.fromARGB(
       255,
       pixels.getUint8(offset),
@@ -51,6 +56,9 @@ void main() {
       pixels.getUint8(offset + 2),
     );
   }
+
+  Future<Color> centerOf(Uint8List png) => colorAt(png, center: true);
+  Future<Color> cornerOf(Uint8List png) => colorAt(png, center: false);
 
   test('nothing is shown before a track opens', () async {
     playback.enqueue(first);
@@ -105,6 +113,48 @@ void main() {
       await centerOf(engine.shown.last!.artwork!),
       isSameColorAs(CoverColor.teal.value),
     );
+  });
+
+  test('the default cover matches the one in the app in every theme', () async {
+    final platform = TestWidgetsFlutterBinding.instance.platformDispatcher;
+    addTearDown(platform.clearPlatformBrightnessTestValue);
+    platform.platformBrightnessTestValue = Brightness.dark;
+    final plain = Track(
+      'plain',
+      'Plain',
+      '',
+      '',
+      '',
+      60,
+      0,
+      source: second.source,
+    );
+    final container = interfaceContainer(engine: engine, tracks: [plain])
+      ..listen(nowPlayingProvider, (_, _) {});
+    addTearDown(container.dispose);
+    container.read(playbackProvider.notifier).open([plain], plain);
+    final preferences = container.read(preferencesProvider.notifier);
+
+    Future<void> expectCover(Brightness brightness) async {
+      await settle();
+      final color = container.read(
+        Provider(
+          (ref) =>
+              ResolvedCover.of(ref.watch, track: plain, physicalSize: 48).color,
+        ),
+      );
+      expect(color, defaultCoverColor(brightness));
+      expect(await cornerOf(engine.shown.last!.artwork!), isSameColorAs(color));
+    }
+
+    preferences.setTheme(ThemeMode.light);
+    await expectCover(Brightness.light);
+    preferences.setTheme(ThemeMode.dark);
+    await expectCover(Brightness.dark);
+    preferences.setTheme(ThemeMode.system);
+    await expectCover(Brightness.dark);
+    platform.platformBrightnessTestValue = Brightness.light;
+    await expectCover(Brightness.light);
   });
 
   test('clearing the queue removes the controls', () async {
