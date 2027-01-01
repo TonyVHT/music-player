@@ -29,7 +29,7 @@ class AppDatabase extends _$AppDatabase {
     ..execute('PRAGMA synchronous = NORMAL');
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -43,9 +43,18 @@ class AppDatabase extends _$AppDatabase {
         await migrator.addColumn(playlists, playlists.coverDesign);
         await migrator.addColumn(playlists, playlists.coverColor);
       }
-      // Version 3 added the parametric equalizer.
-      await migrator.addColumn(equalizer, equalizer.tuning);
-      await migrator.addColumn(equalizerPresets, equalizerPresets.tuning);
+      if (from < 3) {
+        // The parametric equalizer.
+        await migrator.addColumn(equalizer, equalizer.tuning);
+        await migrator.addColumn(equalizerPresets, equalizerPresets.tuning);
+      }
+      // Version 4 added the format of each file, filled by the next scan.
+      await migrator.addColumn(tracks, tracks.revision);
+      await migrator.addColumn(tracks, tracks.codec);
+      await migrator.addColumn(tracks, tracks.container);
+      await migrator.addColumn(scannedTracks, scannedTracks.revision);
+      await migrator.addColumn(scannedTracks, scannedTracks.codec);
+      await migrator.addColumn(scannedTracks, scannedTracks.container);
     },
     beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),
   );

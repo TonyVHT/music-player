@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -9,6 +10,7 @@ import 'package:musixflow/core/audio/system_controls.dart';
 import 'package:musixflow/features/equalizer/domain/equalizer_state.dart';
 
 import '../../../support/fake_state.dart';
+import '../../../support/file_references.dart';
 
 void main() {
   for (final level in [mpv.LogLevel.error, mpv.LogLevel.fatal]) {
@@ -685,6 +687,27 @@ void main() {
 
     await expectLater(engine.play(), throwsA(AudioEngineFailure.disposed));
   });
+
+  test('the bundled engine opens nothing that a file refers to', () async {
+    mpv.MpvAudioKit.ensureInitialized();
+    final player = mpv.Player();
+    await player.setAudioDriver('null');
+    final engine = MpvAudioEngine(player);
+    addTearDown(engine.dispose);
+    final references = await FileReferences.start();
+
+    for (final file in references.files) {
+      final failure = engine.failures.first;
+      await engine.open(file);
+      await engine.play();
+      expect(await failure, AudioEngineFailure.unsupportedFormat);
+    }
+    expect(references.requestCount, 0);
+
+    final duration = engine.duration.firstWhere((d) => d > Duration.zero);
+    await engine.open(File('test/fixtures/audio/mp3.mp3').absolute.uri);
+    expect(await duration, isNotNull);
+  });
 }
 
 _FakePlayer _createPlayer() {
@@ -760,6 +783,10 @@ class _FakePlayer extends Fake implements mpv.PlayerApi {
       _duration.close(),
     ]);
   }
+
+  @override
+  Future<void> setRawProperty(String name, String value) async =>
+      _checkFailure();
 
   @override
   Future<void> setAudioFormat(mpv.Format format) async {

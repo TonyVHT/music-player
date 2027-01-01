@@ -6,6 +6,7 @@ import 'audio_engine.dart';
 import 'audio_engine_failure.dart';
 import 'equalizer_settings.dart';
 import 'mpv_equalizer.dart';
+import 'mpv_local_files.dart';
 import 'system_controls.dart';
 
 final class MpvAudioEngine
@@ -86,6 +87,7 @@ final class MpvAudioEngine
     }
 
     await _execute(() async {
+      await restrictToLocalFiles(_player);
       // Android would otherwise reduce 24-bit files to 16 bits, and turning
       // the equalizer on would reopen the output.
       await _player.setAudioFormat(mpv.Format.float32);

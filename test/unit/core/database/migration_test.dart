@@ -5,11 +5,51 @@ import 'package:musixflow/core/music/music_models.dart';
 import 'package:musixflow/features/equalizer/data/repositories/drift_equalizer_repository.dart';
 import 'package:musixflow/features/equalizer/domain/equalizer_state.dart';
 import 'package:musixflow/features/library/data/repositories/drift_library_repository.dart';
+import 'package:musixflow/features/library/data/repositories/drift_track_scan_repository.dart';
 import 'package:musixflow/features/library/domain/library_repository.dart';
+import 'package:musixflow/features/library/domain/track_scan_repository.dart';
 
+import '../../../support/fake_audio_probe.dart';
+import '../../../support/fake_music_source.dart';
 import '../../../support/generated_schemas/schema.dart';
 
 void main() {
+  test('version 3 keeps its songs, whose formats are still unknown', () async {
+    final verifier = SchemaVerifier(GeneratedHelper());
+    final stored = await verifier.schemaAt(3);
+    stored.rawDatabase
+      ..execute(
+        'INSERT INTO tracks (id, title, artist, album, genre, '
+        'duration_seconds, storage_volume_id, media_id, file_path) '
+        "VALUES (7, 'Song 1', 'Artist', 'Album', '', 60, 'phone', 1, "
+        "'Music/1.mp3')",
+      )
+      ..execute("INSERT INTO media_volumes VALUES ('phone', 'v1')")
+      ..execute('INSERT INTO favorite_tracks VALUES (7)');
+
+    final database = AppDatabase(stored.newConnection());
+    addTearDown(database.close);
+    await verifier.migrateAndValidate(
+      database,
+      4,
+      options: const ValidationOptions(validateDropped: true),
+    );
+
+    final scans = DriftTrackScanRepository(database);
+    final files = [discovered(1)];
+    expect(await scans.knownFormats('phone', files), isEmpty);
+    await scans.stage('phone', files, const {'Music/1.mp3': mp3Format});
+    final summary = await scans.commit(const [
+      ScannedVolume(id: 'phone', indexVersion: 'v1', confirmsRemovals: true),
+    ]);
+
+    expect((summary.added, summary.removed), (0, 0));
+    expect(await scans.knownFormats('phone', files), hasLength(1));
+    final library = DriftLibraryRepository(database);
+    expect((await library.loadTracks()).single.id, '7');
+    expect((await library.loadCollections()).favorites, {'7'});
+  });
+
   test('version 2 keeps the equalizer and gains tuned bands', () async {
     final verifier = SchemaVerifier(GeneratedHelper());
     final stored = await verifier.schemaAt(2);
@@ -27,7 +67,7 @@ void main() {
     addTearDown(database.close);
     await verifier.migrateAndValidate(
       database,
-      3,
+      4,
       options: const ValidationOptions(validateDropped: true),
     );
 
@@ -60,7 +100,7 @@ void main() {
     addTearDown(database.close);
     await verifier.migrateAndValidate(
       database,
-      3,
+      4,
       options: const ValidationOptions(validateDropped: true),
     );
 

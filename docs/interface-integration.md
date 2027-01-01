@@ -18,7 +18,7 @@ subject to `SPIKE-01` and the [testing strategy](testing-strategy.md).
 | Queue | Select, remove, drag, accessible move actions; stable occurrence identity; the queue, modes, and position return paused after a restart | Storage recovery before restoring |
 | Equalizer and presets | Ten bands applied to the audio, response curve, frequency/Q/shelf tuning, master switch, locale-formatted gains and accessibility labels, automatic/manual preamp, built-in/custom presets, reset | Physical-device validation of sound and latency |
 | Removable storage | Android volume snapshot and mount/eject/removal events; temporary unavailable state, pause, retained references, explicit retry | Physical SD validation |
-| Import | Android: permission request, scan with progress and cancellation, result, rescan, denied and blocked access, access restored from the system settings. iOS: availability message | iOS file/folder import; codec probing with the bundled engine |
+| Import | Android: permission request, scan with progress and cancellation, codec probing with the bundled engine, result with unsupported files, rescan, denied and blocked access, access restored from the system settings. iOS: availability message | iOS file/folder import |
 | Settings | Opened from the app bar of every main tab; saved language/theme, album continuation, navigation to import, EQ, updates and legal information | Update-check preferences |
 | Updates | Availability message | Configured update feed and checks |
 | About and legal text | Offline GPL, Flutter registry license browser, original native notices and Unicode data notice, libmpv attribution | Published release metadata/source link and binary distribution audit |

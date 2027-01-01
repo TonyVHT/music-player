@@ -88,7 +88,11 @@ class _ScanView extends ConsumerWidget {
       ),
       LibraryScanStatus.finished when trackCount == 0 => EmptyStatePage(
         title: l.scanFoundNothing,
-        body: l.scanFoundNothingBody,
+        body: [
+          if (scan.summary case final summary? when summary.skipped > 0)
+            '${l.scanSkipped(summary.skipped)}.',
+          l.scanFoundNothingBody,
+        ].join(' '),
         icon: Icons.music_off_outlined,
         action: startButton(l.scanAgain),
       ),
@@ -99,6 +103,7 @@ class _ScanView extends ConsumerWidget {
           if (scan.summary case final summary?) ...[
             if (summary.added > 0) l.scanAdded(summary.added),
             if (summary.removed > 0) l.scanRemoved(summary.removed),
+            if (summary.skipped > 0) l.scanSkipped(summary.skipped),
           ],
         ].join(' · '),
         icon: Icons.library_music_outlined,

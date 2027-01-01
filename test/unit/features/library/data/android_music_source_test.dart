@@ -30,6 +30,8 @@ void main() {
     Object? artist = 'Artist',
     Object? album = 'Album',
     Object? trackNumber = 1002,
+    int modifiedAtSeconds = 9,
+    int sizeBytes = 4096,
   }) => {
     'id': id,
     'uri': 'content://media/external_primary/audio/media/$id',
@@ -42,6 +44,8 @@ void main() {
     'durationMilliseconds': 61999,
     'trackNumber': trackNumber,
     'addedAtSeconds': 5,
+    'modifiedAtSeconds': modifiedAtSeconds,
+    'sizeBytes': sizeBytes,
   };
 
   Future<DiscoveredTrack> decode(Map<String, Object?> row) async {
@@ -75,6 +79,19 @@ void main() {
       ('Concert', '', ''),
     );
     expect(untagged.trackNumber, isNull);
+  });
+
+  test('the revision follows the size and date of the file', () async {
+    final revisions = {
+      for (final changed in [
+        row(),
+        row(modifiedAtSeconds: 10),
+        row(sizeBytes: 4097),
+      ])
+        (await decode(changed)).revision,
+    };
+    expect(revisions, hasLength(3));
+    expect(revisions, contains((await decode(row(title: 'Other'))).revision));
   });
 
   test('a folder name is an album only when tags support it', () async {

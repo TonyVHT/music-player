@@ -8,13 +8,21 @@ import android.media.ThumbnailUtils
 
 internal object CoverBitmaps {
     /**
-     * Decodes an image at no more than about twice [size], so a very large one
-     * does not exhaust the memory. Null when it is not an image.
+     * How much to reduce an image to cover a square of [size]. A very long one is
+     * reduced further, since its other side could exhaust the memory.
      */
+    fun sampleSize(width: Int, height: Int, size: Int): Int {
+        var sample = Integer.highestOneBit(maxOf(1, minOf(width, height) / size))
+        val limit = MAXIMUM_SQUARES * size * size
+        while (width.toLong() * height / sample / sample > limit) sample *= 2
+        return sample
+    }
+
+    /** Decodes an image reduced by [sampleSize]. Null when it is not an image. */
     fun decode(image: ByteArray, size: Int): Bitmap? {
         val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(image, 0, image.size, options)
-        options.inSampleSize = maxOf(1, minOf(options.outWidth, options.outHeight) / size)
+        options.inSampleSize = sampleSize(options.outWidth, options.outHeight, size)
         options.inJustDecodeBounds = false
         return BitmapFactory.decodeByteArray(image, 0, image.size, options)
     }
@@ -29,4 +37,7 @@ internal object CoverBitmaps {
             .drawBitmap(ThumbnailUtils.extractThumbnail(cover, side, side), 0f, 0f, null)
         return square
     }
+
+    /** Room for an image twice as large as needed and twice as long as wide. */
+    private const val MAXIMUM_SQUARES = 8L
 }

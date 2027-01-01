@@ -104,7 +104,7 @@ internal class CoverPicker(
         ) { decoder, info, _ ->
             decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
             decoder.setTargetSampleSize(
-                maxOf(1, minOf(info.size.width, info.size.height) / SIZE),
+                CoverBitmaps.sampleSize(info.size.width, info.size.height, SIZE),
             )
         }
 

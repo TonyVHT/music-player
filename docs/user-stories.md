@@ -30,6 +30,9 @@ Each story describes a user outcome and the scenarios that verify it. All storie
   - **Given** MediaStore contains FLAC, ALAC/M4A, WAV, AAC/M4A, Opus/Ogg, Vorbis/Ogg, and MP3 fixtures supported by the bundled engine,
     **when** a complete scan runs,
     **then** eligible files from every family are discovered without an `audio/mpeg`-only filter, and codec/container identity is obtained from probing (`NFR-05`).
+  - **Given** a file has an audio extension but the bundled engine cannot decode its contents,
+    **when** a complete scan runs,
+    **then** the file is left out of the library, the result shows how many were unsupported, and a track that was already in the library keeps its references (`BR-16`).
 
 ### US-02: Manually rescan the library on Android
 - **Use Case:** `UC-01` | **Rules:** `BR-05`, `BR-08`, `BR-14`, `BR-16` | **NFRs:** `NFR-05`, `NFR-06`

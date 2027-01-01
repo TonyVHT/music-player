@@ -4,7 +4,10 @@
         android:name="android.permission.READ_EXTERNAL_STORAGE"
         android:maxSdkVersion="32" />
 
+    <!-- A backup would upload song names, paths, and listening history, which
+         NFR-08 keeps on the device. -->
     <application
+        android:allowBackup="false"
         android:label="MusicXFlow"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">

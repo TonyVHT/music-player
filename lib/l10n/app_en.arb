@@ -780,6 +780,16 @@
       }
     }
   },
+  "scanSkipped": "{count, plural, one{1 unsupported file} other{{count} unsupported files}}",
+  "@scanSkipped": {
+    "description": "Part of a scan result: audio files left out of the library because the app cannot play them.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
   "scanFailed": "The scan did not finish",
   "@scanFailed": {
     "description": "Heading when a scan fails before being applied."
