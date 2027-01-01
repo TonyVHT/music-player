@@ -2,12 +2,23 @@ import 'package:mpv_audio_kit/mpv_audio_kit.dart' as mpv;
 
 import 'audio_engine.dart';
 import 'audio_engine_failure.dart';
+import 'equalizer_settings.dart';
+import 'mpv_equalizer.dart';
+import 'system_controls.dart';
 
-final class MpvAudioEngine implements AudioEngine, AudioEngineCompletionEvents {
+final class MpvAudioEngine
+    implements
+        AudioEngine,
+        AudioEngineCompletionEvents,
+        AudioEngineSystemControls,
+        AudioEngineEqualizer {
   /// Takes ownership of [player] and releases it through [dispose].
-  MpvAudioEngine(mpv.PlayerApi player) : _player = player;
+  MpvAudioEngine(mpv.PlayerApi player)
+    : _player = player,
+      _equalizer = MpvEqualizer(player);
 
   final mpv.PlayerApi _player;
+  final MpvEqualizer _equalizer;
 
   @override
   Stream<bool> get playWhenReady => _player.stream.playWhenReady;
@@ -54,9 +65,13 @@ final class MpvAudioEngine implements AudioEngine, AudioEngineCompletionEvents {
       throw AudioEngineFailure.unsupportedSource;
     }
 
-    await _execute(
-      () => _player.open(mpv.Media(source.toString()), play: false),
-    );
+    await _execute(() async {
+      // Android would otherwise reduce 24-bit files to 16 bits, and turning
+      // the equalizer on would reopen the output.
+      await _player.setAudioFormat(mpv.Format.float32);
+      await _equalizer.finish();
+      await _player.open(mpv.Media(source.toString()), play: false);
+    });
   }
 
   @override
@@ -70,7 +85,65 @@ final class MpvAudioEngine implements AudioEngine, AudioEngineCompletionEvents {
       _execute(() => _player.seek(position));
 
   @override
-  Future<void> dispose() => _execute(_player.dispose);
+  Stream<SystemCommand> get systemCommands =>
+      _player.stream.mediaSessionCommands.expand(
+        (command) => switch (command) {
+          mpv.MediaSessionCommandPlay() => const [SystemCommand.play],
+          mpv.MediaSessionCommandPause() => const [SystemCommand.pause],
+          mpv.MediaSessionCommandPlayPause() => const [
+            SystemCommand.togglePlay,
+          ],
+          mpv.MediaSessionCommandNext() => const [SystemCommand.next],
+          mpv.MediaSessionCommandPrevious() => const [SystemCommand.previous],
+          _ => const [],
+        },
+      );
+
+  @override
+  Future<void> showNowPlaying(NowPlaying? nowPlaying) => _execute(
+    () => _player.setMediaSession(
+      nowPlaying == null ? null : _mediaSession(nowPlaying),
+    ),
+  );
+
+  static mpv.MediaSession _mediaSession(NowPlaying nowPlaying) =>
+      mpv.MediaSession(
+        title: nowPlaying.title,
+        artist: nowPlaying.artist,
+        album: nowPlaying.album,
+        artwork: switch (nowPlaying.artwork) {
+          final bytes? => mpv.MediaSessionArtwork.custom(
+            mpv.CoverArt(bytes: bytes, mimeType: 'image/png'),
+          ),
+          null => mpv.MediaSessionArtwork.embedded,
+        },
+        actions: {
+          mpv.MediaAction.play,
+          mpv.MediaAction.pause,
+          mpv.MediaAction.playPause,
+          mpv.MediaAction.previous,
+          if (nowPlaying.hasNext) mpv.MediaAction.next,
+          mpv.MediaAction.seek,
+        },
+        // The app owns the queue (BR-17).
+        autoApplyPlaylistNavigation: false,
+      );
+
+  @override
+  Future<void> setEqualizer(EqualizerSettings? settings) =>
+      _execute(() => _equalizer.change(settings));
+
+  @override
+  Stream<int> get equalizerRate => _player.stream.audioParams
+      .expand<int>((params) => [?params.sampleRate])
+      .map(equalizerRateFor)
+      .distinct();
+
+  @override
+  Future<void> dispose() {
+    _equalizer.cancel();
+    return _execute(_player.dispose);
+  }
 
   Future<void> _execute(Future<void> Function() operation) async {
     try {

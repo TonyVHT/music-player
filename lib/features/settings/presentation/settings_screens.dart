@@ -7,9 +7,9 @@ import '../../../app/session_page.dart';
 import '../../../shared/localization.dart';
 import '../../../shared/widgets/common.dart';
 import '../../../shared/widgets/input_sheet.dart';
-import '../../library/presentation/library_screens.dart';
+import '../../equalizer/presentation/equalizer_screen.dart';
+import '../../library/presentation/import_screen.dart';
 import '../../playback/application/playback_session_controller.dart';
-import '../../playback/presentation/sound_screens.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -64,31 +64,6 @@ class SettingsView extends ConsumerWidget {
     return ReadingList(
       maxWidth: 640,
       children: [
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(
-                  Icons.info_outline_rounded,
-                  size: 20,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    l.sessionStorageNotice,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      height: 1.5,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
         _group(context, l.general, [
           ListTile(
             leading: const Icon(Icons.language_rounded),
@@ -110,7 +85,7 @@ class SettingsView extends ConsumerWidget {
                 (value: 'en', label: 'English', icon: Icons.language_rounded),
               ]);
               if (!context.mounted || language == null) return;
-              ref.read(preferencesProvider.notifier).language(language);
+              ref.read(preferencesProvider.notifier).setLanguage(language);
             },
           ),
           ListTile(
@@ -141,7 +116,7 @@ class SettingsView extends ConsumerWidget {
                 ),
               ]);
               if (!context.mounted || theme == null) return;
-              ref.read(preferencesProvider.notifier).theme(theme);
+              ref.read(preferencesProvider.notifier).setTheme(theme);
             },
           ),
           ListTile(

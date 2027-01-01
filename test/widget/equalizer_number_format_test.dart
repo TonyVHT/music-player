@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musixflow/features/equalizer/application/equalizer_controller.dart';
+import 'package:musixflow/features/equalizer/presentation/equalizer_screen.dart';
 import 'package:musixflow/features/home/presentation/home_screen.dart';
-import 'package:musixflow/features/playback/presentation/sound_screens.dart';
 import 'package:musixflow/shared/widgets/common.dart';
 
 import '../support/interface_harness.dart';

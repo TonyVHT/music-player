@@ -5,6 +5,7 @@ import 'package:musixflow/features/library/application/library_controller.dart';
 import 'package:musixflow/features/playback/application/playback_session_controller.dart';
 import 'package:musixflow/l10n/generated/app_localizations.dart';
 
+import '../support/equalizer_fixture.dart';
 import '../support/interface_harness.dart';
 
 void main() {
@@ -37,13 +38,8 @@ void main() {
           tester,
           find.byKey(const ValueKey('option-equalizer')),
         );
-        expect(
-          tester
-              .widget<SwitchListTile>(find.byKey(const ValueKey('eq-switch')))
-              .onChanged,
-          isNull,
-        );
-        expect(find.text(l.equalizerIntegrationPending), findsOneWidget);
+        await tapVisible(tester, find.byKey(const ValueKey('eq-switch')));
+        expect(container.read(equalizerProvider).eqEnabled, isTrue);
         await tapVisible(tester, find.text(l.presets));
         await tapVisible(tester, find.text(l.electronicPreset));
         expect(container.read(equalizerProvider).preset, 'Electronic');
@@ -55,7 +51,7 @@ void main() {
             l.bandGainAdjustment('31 Hz', l.signedGainInDecibels('+', .5)),
           ),
         );
-        expect(container.read(equalizerProvider).gains.first, .5);
+        expect(container.read(equalizerProvider).bands.gains.first, .5);
         await tapVisible(tester, find.text(l.savePreset));
         await tester.enterText(
           find.byKey(const ValueKey('name-input')),

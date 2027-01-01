@@ -69,23 +69,29 @@ void main() {
     'playlist capacity is atomic and duplicate occurrences keep identity',
     () {
       final id = library.createPlaylist('Duplicates');
-      expect(library.addTracks(id, List.filled(999, 't1')), isTrue);
+      expect(
+        library.addTracks(id, List.filled(maxPlaylistTracks - 1, 't1')),
+        isTrue,
+      );
       final before = container.read(libraryProvider);
       expect(library.addTracks(id, ['t2', 't3']), isFalse);
       expect(identical(container.read(libraryProvider), before), isTrue);
       expect(library.addTracks(id, ['t2']), isTrue);
       var playlist = container.read(libraryProvider).playlists.single;
-      expect(playlist.entries.map((e) => e.id).toSet(), hasLength(1000));
+      expect(
+        playlist.entries.map((e) => e.id).toSet(),
+        hasLength(maxPlaylistTracks),
+      );
       final first = playlist.entries.first;
       library.renamePlaylist(id, 'Renamed');
-      library.movePlaylistTrack(id, 0, 999);
+      library.movePlaylistTrack(id, 0, maxPlaylistTracks - 1);
       playlist = container.read(libraryProvider).playlists.single;
       expect(playlist.name, 'Renamed');
       expect(playlist.entries.last.id, first.id);
-      library.removePlaylistTrack(id, 999);
+      library.removePlaylistTrack(id, maxPlaylistTracks - 1);
       expect(
         container.read(libraryProvider).playlists.single.entries,
-        hasLength(999),
+        hasLength(maxPlaylistTracks - 1),
       );
       expect(container.read(libraryProvider).tracks, sampleTracks);
     },

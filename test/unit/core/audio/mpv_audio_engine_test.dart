@@ -1,9 +1,12 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mpv_audio_kit/mpv_audio_kit.dart' as mpv;
 import 'package:musixflow/core/audio/audio_engine_failure.dart';
 import 'package:musixflow/core/audio/mpv_audio_engine.dart';
+import 'package:musixflow/core/audio/system_controls.dart';
+import 'package:musixflow/features/equalizer/domain/equalizer_state.dart';
 
 import '../../../support/fake_state.dart';
 
@@ -32,6 +35,74 @@ void main() {
       },
     );
   }
+
+  group('equalizer', () {
+    const settings = (preamp: -6.0, bands: standardBands);
+
+    test('a source opens with the last settings and 24-bit output', () async {
+      final player = _createPlayer();
+      final engine = MpvAudioEngine(player);
+      unawaited(engine.setEqualizer(settings));
+      await engine.open(Uri.parse('file:///song.flac'));
+
+      expect(player.outputFormat, mpv.Format.float32);
+      final preamp = player.appliedEffects.last[1] as mpv.HighshelfEffect;
+      expect(preamp.gain, -6);
+    });
+
+    test('the filters leave with the next source once it is off', () async {
+      final player = _createPlayer();
+      final engine = MpvAudioEngine(player);
+      await engine.open(Uri.parse('file:///song.flac'));
+      expect(player.appliedEffects, isEmpty);
+      unawaited(engine.setEqualizer(settings));
+      await engine.open(Uri.parse('file:///song.flac'));
+      await engine.setEqualizer(null);
+      expect(player.appliedEffects.last, isNotEmpty);
+      await engine.open(Uri.parse('file:///other.flac'));
+      expect(player.appliedEffects.last, isEmpty);
+    });
+
+    test('the rate skips unknown values and repetitions', () async {
+      final player = _createPlayer();
+      final received = expectLater(
+        MpvAudioEngine(player).equalizerRate,
+        emitsInOrder([44100, 192000, emitsDone]),
+      );
+      for (final rate in [null, 22050, null, 44100, 192000]) {
+        player.emitAudioParams(mpv.AudioParams(sampleRate: rate));
+      }
+      await player.closeStreams();
+      await received;
+    });
+
+    test('a newer change replaces one in progress', () async {
+      final player = _createPlayer();
+      final engine = MpvAudioEngine(player);
+      final first = engine.setEqualizer(settings);
+      await engine.setEqualizer((preamp: -3, bands: standardBands));
+      await first;
+      final preamp = player.appliedEffects.last[1] as mpv.HighshelfEffect;
+      expect(preamp.gain, -3);
+    });
+
+    test('a refused change is reported and can be repeated', () async {
+      final player = _createPlayer();
+      final engine = MpvAudioEngine(player);
+      player.commandFailure = const mpv.MpvCommandException(
+        name: 'af',
+        code: -12,
+        message: 'refused',
+      );
+      await expectLater(
+        engine.setEqualizer(settings),
+        throwsA(AudioEngineFailure.operationFailed),
+      );
+      player.commandFailure = null;
+      await engine.setEqualizer(settings);
+      expect(player.appliedEffects, isNotEmpty);
+    });
+  });
 
   group('playback state streams', () {
     test(
@@ -422,6 +493,74 @@ void main() {
     });
   });
 
+  group('system controls', () {
+    test('forward the commands that the queue handles', () async {
+      final player = _createPlayer();
+      final engine = MpvAudioEngine(player);
+      final received = expectLater(
+        engine.systemCommands,
+        emitsInOrder([...SystemCommand.values, emitsDone]),
+      );
+
+      for (final command in const [
+        mpv.MediaSessionCommand.play,
+        mpv.MediaSessionCommand.pause,
+        mpv.MediaSessionCommand.seekTo(Duration(seconds: 4)),
+        mpv.MediaSessionCommand.playPause,
+        mpv.MediaSessionCommand.next,
+        mpv.MediaSessionCommand.previous,
+      ]) {
+        player.emitCommand(command);
+      }
+      await player.closeStreams();
+      await received;
+    });
+
+    test('show the track and offer Next only when there is one', () async {
+      final player = _createPlayer();
+      final engine = MpvAudioEngine(player);
+      final artwork = Uint8List.fromList([1, 2, 3]);
+
+      await engine.showNowPlaying(
+        NowPlaying(
+          title: 'Title',
+          artist: '',
+          album: 'Album',
+          hasNext: true,
+          artwork: artwork,
+        ),
+      );
+      final session = player.mediaSession!;
+      expect(
+        (session.title, session.artist, session.album),
+        ('Title', '', 'Album'),
+      );
+      expect(
+        session.artwork,
+        isA<mpv.MediaSessionArtworkCustom>().having(
+          (artwork) => artwork.cover.bytes,
+          'bytes',
+          artwork,
+        ),
+      );
+      expect(session.actions, contains(mpv.MediaAction.next));
+      expect(session.autoApplyPlaylistNavigation, isFalse);
+      expect(session.interruptionPolicy, mpv.InterruptionPolicy.pauseAndResume);
+
+      await engine.showNowPlaying(
+        const NowPlaying(title: 'Last', artist: '', album: '', hasNext: false),
+      );
+      expect(
+        player.mediaSession!.actions,
+        isNot(contains(mpv.MediaAction.next)),
+      );
+      expect(player.mediaSession!.artwork, mpv.MediaSessionArtwork.embedded);
+
+      await engine.showNowPlaying(null);
+      expect(player.mediaSession, isNull);
+    });
+  });
+
   test('play and pause preserve the selected playback position', () async {
     final player = _createPlayer();
     final engine = MpvAudioEngine(player);
@@ -475,9 +614,24 @@ class _FakePlayer extends Fake implements mpv.PlayerApi {
   final _position = FakeState(Duration.zero);
   final _duration = FakeState(Duration.zero);
 
+  final _audioParams = StreamController<mpv.AudioParams>.broadcast();
+  void emitAudioParams(mpv.AudioParams params) => _audioParams.add(params);
+
+  final _commands = StreamController<mpv.MediaSessionCommand>.broadcast();
+  void emitCommand(mpv.MediaSessionCommand command) => _commands.add(command);
+
+  mpv.MediaSession? mediaSession;
+  @override
+  Future<void> setMediaSession(mpv.MediaSession? session) async {
+    _checkFailure();
+    mediaSession = session;
+  }
+
   Object? commandFailure;
   StackTrace? commandStackTrace;
   mpv.Media? openedMedia;
+  mpv.Format? outputFormat;
+  final appliedEffects = <List<mpv.AudioEffect>>[];
   bool? playOnOpen;
   bool isDisposed = false;
   int disposeCalls = 0;
@@ -498,6 +652,8 @@ class _FakePlayer extends Fake implements mpv.PlayerApi {
     position: _position.stream,
     duration: _duration.stream,
     completed: _completed.stream,
+    mediaSessionCommands: _commands.stream,
+    audioParams: _audioParams.stream,
   );
 
   bool get hasErrorListener => _errors.hasListener;
@@ -509,10 +665,24 @@ class _FakePlayer extends Fake implements mpv.PlayerApi {
     await Future.wait<void>([
       _errors.close(),
       _completed.close(),
+      _commands.close(),
+      _audioParams.close(),
       _playWhenReady.close(),
       _position.close(),
       _duration.close(),
     ]);
+  }
+
+  @override
+  Future<void> setAudioFormat(mpv.Format format) async {
+    _checkFailure();
+    outputFormat = format;
+  }
+
+  @override
+  Future<void> setAudioEffects(List<mpv.AudioEffect> effects) async {
+    _checkFailure();
+    appliedEffects.add(effects);
   }
 
   @override
@@ -577,6 +747,8 @@ class _FakePlayerStream extends Fake implements mpv.PlayerStream {
     required this.position,
     required this.duration,
     required this.completed,
+    required this.mediaSessionCommands,
+    required this.audioParams,
   });
 
   @override
@@ -593,4 +765,10 @@ class _FakePlayerStream extends Fake implements mpv.PlayerStream {
 
   @override
   final Stream<bool> completed;
+
+  @override
+  final Stream<mpv.MediaSessionCommand> mediaSessionCommands;
+
+  @override
+  final Stream<mpv.AudioParams> audioParams;
 }

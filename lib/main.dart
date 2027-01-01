@@ -1,6 +1,4 @@
 import 'app/app.dart';
 import 'app/bootstrap.dart';
 
-void main() {
-  bootstrap(() => const App());
-}
+Future<void> main() => bootstrap(() => const App());

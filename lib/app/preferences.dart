@@ -26,6 +26,16 @@ class Preferences {
   Locale? get locale => language == 'system' ? null : Locale(language);
 }
 
+abstract interface class PreferencesRepository {
+  /// The saved preferences, or the defaults on first launch.
+  Future<Preferences> load();
+  Future<void> save(Preferences preferences);
+}
+
+/// Loaded by bootstrap before the first frame, which needs theme and language.
+final savedPreferencesProvider = Provider<Preferences>(
+  (ref) => const Preferences(),
+);
 final preferencesProvider =
     NotifierProvider<PreferencesController, Preferences>(
       PreferencesController.new,
@@ -33,9 +43,13 @@ final preferencesProvider =
 
 class PreferencesController extends Notifier<Preferences> {
   @override
-  Preferences build() => const Preferences();
-  void language(String language) => state = state.copyWith(language: language);
-  void theme(ThemeMode theme) => state = state.copyWith(theme: theme);
-  void libraryLayout(LibraryLayout value) =>
-      state = state.copyWith(libraryLayout: value);
+  Preferences build() => ref.watch(savedPreferencesProvider);
+
+  void restore(Preferences saved) => state = saved;
+
+  void setLanguage(String language) =>
+      state = state.copyWith(language: language);
+  void setTheme(ThemeMode theme) => state = state.copyWith(theme: theme);
+  void setLibraryLayout(LibraryLayout layout) =>
+      state = state.copyWith(libraryLayout: layout);
 }

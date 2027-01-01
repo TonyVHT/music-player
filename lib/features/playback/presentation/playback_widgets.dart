@@ -7,7 +7,9 @@ import '../../../app/theme.dart';
 import '../../../core/music/music_models.dart';
 import '../../../shared/localization.dart';
 import '../../../shared/widgets/common.dart';
+import '../../../shared/widgets/cover_art.dart';
 import '../../../shared/widgets/playback_gestures.dart';
+import '../application/playback_progress.dart';
 import '../application/playback_session_controller.dart';
 
 void playTrack(
@@ -31,13 +33,15 @@ class TrackTile extends ConsumerWidget {
   const TrackTile({
     super.key,
     required this.track,
-    required this.collection,
+    this.collection,
     this.onMore,
     this.onTap,
     this.trailing,
-  });
+  }) : assert(collection != null || onTap != null);
   final Track track;
-  final List<Track> collection;
+
+  /// Queue started by the default tap action; unused when [onTap] is set.
+  final List<Track>? collection;
   final VoidCallback? onMore, onTap;
   final Widget? trailing;
   @override
@@ -53,7 +57,7 @@ class TrackTile extends ConsumerWidget {
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 0, vertical: 4),
       leading: available
-          ? _TrackCover(art: track.art, active: active)
+          ? _TrackCover(track: track, active: active)
           : Icon(
               Icons.music_off_outlined,
               size: 48,
@@ -72,7 +76,8 @@ class TrackTile extends ConsumerWidget {
       ),
       subtitle: Text(
         available
-            ? '${track.artist} · ${formatTime(track.seconds)}'
+            ? '${context.l10n.artistLabel(track.artist)} · '
+                  '${formatTime(track.seconds)}'
             : context.l10n.libraryUnavailable,
         maxLines: 2,
       ),
@@ -86,21 +91,42 @@ class TrackTile extends ConsumerWidget {
                   icon: const Icon(Icons.more_horiz_rounded),
                 )),
       onLongPress: onMore,
-      onTap: onTap ?? () => playTrack(context, ref, collection, track),
+      onTap: onTap ?? () => playTrack(context, ref, collection!, track),
     );
   }
 }
 
+class UnavailableTrackTile extends StatelessWidget {
+  const UnavailableTrackTile({
+    super.key,
+    required this.removeLabel,
+    required this.onRemove,
+  });
+  final String removeLabel;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+    leading: const Icon(Icons.music_off_outlined),
+    title: Text(context.l10n.libraryUnavailable),
+    trailing: IconButton(
+      tooltip: removeLabel,
+      onPressed: onRemove,
+      icon: const Icon(Icons.remove_circle_outline_rounded),
+    ),
+  );
+}
+
 class _TrackCover extends StatelessWidget {
-  const _TrackCover({required this.art, required this.active});
-  final int art;
+  const _TrackCover({required this.track, required this.active});
+  final Track track;
   final bool active;
 
   @override
   Widget build(BuildContext context) => Stack(
     alignment: Alignment.center,
     children: [
-      CoverArt(art: art, size: 48),
+      CoverArt(track: track, size: 48),
       if (active)
         Container(
           width: 48,
@@ -154,7 +180,7 @@ class MiniPlayer extends ConsumerWidget {
               Row(
                 children: [
                   const SizedBox(width: 12),
-                  CoverArt(art: track.art, size: 40),
+                  CoverArt(track: track, size: 40),
                   Expanded(
                     child: ListTile(
                       dense: false,
@@ -164,7 +190,7 @@ class MiniPlayer extends ConsumerWidget {
                         overflow: TextOverflow.ellipsis,
                       ),
                       subtitle: Text(
-                        track.artist,
+                        context.l10n.artistLabel(track.artist),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),

@@ -1,14 +1,15 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:musixflow/features/collections/presentation/collection_screens.dart';
+import 'package:musixflow/features/collections/presentation/playlist_detail_screen.dart';
 import 'package:musixflow/features/equalizer/application/equalizer_controller.dart';
+import 'package:musixflow/features/equalizer/presentation/equalizer_screen.dart';
 import 'package:musixflow/features/home/presentation/home_screen.dart';
 import 'package:musixflow/features/library/application/library_controller.dart';
 import 'package:musixflow/features/playback/application/playback_session_controller.dart';
 import 'package:musixflow/features/playback/presentation/playback_widgets.dart';
-import 'package:musixflow/features/playback/presentation/sound_screens.dart';
 import 'package:musixflow/shared/widgets/common.dart';
 
+import '../support/equalizer_fixture.dart';
 import '../support/interface_harness.dart';
 import '../support/library_fixture.dart';
 
@@ -78,7 +79,7 @@ void main() {
             expect(bounds.bottom, lessThanOrEqualTo(visible.bottom + .1));
             await tester.drag(band, const Offset(32, 0));
             await tester.pumpAndSettle();
-            expect(container.read(equalizerProvider).gains[i], isNot(0));
+            expect(container.read(equalizerProvider).bands.gains[i], isNot(0));
           }
           expect(find.byType(MiniPlayer), findsOneWidget);
           expect(container.read(playbackProvider).playing, isTrue);
@@ -86,7 +87,10 @@ void main() {
             tester,
             find.byKey(const ValueKey('reset-equalizer')),
           );
-          expect(container.read(equalizerProvider).gains, everyElement(0));
+          expect(
+            container.read(equalizerProvider).bands.gains,
+            everyElement(0),
+          );
           await tapVisible(
             tester,
             find.byKey(const ValueKey('save-equalizer')),

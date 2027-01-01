@@ -1,9 +1,9 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/storage/storage_availability.dart';
+import 'error_reporting.dart';
 
 /// Platform events are supplied by bootstrap; tests can inject a controlled stream.
 final storageEventsProvider = Provider<Stream<StorageVolumeStatus>>(
@@ -31,12 +31,12 @@ class StorageAvailabilityController extends Notifier<StorageAvailability> {
     return const StorageAvailability();
   }
 
-  void _report(Object error, StackTrace stack) => FlutterError.reportError(
-    FlutterErrorDetails(
-      exception: error,
-      stack: stack,
-      library: 'MusicXFlow',
-      context: ErrorDescription('while observing storage availability'),
-    ),
-  );
+  void setMusicAccess({required bool isGranted}) {
+    if (state.hasMusicAccess != isGranted) {
+      state = state.withMusicAccess(isGranted: isGranted);
+    }
+  }
+
+  void _report(Object error, StackTrace stack) =>
+      reportError(error, stack, 'while observing storage availability');
 }

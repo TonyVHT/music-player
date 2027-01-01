@@ -18,7 +18,7 @@ The Flutter scaffold exists. Configure the commands below as their corresponding
 ```sh
 flutter pub get --enforce-lockfile
 flutter gen-l10n
-dart run build_runner build --delete-conflicting-outputs
+dart run build_runner build
 dart format --output=none --set-exit-if-changed lib test tool integration_test
 flutter analyze --fatal-infos --fatal-warnings
 flutter test --coverage test/unit
@@ -65,7 +65,11 @@ The declaration-only `lib/core/audio/audio_engine.dart` and `lib/core/audio/audi
 
 `lib/features/equalizer/application/built_in_presets.dart` is also exempt from the required-file inventory: it contains only a compile-time constant table, which produces no executable LCOV records. Unit tests select every built-in preset and verify the ten-band payload through `EqualizerController`; the controller remains in the measured scope. Remove this exemption if executable code is added to the table library.
 
+`lib/features/equalizer/domain/equalizer_repository.dart` is exempt because it only declares the storage contract. Its Drift implementation remains in the measured scope.
+
 The native adapter `lib/core/audio/mpv_audio_engine.dart` is explicitly excluded from this business-logic denominator. Its Dart boundary behavior remains covered by unit tests, while bundled-engine and device behavior require the separate native checks above.
+
+`test/unit/core/audio/mpv_equalizer_test.dart` runs the bundled engine of the development computer and measures the audio it produces: the response against the curve shown by the app, the output rate, the limiter ceiling, unchanged samples without the equalizer, and smooth transitions. It needs no speakers. It does not establish device output or audible latency.
 
 The percentage does not waive explicit tests for data loss, permission loss, playback interruption, duplicate imports, and migration behavior.
 
@@ -73,9 +77,32 @@ The percentage does not waive explicit tests for data loss, permission loss, pla
 
 Commit a Drift schema snapshot for each schema version. Test upgrades from every supported released schema, seed representative data before migration, and assert that tracks, playlist order, favorites, history, queue, locale, and presets survive. Validate both resulting schema and retained data using [Drift migration testing](https://drift.simonbinder.eu/migrations/tests/).
 
+After changing `lib/core/database/tables.drift`, regenerate the code, the snapshot, and the test schemas, and commit them:
+
+```sh
+dart run build_runner build
+dart run drift_dev schema dump lib/core/database/app_database.dart drift_schemas/
+dart run drift_dev schema generate drift_schemas/ test/support/generated_schemas/
+dart format lib test
+```
+
+Raise `schemaVersion` and add a migration instead of editing a committed version, and test it from every earlier snapshot (`migration_test.dart`). CI fails when generated files differ from the schema.
+
 Inject failures before and after temporary copy, final rename, database commit, file deletion, and reference cleanup. Recovery must be repeatable without duplicating tracks or deleting unrelated files. Verify that denied permissions, unavailable volumes, and incomplete scans preserve references. Use writable test directories and disposable databases, never the contributor's library.
 
 ## Device and integration tests
+
+On December 28, 2026, a debug x86_64 build was exercised on emulators with generated audio, one file per family of the format matrix:
+
+- **API 35:** first scan, denied, blocked, revoked, and restored access, removal of the current track, a rescan with an ejected virtual SD card, and restart. MP3, FLAC 24-bit/192 kHz, ALAC, AAC (M4A and ADTS), WAV, Opus, and Vorbis were indexed and advanced during playback. Covers were shown for MP3, FLAC, ALAC, and AAC files and for an image next to the file; a damaged cover kept the placeholder. Chosen covers were tested with a design, the photo picker, and the document picker of older versions, including a rotated photo and a restart. Covers inside Opus and Vorbis files were not tested.
+
+Background playback was checked on December 28, 2026 on an Android 15 emulator (debug build): leaving the app with Back, screen off, track changes with the screen off, lock-screen and notification controls with notifications not granted, headset and Bluetooth key events sent with `cmd media_session dispatch`, simulated calls, a pause before a call, and closing the app from the recent apps. The disconnection during a call used an artificial event in a temporary build, because the emulator has no external outputs. Real headsets, Bluetooth, long sessions, other Android versions, and iOS remain untested.
+
+The equalizer was checked on December 29, 2026 on the same emulator with FLAC files of 24-bit/192 kHz and 16-bit/44.1 kHz: activation, a preset, tuning, bypass, a track change, and restart. The output stayed in 32-bit floating point at 48 kHz, the native rate of the emulator, and in the same stream when the equalizer was turned on. The process used about 10% of one host core with the equalizer and 9% without it. Audible output, latency (`NFR-11`), and iOS remain untested.
+- **API 28:** permission, scan with legacy volumes and genres, and playback. Scrolling through 600 songs with embedded covers added about 8 MiB to the debug process.
+- **API 26:** not run; the system image does not boot on the host used.
+
+This is not evidence of audible output, timing, battery use, or behavior on a physical device.
 
 Test Android API 26, API 32, API 33, and the chosen target API, plus the minimum supported iOS version and the current supported iOS version at release. Record exact versions in the report. Emulators can cover permission flows and layout; real reference devices are required for audio timing, interruptions, and performance.
 
@@ -97,7 +124,7 @@ Use [audio-formats.md](audio-formats.md) for codec/container combinations, tag s
 
 For each advertised combination, verify discovery/import, original/copy byte integrity, available metadata and artwork, play/pause, seek, end-of-track, background controls, and EQ on/off. Include 16/24-bit lossless sources up to 192 kHz, 32-bit float WAV, uppercase extensions, untagged files, and mixed-codec/rate queues. Unsupported codecs and corrupt inputs use the separate negative-fixture set and must not trigger decoder downloads or conversion.
 
-Capture decoded source parameters, EQ-stage parameters, and negotiated device output separately. With EQ on, assert the app processes at 48 kHz; with EQ off, assert app settings do not force that rate or a 16-bit format. A phone outputting 48 kHz does not invalidate decoding a 192 kHz file, and it is not evidence of native-rate or bit-perfect hardware output. Validate bypass transitions for the timing/click limits in `NFR-11`.
+Capture decoded source parameters, EQ-stage parameters, and negotiated device output separately. With EQ on or off, assert that app settings keep the rate of the file and do not force a 16-bit format. A phone outputting 48 kHz does not invalidate decoding a 192 kHz file, and it is not evidence of native-rate or bit-perfect hardware output. Validate bypass transitions for the timing/click limits in `NFR-11`.
 
 For layouts, record logical viewport size rather than diagonal alone. Test at least 320×568 and 430×932 logical pixels in portrait and swap width/height for landscape, at 100%, 150%, and 200% text scaling, in English and Spanish. Verify safe areas, scrolling, focus order, and TalkBack/VoiceOver interaction, including EQ sliders.
 
@@ -121,7 +148,7 @@ Cold-start time runs from OS launch request to the first usable library screen, 
 
 ## CI and release builds
 
-The initial workflow in [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs on pull requests targeting `main`, pushes to `main`, and manual dispatch. It uses Flutter 3.50.4 on Ubuntu and checks locked dependencies, localization generation, formatting, static analysis, unit tests with LCOV collection, and widget tests. Keep its Flutter version aligned with the approved local SDK. This workflow does not publish the app. Configure `Flutter checks` as a required status check in the branch rules to block merging when it fails.
+The initial workflow in [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs on pull requests targeting `main`, pushes to `main`, and manual dispatch. It uses Flutter 3.50.4 on Ubuntu and checks locked dependencies, localization generation, generated database code, formatting, static analysis, unit tests with LCOV collection, and widget tests. Keep its Flutter version aligned with the approved local SDK. This workflow does not publish the app. Configure `Flutter checks` as a required status check in the branch rules to block merging when it fails.
 
 Actions are pinned to full commit SHAs. Verify upstream commits when updating those pins. The workflow uses read-only repository permissions and does not persist checkout credentials. New runs cancel superseded runs for the same pull request; pushes to `main` and manual runs use separate concurrency groups for each run.
 

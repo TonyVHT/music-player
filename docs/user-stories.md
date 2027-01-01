@@ -324,6 +324,9 @@ Each story describes a user outcome and the scenarios that verify it. All storie
   - **Given** a track is playing with the equalizer enabled,
     **when** the Listener moves any of the 10 bands (31, 62, 125, 250, 500 Hz; 1, 2, 4, 8, 16 kHz) between −12 and +12 dB in 0.5 dB steps,
     **then** the change is audible in ≤ 200 ms without clicks or playback interruption (`NFR-11`).
+  - **Given** the Listener opens the tuning of a band,
+    **when** its frequency, Q, or gain changes, or the first or last band becomes a shelf,
+    **then** the curve shows the combined result at the rate of the open file and the audio follows it (`BR-12`).
   - **Given** the Listener adjusts the equalizer and closes the app,
     **when** the app is reopened,
     **then** the equalizer preserves its enabled/disabled state and band settings (`BR-10`).
@@ -351,15 +354,18 @@ Each story describes a user outcome and the scenarios that verify it. All storie
     **then** all 10 bands return to `0 dB` and preamp returns to automatic mode (`BR-12`).
   - **Given** a validated 24-bit/192 kHz lossless source is playing,
     **when** the Listener toggles EQ,
-    **then** the enabled chain processes at 48 kHz and bypass removes the EQ-specific rate constraint, without re-encoding the file or promising an identical device output rate; transitions meet `NFR-11`.
+    **then** the chain processes at 192 kHz and bypass leaves the signal unchanged, without re-encoding the file or promising an identical device output rate; transitions meet `NFR-11`.
 
 ### US-19: Control preamp gain with automatic mode and output limiter
 - **Use Case:** `UC-13` | **Rules:** `BR-12` | **NFRs:** `NFR-11`
-- **Story:** As a Listener, I want a preamp control (−12 to 0 dB in 0.5 dB steps) with an automatic mode and output limiter, so that boosting bands never introduces digital output clipping.
+- **Story:** As a Listener, I want a preamp control (−24 to 0 dB in 0.5 dB steps) with an automatic mode and output limiter, so that boosting bands never introduces digital output clipping.
 - **Acceptance Criteria:**
-  - **Given** auto-preamp is enabled and the highest positive band gain is `+5 dB`,
+  - **Given** auto-preamp is enabled and the combined curve reaches `+5 dB` at its highest point,
     **when** the DSP chain runs,
     **then** preamp gain is set to `−5 dB` per `BR-12`.
+  - **Given** auto-preamp is enabled and no band has a positive gain,
+    **when** a shelf with a high Q makes the curve rise above `0 dB`,
+    **then** the preamp compensates that peak too (`BR-12`).
   - **Given** the equalizer is enabled in either auto or manual preamp mode and test signals approach `0 dBFS`,
     **when** processed through the `Preamp → 10 Bands → Limiter` chain,
     **then** no output sample peak exceeds `−1 dBFS` (`NFR-11`).
@@ -379,7 +385,7 @@ Each story describes a user outcome and the scenarios that verify it. All storie
     **then** the app prevents creation and explains the 20-preset limit (`BR-09`).
   - **Given** a custom preset is saved,
     **when** selected later,
-    **then** its 10 band gains, auto/manual preamp mode, and manual preamp value are restored while preserving the master EQ on/off state.
+    **then** its 10 bands (gain, frequency, Q, and shelf), auto/manual preamp mode, and manual preamp value are restored while preserving the master EQ on/off state.
   - **Given** a saved custom preset has been adjusted,
     **when** the Listener explicitly saves the changes,
     **then** its saved payload is replaced without creating another preset.
@@ -418,10 +424,10 @@ Each story describes a user outcome and the scenarios that verify it. All storie
   - **Given** a custom playlist exists,
     **when** the Listener adds, removes, or reorders tracks,
     **then** valid changes persist in occurrence order, additions respect `BR-04`, and removing an occurrence never deletes its audio file (`BR-07`). Removal and reordering remain available at capacity.
-  - **Given** a custom playlist already contains 1,000 tracks,
+  - **Given** a custom playlist already contains 10,000 tracks,
     **when** the Listener attempts to add another track,
-    **then** the app prevents the addition and informs them of the 1,000-track limit (`BR-04`).
-  - **Given** a playlist has 999 occurrences,
+    **then** the app prevents the addition and informs them of the 10,000-track limit (`BR-04`).
+  - **Given** a playlist has 9,999 occurrences,
     **when** a two-track batch would exceed the limit,
     **then** the entire addition is rejected without partial insertion. Duplicate tracks are allowed and each occurrence counts toward capacity (`BR-17`).
 

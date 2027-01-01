@@ -1,11 +1,14 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mpv_audio_kit/mpv_audio_kit.dart' as mpv;
 
 import '../core/audio/audio_engine.dart';
+import '../core/audio/audio_engine_failure.dart';
+import '../core/audio/equalizer_settings.dart';
 import '../core/audio/mpv_audio_engine.dart';
+import '../features/equalizer/application/equalizer_controller.dart';
+import 'error_reporting.dart';
 
 /// Each factory call transfers a fresh engine to its owning provider.
 final audioEngineFactoryProvider = Provider<AudioEngine Function()>(
@@ -16,6 +19,12 @@ final audioEngineProvider = Provider<AudioEngine>((ref) {
   final createEngine = ref.watch(audioEngineFactoryProvider);
   final engine = createEngine();
 
+  // Set before the first source opens, so that it already starts equalized.
+  if (engine case final AudioEngineEqualizer equalizer) {
+    ref.listen(equalizerSettingsProvider, (_, settings) {
+      unawaited(_setEqualizer(equalizer, settings));
+    }, fireImmediately: true);
+  }
   ref.onDispose(() {
     unawaited(_disposeAudioEngine(engine));
   });
@@ -23,22 +32,41 @@ final audioEngineProvider = Provider<AudioEngine>((ref) {
   return engine;
 });
 
+/// The rate at which the equalizer processes the open file; without a value
+/// until a file has opened.
+final equalizerRateProvider = StreamProvider<int>(
+  (ref) => switch (ref.watch(audioEngineProvider)) {
+    final AudioEngineEqualizer equalizer => equalizer.equalizerRate,
+    _ => const Stream.empty(),
+  },
+);
+
+/// Disconnected headphones, supplied by bootstrap.
+final audioDisconnectionsProvider = Provider<Stream<void>>(
+  (ref) => const Stream.empty(),
+);
+
 AudioEngine _createAudioEngine() {
   mpv.MpvAudioKit.ensureInitialized();
   return MpvAudioEngine(mpv.Player());
+}
+
+Future<void> _setEqualizer(
+  AudioEngineEqualizer equalizer,
+  EqualizerSettings? settings,
+) async {
+  try {
+    await equalizer.setEqualizer(settings);
+  } on AudioEngineFailure catch (failure, stackTrace) {
+    if (failure == AudioEngineFailure.disposed) return;
+    reportError(failure, stackTrace, 'while changing the equalizer');
+  }
 }
 
 Future<void> _disposeAudioEngine(AudioEngine engine) async {
   try {
     await engine.dispose();
   } catch (error, stackTrace) {
-    FlutterError.reportError(
-      FlutterErrorDetails(
-        exception: error,
-        stack: stackTrace,
-        library: 'MusicXFlow',
-        context: ErrorDescription('while disposing the audio engine'),
-      ),
-    );
+    reportError(error, stackTrace, 'while disposing the audio engine');
   }
 }

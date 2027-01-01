@@ -18,6 +18,9 @@ not an audit of a distributed Android or iOS binary.
 | characters | 1.4.1 | BSD-3-Clause |
 | unorm_dart | 0.3.2 | MIT; Unicode 17.0 normalization data |
 | mpv_audio_kit | 0.9.4 | BSD-3-Clause wrapper; separate native component terms |
+| drift | 2.36.0 | MIT |
+| sqlite3 | 3.9.4 | MIT wrapper; bundled SQLite is public domain |
+| path_provider | 2.1.7 | BSD-3-Clause |
 | Unicode CaseFolding data | 17.0.0 | Unicode License v3 |
 
 `pubspec.lock` records the resolved Dart dependencies. Keep the original package

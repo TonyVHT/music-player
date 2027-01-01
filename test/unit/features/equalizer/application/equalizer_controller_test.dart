@@ -1,7 +1,13 @@
+import 'dart:math';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:musixflow/core/audio/equalizer_settings.dart';
 import 'package:musixflow/features/equalizer/application/built_in_presets.dart';
 import 'package:musixflow/features/equalizer/application/equalizer_controller.dart';
+import 'package:musixflow/features/equalizer/domain/equalizer_response.dart';
+
+import '../../../../support/equalizer_fixture.dart';
 
 void main() {
   late ProviderContainer container;
@@ -30,8 +36,8 @@ void main() {
     for (final id in expected.keys) {
       equalizer.selectPreset(id);
       final state = container.read(equalizerProvider);
-      expect(state.gains, hasLength(10));
-      expect(state.gains, expected[id]);
+      expect(state.bands.gains, hasLength(10));
+      expect(state.bands.gains, expected[id]);
       expect(state.automaticPreamp, isTrue);
       expect(state.preset, id);
       expect(state.eqEnabled, isFalse);
@@ -46,7 +52,6 @@ void main() {
         '0.0',
       );
       equalizer.setBand(0, 6);
-      equalizer.setBand(1, -12);
       expect(container.read(equalizerProvider).preamp, -6);
       equalizer.setAutoPreamp(false);
       equalizer.setPreamp(-3);
@@ -59,8 +64,84 @@ void main() {
     },
   );
 
+  test('automatic preamp follows the curve, where close bands add up', () {
+    equalizer
+      ..setBand(4, 6)
+      ..setBand(5, 6)
+      ..setBand(6, 6);
+    expect(container.read(equalizerProvider).preamp, inInclusiveRange(-9, -7));
+    equalizer
+      ..setBand(4, -12)
+      ..setBand(6, -12);
+    expect(container.read(equalizerProvider).preamp, greaterThan(-6));
+  });
+
+  test('automatic preamp covers the peak of a shelf that only cuts', () {
+    const shelf = EqualizerBand(1000, gain: -12, q: 10, isShelf: true);
+    equalizer.tuneBand(0, shelf);
+    expect(container.read(equalizerProvider).preamp, -17.6);
+    equalizer.tuneBand(0, shelf.copyWith(gain: 12));
+    expect(container.read(equalizerProvider).preamp, -29.6);
+    equalizer.tuneBand(0, shelf.copyWith(q: EqualizerBand.shelfQ));
+    expect(container.read(equalizerProvider).preamp, 0);
+  });
+
+  test('automatic preamp is enough for files of any rate', () {
+    for (final index in [8, 9]) {
+      equalizer.tuneBand(index, standardBands[index].copyWith(gain: 12, q: .5));
+    }
+    final state = container.read(equalizerProvider);
+    for (final rate in equalizerRates) {
+      final highest = equalizerResponse(
+        state.bands,
+        audibleFrequencies(5000),
+        sampleRate: rate,
+      ).reduce(max);
+      expect(highest + state.preamp, lessThan(.02), reason: '$rate Hz');
+    }
+  });
+
+  test('a tuned band stays within the limits', () {
+    equalizer.tuneBand(
+      0,
+      const EqualizerBand(1, gain: -40, q: 99, isShelf: true),
+    );
+    equalizer.tuneBand(1, const EqualizerBand(90000, q: 0, isShelf: true));
+    equalizer
+      ..setAutoPreamp(false)
+      ..setPreamp(-80);
+    final state = container.read(equalizerProvider);
+    expect(
+      state.bands[0],
+      const EqualizerBand(20, gain: -12, q: 10, isShelf: true),
+    );
+    expect(state.bands[1], const EqualizerBand(20000, q: .3));
+    expect(state.manualPreamp, -24);
+  });
+
+  test('a preset restores the tuning of its bands', () {
+    const tuned = EqualizerBand(105, gain: 5.5, q: .71, isShelf: true);
+    equalizer
+      ..tuneBand(0, tuned)
+      ..savePreset('Headphones');
+    final id = container.read(equalizerProvider).preset;
+    equalizer.selectPreset('Rock');
+    expect(container.read(equalizerProvider).bands[0].frequency, 31);
+    equalizer.selectPreset(id);
+    expect(container.read(equalizerProvider).bands[0], tuned);
+  });
+
+  test('the engine receives settings only while the equalizer is on', () {
+    equalizer.setBand(0, 6);
+    expect(container.read(equalizerSettingsProvider), isNull);
+    equalizer.setEnabled(true);
+    final settings = container.read(equalizerSettingsProvider)!;
+    expect(settings.preamp, -6);
+    expect(settings.bands.first.gain, 6);
+  });
+
   test('custom preset snapshots restore bands and manual preamp', () {
-    equalizer.toggleEq(true);
+    equalizer.setEnabled(true);
     equalizer.setBand(0, 6);
     equalizer.setAutoPreamp(false);
     equalizer.setPreamp(-8);
@@ -70,11 +151,11 @@ void main() {
     equalizer.selectPreset('flat');
     equalizer.selectPreset(preset.id);
     final state = container.read(equalizerProvider);
-    expect(state.gains.first, 6);
+    expect(state.bands.gains.first, 6);
     expect(state.automaticPreamp, isFalse);
     expect(state.preamp, -8);
     expect(state.eqEnabled, isTrue);
-    expect(() => preset.gains.clear(), throwsUnsupportedError);
+    expect(() => preset.bands.clear(), throwsUnsupportedError);
     expect(() => state.presets.clear(), throwsUnsupportedError);
   });
 
@@ -87,14 +168,14 @@ void main() {
     equalizer.renamePreset(id, 'Renamed');
     final presets = container.read(equalizerProvider).presets;
     expect(presets.first.name, 'Renamed');
-    expect(presets.first.gains[1], 3);
+    expect(presets.first.bands.gains[1], 3);
     expect(presets.last.name, 'Second');
-    expect(presets.last.gains[1], 0);
+    expect(presets.last.bands.gains[1], 0);
     equalizer.deletePreset(presets.last.id);
     expect(container.read(equalizerProvider).preset, id);
     equalizer.deletePreset(id);
     expect(container.read(equalizerProvider).preset, isEmpty);
-    expect(container.read(equalizerProvider).gains[1], 3);
+    expect(container.read(equalizerProvider).bands.gains[1], 3);
   });
 
   test('capacity rejects a twenty-first preset without changing state', () {
@@ -109,17 +190,17 @@ void main() {
   test(
     'reset preserves saved presets and bypass while clearing adjustments',
     () {
-      equalizer.toggleEq(true);
+      equalizer.setEnabled(true);
       equalizer.setBand(0, 6);
       equalizer.savePreset('Keep');
       equalizer.setAutoPreamp(false);
       equalizer.setPreamp(-4);
       equalizer.resetEq();
       final state = container.read(equalizerProvider);
-      expect(state.gains, List.filled(10, 0));
+      expect(state.bands.gains, List.filled(10, 0));
       expect(state.automaticPreamp, isTrue);
       expect(state.preset, isEmpty);
-      expect(state.presets.single.gains.first, 6);
+      expect(state.presets.single.bands.gains.first, 6);
       expect(state.eqEnabled, isTrue);
     },
   );

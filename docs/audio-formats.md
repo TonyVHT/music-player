@@ -36,11 +36,11 @@ Record codec, container, source sample rate, source bit depth when meaningful, a
 
 Lossless decoding preserves the encoded PCM content; device output is a separate step. Do not re-encode imports or convert a FLAC/ALAC/WAV file into MP3 for playback.
 
-- **EQ enabled:** The app's EQ chain runs on floating-point PCM at 48 kHz, as defined in [architecture.md](architecture.md#equalizer-dsp-specification). The engine resamples decoded input to that processing rate when needed. A 24-bit/192 kHz source can therefore play with EQ, but the EQ processing itself is at 48 kHz.
-- **EQ disabled:** Bypass the app's preamp, bands, limiter, and EQ-specific 48 kHz conversion. Do not force a 48 kHz sample rate or a 16-bit format from application settings. Let the engine negotiate output with the OS and device. The OS, audio route, or hardware may still resample or convert the signal.
+- **EQ enabled:** The app's EQ chain runs on 64-bit floating-point PCM at the rate of the file, as defined in [architecture.md](architecture.md#equalizer-dsp-specification). A 24-bit/192 kHz source is equalized at 192 kHz. Only files below 44.1 kHz are resampled.
+- **EQ disabled:** Bypass the app's preamp, bands, and limiter. Do not force a sample rate or a 16-bit format from application settings; 32-bit floating-point output keeps 24-bit samples on Android. Let the engine negotiate output with the OS and device. The OS, audio route, or hardware may still resample or convert the signal.
 - **Output claims:** File decoding support does not guarantee 192 kHz hardware output, exclusive output, Bluetooth losslessness, or bit-perfect playback. Dedicated output modes and those guarantees are outside this release scope.
 
-The 48 kHz cross-platform EQ response comparison stays at the DSP output before device conversion. Test mixed-rate queue transitions and bypass changes separately for clicks, interruptions, correct positions, and state persistence. Test source rates and bit depths from the matrix without assuming that the phone's output uses the same values.
+The cross-platform EQ response comparison uses a 48 kHz source and stays at the DSP output before device conversion. Test mixed-rate queue transitions and bypass changes separately for clicks, interruptions, correct positions, and state persistence. Test source rates and bit depths from the matrix without assuming that the phone's output uses the same values.
 
 ## Test library
 

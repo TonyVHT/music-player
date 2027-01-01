@@ -1,84 +1,78 @@
-import 'dart:math';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/music/music_models.dart';
+import '../../../core/audio/equalizer_settings.dart';
 import '../../../core/text/name_policy.dart';
+import '../domain/equalizer_state.dart';
 import 'built_in_presets.dart';
+
+export '../domain/equalizer_state.dart';
 
 final equalizerProvider = NotifierProvider<EqualizerController, EqualizerState>(
   EqualizerController.new,
 );
 
-class EqualizerState {
-  const EqualizerState({
-    this.eqEnabled = false,
-    this.gains = const [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-    this.automaticPreamp = true,
-    this.manualPreamp = 0,
-    this.preset = 'flat',
-    this.presets = const [],
-  });
-  final bool eqEnabled, automaticPreamp;
-  final List<double> gains;
-  final double manualPreamp;
-  final String preset;
-  final List<EqualizerPreset> presets;
-  double get preamp {
-    if (!automaticPreamp) return manualPreamp == 0 ? 0 : manualPreamp;
-    final boost = gains.fold<double>(0, max);
-    return boost == 0 ? 0 : -boost;
-  }
-
-  EqualizerState copyWith({
-    bool? eqEnabled,
-    Iterable<double>? gains,
-    bool? automaticPreamp,
-    double? manualPreamp,
-    String? preset,
-    Iterable<EqualizerPreset>? presets,
-  }) => EqualizerState(
-    eqEnabled: eqEnabled ?? this.eqEnabled,
-    gains: gains == null ? this.gains : List.unmodifiable(gains),
-    automaticPreamp: automaticPreamp ?? this.automaticPreamp,
-    manualPreamp: manualPreamp ?? this.manualPreamp,
-    preset: preset ?? this.preset,
-    presets: presets == null ? this.presets : List.unmodifiable(presets),
+/// What the engine applies; null while the equalizer is off.
+final equalizerSettingsProvider = Provider<EqualizerSettings?>((ref) {
+  final (isEnabled, preamp, bands) = ref.watch(
+    equalizerProvider.select((s) => (s.eqEnabled, s.preamp, s.bands)),
   );
-}
+  return isEnabled ? (preamp: preamp, bands: bands) : null;
+});
+
+/// Presets the Listener can save (BR-09).
+const maxCustomPresets = 20;
 
 class EqualizerController extends Notifier<EqualizerState> {
   int _sequence = 0;
   @override
-  EqualizerState build() => const EqualizerState();
-  void toggleEq(bool value) => state = state.copyWith(eqEnabled: value);
-  void setBand(int index, double value) {
-    final gains = [...state.gains];
-    gains[index] = value;
-    state = state.copyWith(gains: gains, preset: '');
+  EqualizerState build() => EqualizerState();
+
+  /// Replaces the initial state with the one saved in an earlier run.
+  void restore(EqualizerState saved) => state = saved;
+
+  void setEnabled(bool isEnabled) =>
+      state = state.copyWith(eqEnabled: isEnabled);
+
+  void setBand(int index, double gain) =>
+      tuneBand(index, state.bands[index].copyWith(gain: gain));
+
+  /// Replaces one band, within the limits of the equalizer. Only the first
+  /// and the last band can be shelves.
+  void tuneBand(int index, EqualizerBand band) {
+    final isEnd = index == 0 || index == state.bands.length - 1;
+    final bands = [...state.bands];
+    bands[index] = EqualizerBand(
+      band.frequency.clamp(minBandFrequency, maxBandFrequency),
+      gain: band.gain.clamp(-maxBandGain, maxBandGain),
+      q: band.q.clamp(minBandQ, maxBandQ),
+      isShelf: band.isShelf && isEnd,
+    );
+    state = state.copyWith(bands: bands, preset: '');
   }
 
-  void setAutoPreamp(bool value) =>
-      state = state.copyWith(automaticPreamp: value, preset: '');
-  void setPreamp(double value) =>
-      state = state.copyWith(manualPreamp: value, preset: '');
+  void setAutoPreamp(bool isAutomatic) =>
+      state = state.copyWith(automaticPreamp: isAutomatic, preset: '');
+  void setPreamp(double gain) => state = state.copyWith(
+    manualPreamp: gain.clamp(minPreamp, 0),
+    preset: '',
+  );
   void resetEq() => state = state.copyWith(
-    gains: List.filled(10, 0),
+    bands: standardBands,
     automaticPreamp: true,
     preset: '',
   );
 
   void selectPreset(String id) {
-    if (builtInGains.containsKey(id)) {
+    if (builtInGains[id] case final gains?) {
       state = state.copyWith(
-        gains: builtInGains[id],
+        bands: standardBandsWith(gains),
         automaticPreamp: true,
         preset: id,
       );
     } else {
       final preset = state.presets.firstWhere((p) => p.id == id);
       state = state.copyWith(
-        gains: preset.gains,
+        bands: preset.bands,
         preset: id,
         automaticPreamp: preset.automatic,
         manualPreamp: preset.preamp,
@@ -86,13 +80,17 @@ class EqualizerController extends Notifier<EqualizerState> {
     }
   }
 
+  /// Returns false when [maxCustomPresets] are already saved.
   bool savePreset(String name) {
-    if (state.presets.length >= 20) return false;
+    if (state.presets.length >= maxCustomPresets) return false;
     final displayName = validatedName(
       name,
       existingNames: state.presets.map((p) => p.name),
     );
-    final id = 'preset${++_sequence}';
+    String id;
+    do {
+      id = 'preset${++_sequence}';
+    } while (state.presets.any((preset) => preset.id == id));
     state = state.copyWith(
       preset: id,
       presets: [
@@ -100,7 +98,7 @@ class EqualizerController extends Notifier<EqualizerState> {
         EqualizerPreset(
           id,
           displayName,
-          state.gains,
+          state.bands,
           automatic: state.automaticPreamp,
           preamp: state.manualPreamp,
         ),
@@ -116,7 +114,7 @@ class EqualizerController extends Notifier<EqualizerState> {
           ? EqualizerPreset(
               id,
               p.name,
-              state.gains,
+              state.bands,
               automatic: state.automaticPreamp,
               preamp: state.manualPreamp,
             )
@@ -134,7 +132,7 @@ class EqualizerController extends Notifier<EqualizerState> {
             ? EqualizerPreset(
                 id,
                 displayName,
-                p.gains,
+                p.bands,
                 automatic: p.automatic,
                 preamp: p.preamp,
               )

@@ -4,11 +4,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musixflow/app/preferences.dart';
 import 'package:musixflow/features/collections/presentation/collection_screens.dart';
+import 'package:musixflow/features/collections/presentation/playlists_view.dart';
 import 'package:musixflow/features/library/application/library_controller.dart';
-import 'package:musixflow/features/library/presentation/library_screens.dart';
+import 'package:musixflow/features/library/presentation/library_view.dart';
+import 'package:musixflow/features/playback/application/playback_progress.dart';
 import 'package:musixflow/features/playback/application/playback_session_controller.dart';
 import 'package:musixflow/features/playback/presentation/playback_widgets.dart';
 import 'package:musixflow/features/playback/presentation/player_screen.dart';
+import 'package:musixflow/features/playback/presentation/queue_screen.dart';
 
 import '../support/interface_harness.dart';
 import '../support/library_fixture.dart';
@@ -317,7 +320,7 @@ void main() {
     final style = Theme.of(context).filledButtonTheme.style!;
     expect(style.backgroundColor!.resolve({}), Colors.white);
     expect(style.foregroundColor!.resolve({}), Colors.black);
-    container.read(preferencesProvider.notifier).theme(ThemeMode.light);
+    container.read(preferencesProvider.notifier).setTheme(ThemeMode.light);
     await tester.pumpAndSettle();
     expect(
       Theme.of(tester.element(keyed('player-play'))).brightness,
@@ -329,7 +332,7 @@ void main() {
     tester,
   ) async {
     final container = await openPausedPlayer(tester);
-    container.read(preferencesProvider.notifier).language('en');
+    container.read(preferencesProvider.notifier).setLanguage('en');
     await tester.pumpAndSettle();
     expect(tester.widget<IconButton>(keyed('open-queue')).tooltip, 'Queue');
     final length = container.read(playbackProvider).entries.length;

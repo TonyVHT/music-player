@@ -24,7 +24,7 @@ void main() {
           addTearDown(tester.view.reset);
           final container = ProviderContainer();
           addTearDown(container.dispose);
-          container.read(preferencesProvider.notifier).language(language);
+          container.read(preferencesProvider.notifier).setLanguage(language);
           await tester.pumpWidget(
             UncontrolledProviderScope(
               container: container,

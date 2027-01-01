@@ -5,13 +5,19 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musixflow/app/app.dart';
 import 'package:musixflow/app/preferences.dart';
-import 'package:musixflow/features/collections/presentation/collection_screens.dart';
+import 'package:musixflow/features/collections/presentation/playlist_detail_screen.dart';
+import 'package:musixflow/features/collections/presentation/select_songs_screen.dart';
+import 'package:musixflow/features/equalizer/presentation/band_tuning_screen.dart';
+import 'package:musixflow/features/equalizer/presentation/equalizer_screen.dart';
+import 'package:musixflow/features/equalizer/presentation/presets_screen.dart';
 import 'package:musixflow/features/home/presentation/home_screen.dart';
 import 'package:musixflow/features/library/application/library_controller.dart';
-import 'package:musixflow/features/library/presentation/library_screens.dart';
+import 'package:musixflow/features/library/presentation/group_detail_screen.dart';
+import 'package:musixflow/features/library/presentation/import_screen.dart';
+import 'package:musixflow/features/library/presentation/track_grid_tile.dart';
 import 'package:musixflow/features/playback/application/playback_session_controller.dart';
 import 'package:musixflow/features/playback/presentation/player_screen.dart';
-import 'package:musixflow/features/playback/presentation/sound_screens.dart';
+import 'package:musixflow/features/playback/presentation/queue_screen.dart';
 import 'package:musixflow/features/settings/presentation/settings_screens.dart';
 import 'package:musixflow/shared/widgets/common.dart';
 
@@ -65,7 +71,7 @@ void main() {
           addTearDown(tester.view.reset);
           final container = interfaceContainer();
           addTearDown(container.dispose);
-          container.read(preferencesProvider.notifier).language(language);
+          container.read(preferencesProvider.notifier).setLanguage(language);
           final controller = container.read(playbackProvider.notifier);
           controller.open(sampleTracks, sampleTracks.first);
           await tester.pump();
@@ -94,7 +100,7 @@ void main() {
             if (tab == 0) {
               container
                   .read(preferencesProvider.notifier)
-                  .libraryLayout(LibraryLayout.grid);
+                  .setLibraryLayout(LibraryLayout.grid);
               await tester.pumpAndSettle();
               await inspectScrollable(tester);
               final tiles = find
@@ -109,7 +115,7 @@ void main() {
               }
               container
                   .read(preferencesProvider.notifier)
-                  .libraryLayout(LibraryLayout.list);
+                  .setLibraryLayout(LibraryLayout.list);
               await tester.pumpAndSettle();
             }
           }
@@ -139,6 +145,7 @@ void main() {
             const QueueScreen(),
             const EqualizerScreen(),
             const PresetsScreen(),
+            const BandTuningScreen(),
             const ImportScreen(),
             const UpdatesScreen(),
             const AboutScreen(),

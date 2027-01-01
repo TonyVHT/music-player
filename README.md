@@ -2,9 +2,9 @@
 
 An open-source music player with offline local playback, built for Android and iOS with Flutter.
 
-MusicXFlow is in early development. The prototype interface is integrated into the Flutter application, including library browsing, playlists, favorites, the player, queue, preset editing, and settings. Playback actions use the existing `AudioEngine` boundary. Library discovery/import, persistence, audio processing, and device validation remain pending; there is no installable release yet. Engine adoption remains gated by `SPIKE-01`.
+MusicXFlow is in early development. The prototype interface is integrated into the Flutter application, including library browsing, playlists, favorites, the player, queue, preset editing, and settings. Playback actions use the existing `AudioEngine` boundary. Collections, the queue, and settings are stored locally. On Android, the library is filled by scanning the device's music, including its covers. Import on iOS, audio processing, and device validation remain pending; there is no installable release yet. Engine adoption remains gated by `SPIKE-01`.
 
-The application starts with an empty library. Fictional metadata and fake audio engines are confined to tests. See the [interface integration inventory](docs/interface-integration.md) for implemented interactions, verification, and remaining integrations.
+The application starts with an empty library until the first scan. Fictional metadata and fake audio engines are confined to tests. See the [interface integration inventory](docs/interface-integration.md) for implemented interactions, verification, and remaining integrations.
 
 ## Planned features
 

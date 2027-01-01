@@ -11,7 +11,7 @@ These rules define valid data and behavior across MusicXFlow. Acceptance scenari
 | **BR-01** | Fact | No Account Required | No account creation or sign-in is required to use the app. |
 | **BR-02** | Constraint | Named Entity Length | Playlist and custom preset names are 1–25 Unicode grapheme clusters after trimming. |
 | **BR-03** | Constraint | Named Entity Characters & Uniqueness | Any language, digits, spaces, punctuation, and emojis allowed; no line breaks; case-insensitive uniqueness. |
-| **BR-04** | Constraint | Custom Playlist Capacity | A custom playlist holds at most 1,000 tracks. |
+| **BR-04** | Constraint | Custom Playlist Capacity | A custom playlist holds at most 10,000 tracks. |
 | **BR-05** | Action Enabler | Missing Metadata Fallbacks | Fallback values for missing title, artist, album, genre, and artwork. |
 | **BR-06** | Action Enabler | Listening History Retention | History keeps up to 50 tracks and 20 albums, deduplicated and ordered by recency; 10-second play threshold. |
 | **BR-07** | Constraint | Non-Destructive Library Actions | Deleting a playlist or unfavoriting never deletes the underlying audio file. |
@@ -29,6 +29,7 @@ These rules define valid data and behavior across MusicXFlow. Acceptance scenari
 | **BR-19** | Constraint | Network Boundaries & Consent | Local music stays private; approved SDK requests follow consent and privacy settings. |
 | **BR-20** | Constraint | Banner Placements | Foreground banners only, without blocking controls or interrupting audio. |
 | **BR-21** | Action Enabler | JSON Update Notices | Bounded metadata checks and explicit store navigation; no self-installation. |
+| **BR-22** | Action Enabler | Chosen Covers | Albums and playlists can use the Listener's image or a built-in design; audio files never change. |
 
 ---
 
@@ -54,7 +55,7 @@ These rules define valid data and behavior across MusicXFlow. Acceptance scenari
 
 #### BR-04 — Custom Playlist Capacity
 - **Category:** Constraint
-- **Rule:** A custom playlist can contain up to **1,000 tracks**.
+- **Rule:** A custom playlist can contain up to **10,000 tracks**.
 
 ---
 
@@ -67,9 +68,16 @@ These rules define valid data and behavior across MusicXFlow. Acceptance scenari
   - **Artist:** `Unknown` (*Desconocido* in localized UI)
   - **Album:** `Unknown` (*Desconocido* in localized UI)
   - **Genre:** `Other` (*Otros* in localized UI)
-  - **Artwork:** Default placeholder cover art
+  - **Artwork:** A flat placeholder in the color of a known genre; missing and unknown genres share one neutral default
   - Treat absent, empty, and whitespace-only text tags as missing. Missing track number remains unset; missing album artist uses `BR-08`.
   - Store missing metadata as an absent value or stable sentinel; render its translated label at display time (`BR-18`).
+
+#### BR-22 — Chosen Covers
+- **Category:** Action Enabler
+- **Rule:** The Listener can give an album or a custom playlist one of their images or a built-in design with a color, and can go back to the original cover at any time.
+  - A chosen album cover takes precedence over the covers in its files and is shown by its songs everywhere. A playlist without a chosen cover shows the one of its first track.
+  - The app keeps its own square copy of the image, at most 1080 px, and never writes to audio files or to the original image. Picking uses the system's picker and needs no permission.
+  - The choice of an album is removed with the album under `BR-13`. Copies that are no longer used are deleted at the next start.
 
 #### BR-08 — Album Identity
 - **Category:** Fact
@@ -103,13 +111,15 @@ These rules define valid data and behavior across MusicXFlow. Acceptance scenari
 #### BR-12 — Equalizer DSP Chain & Auto-Preamp
 - **Category:** Computation
 - **Rule:**
-  1. **Auto-preamp formula:** Automatic preamp gain is the negative of the highest positive band gain:
-     $$\text{preamp}_{\text{auto}} = -\max(0, g_1, g_2, \dots, g_{10})\ \text{dB}$$
-  2. **Signal chain order:** `Preamp → 10 Peaking Bands → Output Limiter`.
-  3. **Output limiter:** Ceiling `-1 dBFS`, attack `5 ms`, release `50 ms`, automatic makeup gain disabled. The limiter remains active in manual preamp mode as well, since adjacent bands can sum gain.
-  4. **Bypass:** Turning the equalizer off bypasses the app's preamp, bands, limiter, and EQ-specific 48 kHz conversion. It does not force a source rate or bit depth; engine/OS output negotiation still applies. See [audio-formats.md](audio-formats.md#decoding-equalizer-and-output).
-  5. **Reset:** Resetting sets all 10 bands to `0 dB` and switches preamp back to automatic mode.
-  6. **Transition validation:** Apply smoothing when changing gains, switching presets, or toggling bypass. Use the limiter after the bands and disable any additional engine normalization or automatic gain that would alter the specified comparison.
+  1. **Auto-preamp formula:** Automatic preamp gain is the negative of the highest point of the combined curve of all bands, rounded up to 0.1 dB, because adjacent bands add their gains and a shelf with a high Q overshoots, even one that only cuts:
+     $$\text{preamp}_{\text{auto}} = -\max(0, \max_{f,r} \textstyle\sum_i G_i(f, r))\ \text{dB}$$
+     $f$ covers 20 Hz–20 kHz and $r$ every rate at which the equalizer works, so the preamp does not change between files. An excess of up to 0.01 dB is ignored.
+  2. **Signal chain order:** `Preamp → 10 Bands → Output Limiter`.
+  3. **Bands:** Each band has a frequency (20 Hz–20 kHz), a gain (±12 dB), and a Q (0.3–10). The first band can be a low shelf and the last one a high shelf. Built-in presets use the standard frequencies and Q; custom presets store every property. Manual preamp ranges from −24 to 0 dB.
+  4. **Output limiter:** Ceiling `-1 dBFS`, attack `5 ms`, release `50 ms`, automatic makeup gain disabled. The limiter remains active in manual preamp mode as well, since adjacent bands can sum gain.
+  5. **Bypass:** Turning the equalizer off leaves the signal unchanged. During playback the filters stay without effect, because removing them would cut the audio, and they leave the engine with the next source. The equalizer works at the rate of the file and never lowers it. See [audio-formats.md](audio-formats.md#decoding-equalizer-and-output).
+  6. **Reset:** Resetting returns all 10 bands to `0 dB` and their standard frequency and Q, and switches preamp back to automatic mode.
+  7. **Transition validation:** Apply smoothing when changing gains, switching presets, or toggling bypass. Use the limiter after the bands and disable any additional engine normalization or automatic gain that would alter the specified comparison.
 
 ---
 
@@ -169,6 +179,9 @@ These rules define valid data and behavior across MusicXFlow. Acceptance scenari
   - Continue after the album is enabled by default and applies to exhaustion of the current queue. When playback is requested and this option is enabled, natural completion at the queue end or exhaustion of eligible queue occurrences after a source error may append the next library track not already in the queue, preserving library order after the current track and wrapping once. Queue/repeat candidates take priority over library continuation. For error recovery, freeze library candidates at the first source failure and try each previously unqueued track ID at most once; preserve the failed-occurrence set while appending candidates. Stop and report the error when the option is disabled or neither the queue nor that snapshot has a playable candidate. A paused selection does not automatically extend the queue, and manual Next never invokes library continuation. Output/device failures always stop for explicit retry, regardless of this option; never loop indefinitely on corrupt files.
   - Keep at most one automatic continuation candidate provisional while opening it. If it fails before playback progress or natural completion confirms it, remove that provisional occurrence and restore the preceding selection and visit history before trying another. Retain the Listener's original queue entries. Even without an identifiable volume-loss event, an entirely unreadable library must not leave thousands of failed candidates in the queue. Skip known unavailable volumes; a confirmed active-volume loss stops recovery under `BR-16`.
   - Persist the queue, occurrence order, shuffle state, repeat mode, current occurrence, and position in a transaction after committed queue/mode changes, pause, seek, and track changes. Checkpoint progress at least once per second while playback is active and the OS allows execution. Orderly pause/reopen restores the saved position; unexpected termination may lose up to one checkpoint interval. Recover storage before restoring the session. A restored session is always paused and does not resume from a stale interruption event.
+  - Lock-screen, notification, headset, and Bluetooth commands follow these same policies, including preserved playing/paused state on Next and Previous. System controls appear when the first track opens in a run and show its title, artist, album, and the cover the app shows (`BR-22`). A system pause, or a single-button press that toggles playback, received while a track opens leaves it paused.
+  - One press of a wired headset button toggles playback and two select Next. Wireless headsets translate their own gestures into play, pause, Next, and Previous. Android sends headset buttons to the phone app during a call.
+  - Playback resumes by itself only after a temporary interruption that paused it. A pause by the Listener, another player taking over, or an external output disconnected during the interruption cancels that resumption. Leaving the app keeps the music playing; closing it from the recent apps stops the music.
   - The default repeat mode is off and shuffle is disabled. Empty-queue play, next, and previous are disabled or no-ops. Per-source access failures follow `BR-16`.
 
 ---

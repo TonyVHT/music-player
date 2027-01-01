@@ -7,6 +7,7 @@ const _declarationsOnly = {
   'lib/core/audio/audio_engine.dart',
   'lib/core/audio/audio_engine_failure.dart',
   'lib/features/equalizer/application/built_in_presets.dart',
+  'lib/features/equalizer/domain/equalizer_repository.dart',
 };
 
 void main(List<String> arguments) {

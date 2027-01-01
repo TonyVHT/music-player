@@ -1,7 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../app/theme.dart';
-
 void openScreen(BuildContext context, Widget screen) {
   FocusScope.of(context).unfocus();
   Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => screen));
@@ -41,11 +39,25 @@ class NoticeObserver extends NavigatorObserver {
 class ReadingList extends StatelessWidget {
   const ReadingList({
     super.key,
-    required this.children,
+    required List<Widget> children,
+    this.maxWidth = 760,
+    this.physics,
+  }) : header = children,
+       itemCount = 0,
+       itemBuilder = null;
+
+  /// Builds the items after [header] on demand, for lists of library size.
+  const ReadingList.builder({
+    super.key,
+    required this.header,
+    required this.itemCount,
+    required NullableIndexedWidgetBuilder this.itemBuilder,
     this.maxWidth = 760,
     this.physics,
   });
-  final List<Widget> children;
+  final List<Widget> header;
+  final int itemCount;
+  final NullableIndexedWidgetBuilder? itemBuilder;
   final double maxWidth;
   final ScrollPhysics? physics;
   @override
@@ -53,11 +65,32 @@ class ReadingList extends StatelessWidget {
     alignment: Alignment.topCenter,
     child: ConstrainedBox(
       constraints: BoxConstraints(maxWidth: maxWidth),
-      child: ListView(
+      child: ListView.builder(
         physics: physics,
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        children: children,
+        itemCount: header.length + itemCount,
+        itemBuilder: (context, index) => index < header.length
+            ? header[index]
+            : itemBuilder!(context, index - header.length),
+      ),
+    ),
+  );
+}
+
+/// Aligns the actions docked below a page with its content.
+class DockedActions extends StatelessWidget {
+  const DockedActions({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+    child: Center(
+      heightFactor: 1,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 760),
+        child: child,
       ),
     ),
   );
@@ -274,90 +307,6 @@ class EmptyState extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [artwork, const SizedBox(height: 24), copy],
             ),
-    );
-  }
-}
-
-class CoverArt extends StatelessWidget {
-  const CoverArt({super.key, required this.art, this.size = 56, this.label});
-  final int art;
-  final double size;
-  final String? label;
-
-  /// Neutral placeholder shades, so real artwork is the only color on screen.
-  static const palettes = [
-    [Color(0xFF5A5A61), Color(0xFF1C1C20)],
-    [Color(0xFF3E3E44), Color(0xFF141416)],
-    [Color(0xFF75757C), Color(0xFF2A2A2F)],
-    [Color(0xFF4B4B52), Color(0xFF202024)],
-    [Color(0xFF67676E), Color(0xFF18181B)],
-  ];
-  @override
-  Widget build(BuildContext context) {
-    final colors = palettes[art % palettes.length];
-    return ExcludeSemantics(
-      child: Container(
-        width: size,
-        height: size,
-        clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(size < 96 ? 12 : surfaceRadius),
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: colors,
-          ),
-        ),
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            Positioned(
-              right: -size * .22,
-              top: -size * .12,
-              child: Container(
-                width: size * .9,
-                height: size * .9,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Colors.white.withValues(alpha: .12),
-                ),
-              ),
-            ),
-            Container(
-              width: size * .67,
-              height: size * .67,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Colors.black.withValues(alpha: .58),
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: .18),
-                  width: size * .025,
-                ),
-              ),
-              child: Center(
-                child: Container(
-                  width: size * .17,
-                  height: size * .17,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: colors.first,
-                  ),
-                  child: Center(
-                    child: Container(
-                      width: size * .035,
-                      height: size * .035,
-                      decoration: const BoxDecoration(
-                        color: Colors.black,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

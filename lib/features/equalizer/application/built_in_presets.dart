@@ -1,3 +1,4 @@
+/// The gains of [standardBands] in each preset.
 const builtInGains = <String, List<double>>{
   'flat': [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
   'Rock': [4, 3, 2, 0, -2, -1, 1, 3, 4, 3],

@@ -236,17 +236,33 @@
   "@selectSongs": {
     "description": "Title of the page for selecting multiple library tracks to add to a playlist."
   },
-  "addSelected": "Add selected songs",
+  "addSelected": "{count, plural, =0{Add selected songs} one{Add 1 song} other{Add {count} songs}}",
   "@addSelected": {
-    "description": "Song-selection confirmation button adding the checked tracks atomically."
+    "description": "Song-selection confirmation button adding the checked tracks atomically; disabled at zero.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "selectAll": "Select all",
+  "@selectAll": {
+    "description": "Song-selection checkbox marking or clearing every song in the current search results."
   },
   "removePlaylistTrack": "Remove from playlist",
   "@removePlaylistTrack": {
     "description": "Playlist-menu action removing one occurrence while retaining the underlying audio."
   },
-  "playlistLimit": "A playlist can contain up to 1,000 songs.",
+  "playlistLimit": "A playlist can contain up to {limit} songs.",
   "@playlistLimit": {
-    "description": "Validation notice when an addition would exceed 1000 playlist occurrences."
+    "description": "Validation notice when an addition would exceed the playlist capacity.",
+    "placeholders": {
+      "limit": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
   },
   "deletePlaylistBody": "Delete this playlist? Your audio files will be preserved.",
   "@deletePlaylistBody": {
@@ -332,9 +348,15 @@
   "@updatePreset": {
     "description": "Custom-preset menu action explicitly replacing its saved gain/preamp settings."
   },
-  "presetLimit": "You can save up to 20 custom presets.",
+  "presetLimit": "You can save up to {limit} custom presets.",
   "@presetLimit": {
-    "description": "Validation notice explaining the maximum of 20 custom sound presets."
+    "description": "Validation notice explaining the maximum number of custom sound presets.",
+    "placeholders": {
+      "limit": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
   },
   "deletePresetBody": "Delete this preset? The current sound adjustment will be preserved.",
   "@deletePresetBody": {
@@ -441,7 +463,8 @@
     "description": "Pluralized count of songs in a library/group/playlist; zero is an empty count, not an error.",
     "placeholders": {
       "count": {
-        "type": "int"
+        "type": "int",
+        "format": "decimalPattern"
       }
     }
   },
@@ -510,22 +533,22 @@
   "@appTitle": {
     "description": "Application brand used for the window title; keep MusicXFlow unchanged."
   },
-  "libraryIntegrationPending": "Music scanning and file import are not available in this development build yet.",
-  "equalizerIntegrationPending": "You can edit preset drafts here. These adjustments are not applied to audio yet.",
+  "libraryIntegrationPending": "Importing audio files is not available on this device in this development build yet.",
   "updatesNotConfigured": "Update checking is not configured for this build.",
-  "sessionStorageNotice": "Your collections and settings are kept for this session. Permanent storage is not available yet.",
-  "permissionInfoBody": "MusicXFlow reads local audio files with your permission. Import and permission controls will be available with library discovery.",
+  "storageLoadFailed": "Your saved library could not be opened. Nothing was deleted, but changes made now will not be kept.",
+  "storageSaveFailed": "Your latest changes could not be saved. Check that your device has free space.",
+  "permissionInfoBody": "MusicXFlow only asks to read the audio files on this device. It cannot see your photos or documents, and you can remove access at any time in the system settings.",
   "@libraryIntegrationPending": {
-    "description": "Development notice explaining that native music scanning/import has not been implemented yet."
-  },
-  "@equalizerIntegrationPending": {
-    "description": "Development notice distinguishing editable preset drafts from DSP applied to audio."
+    "description": "Development notice on platforms where importing audio files has not been implemented yet."
   },
   "@updatesNotConfigured": {
     "description": "Availability message when no update-feed service is configured for this build."
   },
-  "@sessionStorageNotice": {
-    "description": "Settings notice explaining that collections/preferences are in memory and do not yet survive restart."
+  "@storageLoadFailed": {
+    "description": "Persistent home notice when the database cannot be opened; saved data is untouched and this session is not stored."
+  },
+  "@storageSaveFailed": {
+    "description": "Persistent home notice shown while writing collections, queue or settings to the device fails."
   },
   "@permissionInfoBody": {
     "description": "Local-audio access explanation; native import and permission controls still require library discovery integration."
@@ -686,16 +709,238 @@
       }
     }
   },
-  "equalizerDraftNotice": "Draft only. Not applied to audio.",
-  "@equalizerDraftNotice": {
-    "description": "Compact landscape notice explaining that equalizer controls only edit drafts while audio processing is unavailable."
-  },
   "activePresetName": "Sound preset: {name}",
   "@activePresetName": {
     "description": "Tooltip identifying the equalizer preset shown in the compact toolbar, including full custom names.",
     "placeholders": {
       "name": {
         "type": "String"
+      }
+    }
+  },
+  "otherGenre": "Other",
+  "@otherGenre": {
+    "description": "Genre display fallback for absent metadata; never use this translation as an identity key."
+  },
+  "startScan": "Find music",
+  "@startScan": {
+    "description": "Starts scanning the device for audio files, asking for access first when needed."
+  },
+  "scanExplanation": "MusicXFlow finds the songs on this device that last 30 seconds or more. Your files are not changed and never leave the device.",
+  "@scanExplanation": {
+    "description": "Explains what a scan does before the system asks for audio access."
+  },
+  "scanning": "Finding your music…",
+  "@scanning": {
+    "description": "Heading while a scan is running."
+  },
+  "scanProgress": "{count, plural, =0{Reading your files} one{1 song found} other{{count} songs found}}",
+  "@scanProgress": {
+    "description": "Number of audio files read so far by the running scan.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "scanAgain": "Scan again",
+  "@scanAgain": {
+    "description": "Repeats a scan that has finished."
+  },
+  "scanFoundNothing": "No songs found",
+  "@scanFoundNothing": {
+    "description": "Heading when a complete scan finds no eligible file."
+  },
+  "scanFoundNothingBody": "Copy audio files such as MP3, FLAC, M4A, or OGG to this device and scan again. New files can take a moment to appear.",
+  "@scanFoundNothingBody": {
+    "description": "Suggests what to do when a scan finds nothing; the system may still be indexing new files."
+  },
+  "libraryUpdated": "Library updated",
+  "@libraryUpdated": {
+    "description": "Heading after a complete scan was applied."
+  },
+  "scanAdded": "{count, plural, one{1 new} other{{count} new}}",
+  "@scanAdded": {
+    "description": "Songs added by the last scan, shown after the total number of songs.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "scanRemoved": "{count, plural, one{1 removed} other{{count} removed}}",
+  "@scanRemoved": {
+    "description": "Songs no longer on the device, shown after the total number of songs.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "scanFailed": "The scan did not finish",
+  "@scanFailed": {
+    "description": "Heading when a scan fails before being applied."
+  },
+  "scanFailedBody": "Your library has not changed. Try again in a moment.",
+  "@scanFailedBody": {
+    "description": "Reassures that a failed scan changed nothing."
+  },
+  "musicAccessNeeded": "MusicXFlow cannot read your music",
+  "@musicAccessNeeded": {
+    "description": "Heading when audio access is denied."
+  },
+  "musicAccessNeededBody": "Without access to audio, your songs cannot be found or played. Playlists and favorites are kept.",
+  "@musicAccessNeededBody": {
+    "description": "Explains what is unavailable after denying audio access."
+  },
+  "musicAccessBlockedBody": "Without access to audio, your songs cannot be found or played. Open the system settings and allow it under Permissions.",
+  "@musicAccessBlockedBody": {
+    "description": "Explains how to allow audio access once the system no longer asks for it."
+  },
+  "musicAccessLost": "MusicXFlow no longer has access to your music, so it cannot be played. Your library is kept.",
+  "@musicAccessLost": {
+    "description": "Notice above a saved library whose audio access was revoked."
+  },
+  "allowAccess": "Allow access",
+  "@allowAccess": {
+    "description": "Asks the system for audio access again."
+  },
+  "openSystemSettings": "Open settings",
+  "@openSystemSettings": {
+    "description": "Opens this app in the system settings."
+  },
+  "changeCover": "Change cover",
+  "@changeCover": {
+    "description": "Opens the ways to choose the cover of an album or playlist."
+  },
+  "chooseCoverImage": "Choose an image",
+  "@chooseCoverImage": {
+    "description": "Opens the system's image picker to choose a cover."
+  },
+  "chooseCoverDesign": "Choose a design",
+  "@chooseCoverDesign": {
+    "description": "Opens the covers drawn by the app."
+  },
+  "removeCover": "Use the original cover",
+  "@removeCover": {
+    "description": "Discards the chosen cover and goes back to the one from the songs."
+  },
+  "coverImageFailed": "That image couldn't be used. Try another one.",
+  "@coverImageFailed": {
+    "description": "Shown when a picked image cannot be read as a cover."
+  },
+  "coverColor": "Color",
+  "@coverColor": {
+    "description": "Heading above the colors of a cover design."
+  },
+  "coverDesign": "Design",
+  "@coverDesign": {
+    "description": "Heading above the shapes of a cover design."
+  },
+  "coverColorName": "{color, select, gray{Gray} red{Red} orange{Orange} yellow{Yellow} green{Green} teal{Teal} blue{Blue} indigo{Indigo} purple{Purple} pink{Pink} other{Color}}",
+  "@coverColorName": {
+    "description": "Accessible name of a cover color.",
+    "placeholders": {
+      "color": {
+        "type": "String"
+      }
+    }
+  },
+  "coverDesignName": "{design, select, disc{Disc} arcs{Arcs} bars{Bars} horizon{Horizon} diagonal{Diagonal} dots{Dots} other{Design}}",
+  "@coverDesignName": {
+    "description": "Accessible name of a cover shape.",
+    "placeholders": {
+      "design": {
+        "type": "String"
+      }
+    }
+  },
+  "tuneBands": "Tune bands",
+  "@tuneBands": {
+    "description": "Entry and title of the screen that edits the frequency, width, and gain of each equalizer band."
+  },
+  "tuneBandsBody": "Frequency, width, and gain of each band",
+  "@tuneBandsBody": {
+    "description": "Explains what the band tuning screen edits."
+  },
+  "responseCurve": "Equalizer curve",
+  "@responseCurve": {
+    "description": "Accessible name of the chart that shows the gain at each frequency."
+  },
+  "bandFrequency": "Frequency",
+  "@bandFrequency": {
+    "description": "Center frequency of an equalizer band."
+  },
+  "bandGain": "Gain",
+  "@bandGain": {
+    "description": "Gain of an equalizer band."
+  },
+  "bandWidth": "Width (Q)",
+  "@bandWidth": {
+    "description": "Width of an equalizer band as a Q factor; a higher Q is narrower."
+  },
+  "shelfBelow": "Affect everything below (shelf)",
+  "@shelfBelow": {
+    "description": "Switch that turns the first equalizer band into a low shelf."
+  },
+  "shelfAbove": "Affect everything above (shelf)",
+  "@shelfAbove": {
+    "description": "Switch that turns the last equalizer band into a high shelf."
+  },
+  "resetBand": "Reset band",
+  "@resetBand": {
+    "description": "Returns one equalizer band to its standard frequency and width without gain."
+  },
+  "frequencyInHertz": "{value} Hz",
+  "@frequencyInHertz": {
+    "description": "Frequency below 1000 hertz.",
+    "placeholders": {
+      "value": {
+        "type": "double",
+        "format": "decimalPattern",
+        "description": "Frequency in hertz."
+      }
+    }
+  },
+  "frequencyInKilohertz": "{value} kHz",
+  "@frequencyInKilohertz": {
+    "description": "Frequency from 1000 hertz.",
+    "placeholders": {
+      "value": {
+        "type": "double",
+        "format": "decimalPattern",
+        "description": "Frequency in kilohertz."
+      }
+    }
+  },
+  "qFactor": "{value}",
+  "@qFactor": {
+    "description": "Q factor of an equalizer band.",
+    "placeholders": {
+      "value": {
+        "type": "double",
+        "format": "decimalPatternDigits",
+        "optionalParameters": {
+          "decimalDigits": 2
+        },
+        "description": "Q factor; display with two decimal digits."
+      }
+    }
+  },
+  "settingAnnouncement": "{name}: {value}",
+  "@settingAnnouncement": {
+    "description": "Announced by a screen reader when a slider changes.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "description": "Localized name of the setting."
+      },
+      "value": {
+        "type": "String",
+        "description": "Already localized value with its unit."
       }
     }
   }

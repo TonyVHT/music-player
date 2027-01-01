@@ -1,5 +1,4 @@
 import '../../../core/music/music_models.dart';
-import '../../../core/text/text_normalization.dart';
 
 enum GroupKind { album, artist, genre }
 
@@ -15,28 +14,19 @@ enum LibraryCategory {
 
 enum LibrarySort { title, artist, recentlyAdded }
 
-List<Track> matchingLibraryTracks(
-  Iterable<Track> source,
-  String query,
-  LibrarySort sort,
-) {
-  final key = searchable(query);
-  final tracks = source
-      .where(
-        (track) =>
-            key.isEmpty ||
-            searchable('${track.title} ${track.artist} ${track.album}')
-                .contains(key),
-      )
-      .toList();
-  tracks.sort(switch (sort) {
-    LibrarySort.recentlyAdded => (a, b) => b.addedOrder.compareTo(a.addedOrder),
-    LibrarySort.title => (a, b) => a.title.toLowerCase().compareTo(
-      b.title.toLowerCase(),
-    ),
-    LibrarySort.artist => (a, b) => a.artist.toLowerCase().compareTo(
-      b.artist.toLowerCase(),
-    ),
-  });
-  return List.unmodifiable(tracks);
+/// Ties keep library order, so repeated sorts are stable.
+List<Track> sortedLibraryTracks(List<Track> tracks, LibrarySort sort) {
+  final names = switch (sort) {
+    LibrarySort.recentlyAdded => null,
+    LibrarySort.title => [for (final t in tracks) t.title.toLowerCase()],
+    LibrarySort.artist => [for (final t in tracks) t.artist.toLowerCase()],
+  };
+  final order = List.generate(tracks.length, (index) => index)
+    ..sort((a, b) {
+      final result = names == null
+          ? tracks[b].addedOrder.compareTo(tracks[a].addedOrder)
+          : names[a].compareTo(names[b]);
+      return result != 0 ? result : a.compareTo(b);
+    });
+  return List.unmodifiable([for (final index in order) tracks[index]]);
 }

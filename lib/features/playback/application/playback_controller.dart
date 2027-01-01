@@ -1,10 +1,10 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderException;
 
 import '../../../app/audio_engine_provider.dart';
+import '../../../app/error_reporting.dart';
 import '../../../core/audio/audio_engine.dart';
 import '../../../core/audio/audio_engine_failure.dart';
 import 'playback_state.dart';
@@ -113,7 +113,7 @@ final class PlaybackController extends Notifier<PlaybackState> {
         if (error is AudioEngineFailure) {
           state = _recordPlaybackFailure(owner, error);
         } else {
-          _reportError(error, stackTrace, 'while listening to audio events');
+          reportError(error, stackTrace, 'while listening to audio events');
         }
       },
     );
@@ -177,17 +177,6 @@ Future<void> _cancelSubscription(
   try {
     await subscription.cancel();
   } catch (error, stackTrace) {
-    _reportError(error, stackTrace, 'while canceling playback subscriptions');
+    reportError(error, stackTrace, 'while canceling playback subscriptions');
   }
-}
-
-void _reportError(Object error, StackTrace stackTrace, String context) {
-  FlutterError.reportError(
-    FlutterErrorDetails(
-      exception: error,
-      stack: stackTrace,
-      library: 'MusicXFlow',
-      context: ErrorDescription(context),
-    ),
-  );
 }

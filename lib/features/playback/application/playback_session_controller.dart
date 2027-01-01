@@ -1,110 +1,31 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/audio_engine_provider.dart';
+import '../../../app/error_reporting.dart';
 import '../../../app/storage_availability_provider.dart';
 import '../../../core/audio/audio_engine.dart';
 import '../../../core/audio/audio_engine_failure.dart';
+import '../../../core/audio/system_controls.dart';
 import '../../../core/music/music_models.dart';
 import '../../library/application/library_controller.dart';
+import '../domain/playback_session_repository.dart';
+import 'library_continuation.dart';
 import 'playback_controller.dart' as transport;
+import 'playback_session_state.dart';
 import 'playback_state.dart' as transport;
+import 'queue_edits.dart';
+import 'shuffle_pass_planner.dart';
+
+export 'playback_session_state.dart' show PlaybackSessionState;
 
 final playbackProvider =
     NotifierProvider<PlaybackSessionController, PlaybackSessionState>(
       PlaybackSessionController.new,
     );
-final playbackPositionProvider = Provider<int>((ref) {
-  final selected = ref.watch(
-    playbackProvider.select((s) => (track: s.current, opening: s.isOpening)),
-  );
-  if (selected.track == null || selected.opening) return 0;
-  final value = ref.watch(transport.playbackControllerProvider);
-  return value.isOpening || value.source != selected.track!.source
-      ? 0
-      : value.position.inSeconds;
-});
-final playbackDurationProvider = Provider<int>((ref) {
-  final selected = ref.watch(
-    playbackProvider.select((s) => (track: s.current, opening: s.isOpening)),
-  );
-  final track = selected.track;
-  if (track == null) return 0;
-  if (selected.opening) return track.seconds;
-  final value = ref.watch(transport.playbackControllerProvider);
-  return value.source == track.source && value.duration > Duration.zero
-      ? value.duration.inSeconds
-      : track.seconds;
-});
 final shuffleRandomProvider = Provider<Random>((ref) => Random());
-
-class PlaybackSessionState {
-  const PlaybackSessionState({
-    this.entries = const [],
-    this.orderedEntries = const [],
-    this.previousEntryIds = const [],
-    this.lookup = const {},
-    this.cursor = -1,
-    this.playing = false,
-    this.isOpening = false,
-    this.skippedCount = 0,
-    this.shuffle = false,
-    this.repeat = PlaybackRepeatMode.off,
-    this.continueAfterAlbum = true,
-    this.failure,
-  });
-  final List<PlaybackEntry> entries, orderedEntries;
-  final List<String> previousEntryIds;
-  final Map<String, Track> lookup;
-  final int cursor, skippedCount;
-  final bool playing, shuffle, continueAfterAlbum, isOpening;
-  final PlaybackRepeatMode repeat;
-  final AudioEngineFailure? failure;
-  PlaybackEntry? get currentEntry =>
-      cursor >= 0 && cursor < entries.length ? entries[cursor] : null;
-  Track? get current => lookup[currentEntry?.trackId];
-  List<String> get queue => List.unmodifiable(entries.map((e) => e.trackId));
-  bool get hasPrevious => shuffle ? previousEntryIds.isNotEmpty : cursor > 0;
-  bool get canNavigate => failure == null || _isSourceFailure(failure!);
-  bool get hasNext =>
-      cursor >= 0 &&
-      (cursor + 1 < entries.length || repeat == PlaybackRepeatMode.queue);
-
-  PlaybackSessionState copyWith({
-    Iterable<PlaybackEntry>? entries,
-    Iterable<PlaybackEntry>? orderedEntries,
-    Iterable<String>? previousEntryIds,
-    Map<String, Track>? lookup,
-    int? cursor,
-    bool? playing,
-    bool? isOpening,
-    int? skippedCount,
-    bool? shuffle,
-    PlaybackRepeatMode? repeat,
-    bool? continueAfterAlbum,
-    AudioEngineFailure? Function()? failure,
-  }) => PlaybackSessionState(
-    entries: entries == null ? this.entries : List.unmodifiable(entries),
-    orderedEntries: orderedEntries == null
-        ? this.orderedEntries
-        : List.unmodifiable(orderedEntries),
-    previousEntryIds: previousEntryIds == null
-        ? this.previousEntryIds
-        : List.unmodifiable(previousEntryIds),
-    lookup: lookup ?? this.lookup,
-    cursor: cursor ?? this.cursor,
-    playing: playing ?? this.playing,
-    isOpening: isOpening ?? this.isOpening,
-    skippedCount: skippedCount ?? this.skippedCount,
-    shuffle: shuffle ?? this.shuffle,
-    repeat: repeat ?? this.repeat,
-    continueAfterAlbum: continueAfterAlbum ?? this.continueAfterAlbum,
-    failure: failure == null ? this.failure : failure(),
-  );
-}
 
 class PlaybackSessionController extends Notifier<PlaybackSessionState> {
   int _sequence = 0;
@@ -114,9 +35,7 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
   bool _acceptCompletion = false;
   bool _playRequested = false;
   final _failedEntries = <String>{};
-  List<Track>? _recoveryLibrary;
-  Iterator<Track>? _libraryCandidates;
-  final _attemptedLibraryIds = <String>{};
+  final _continuation = LibraryContinuation();
   String? _lastVisitedEntryId;
   ({
     String entryId,
@@ -129,24 +48,21 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
   _continuationCandidate;
   Duration _listened = Duration.zero;
   Duration? _seekTarget;
-  ({
-    List<PlaybackEntry> canonical,
-    String? previous,
-    List<PlaybackEntry> entries,
-  })?
-  _nextShuffle;
-  int get _position => _bound
-      ? ref.read(transport.playbackControllerProvider).position.inSeconds
-      : 0;
+  late final _shufflePlanner = ShufflePassPlanner(
+    ref.read(shuffleRandomProvider),
+  );
+  int get _position =>
+      state.restoredPosition?.inSeconds ??
+      (_bound
+          ? ref.read(transport.playbackControllerProvider).position.inSeconds
+          : 0);
   LibraryController get _library => ref.read(libraryProvider.notifier);
   transport.PlaybackController get _transport =>
       ref.read(transport.playbackControllerProvider.notifier);
 
   void _resetRecovery() {
     _failedEntries.clear();
-    _recoveryLibrary = null;
-    _libraryCandidates = null;
-    _attemptedLibraryIds.clear();
+    _continuation.reset();
     _continuationCandidate = null;
   }
 
@@ -164,11 +80,28 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
       _,
       lookup,
     ) {
-      state = state.copyWith(lookup: lookup);
+      _applyLibrary(lookup);
     });
     ref.onDispose(() => _generation++);
     return PlaybackSessionState(
       lookup: ref.read(visibleLibraryProvider).lookup,
+    );
+  }
+
+  /// Selects the queue saved in an earlier run, paused. The engine opens its
+  /// source only when the Listener resumes it.
+  void restore(SavedPlaybackSession saved) {
+    final hasEntry = saved.cursor >= 0;
+    _lastVisitedEntryId = hasEntry ? saved.entries[saved.cursor].id : null;
+    state = state.copyWith(
+      entries: saved.entries,
+      orderedEntries: saved.orderedEntries,
+      previousEntryIds: saved.previousEntryIds,
+      cursor: saved.cursor,
+      shuffle: saved.shuffle,
+      repeat: saved.repeat,
+      continueAfterAlbum: saved.continueAfterAlbum,
+      restoredPosition: () => hasEntry ? saved.position : null,
     );
   }
 
@@ -177,37 +110,82 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
     _bound = true;
     ref.listen(transport.playbackControllerProvider, _transportChanged);
     final engine = ref.read(audioEngineProvider);
-    if (engine case AudioEngineCompletionEvents completionEvents) {
-      final subscription = completionEvents.completed.listen(
-        (_) {
-          if (!ref.mounted ||
-              state.current == null ||
-              state.failure != null ||
-              state.isOpening ||
-              !_acceptCompletion ||
-              _activeEntryId != state.currentEntry?.id ||
-              ref.read(transport.playbackControllerProvider).source !=
-                  state.current!.source) {
-            return;
-          }
-          _acceptCompletion = false;
-          _resetRecovery();
-          if (state.current!.seconds < 10 && _listened > Duration.zero) {
-            _library.recordHistory(state.current!.id);
-          }
-          skip(1, natural: true);
-        },
-        onError: (Object error, StackTrace stack) {
-          _report(error, stack);
-        },
-      );
-      ref.onDispose(
-        () => unawaited(
-          subscription.cancel().catchError(
-            (Object error, StackTrace stack) => _report(error, stack),
-          ),
-        ),
-      );
+    if (engine case AudioEngineCompletionEvents(:final completed)) {
+      _listen(completed, (_) => _completeTrack());
+    }
+    if (engine case AudioEngineSystemControls(:final systemCommands)) {
+      _listen(systemCommands, _applySystemCommand);
+    }
+    _listen(ref.read(audioDisconnectionsProvider), (_) => _cancelResume());
+  }
+
+  void _listen<T>(Stream<T> events, void Function(T event) onEvent) {
+    final subscription = events.listen((event) {
+      if (ref.mounted) onEvent(event);
+    }, onError: _report);
+    ref.onDispose(() => unawaited(subscription.cancel().catchError(_report)));
+  }
+
+  /// Whether the engine has the source of the current entry open.
+  bool get _isCurrentOpen =>
+      _bound &&
+      _activeEntryId == state.currentEntry?.id &&
+      ref.read(transport.playbackControllerProvider).source ==
+          state.currentSource;
+
+  /// Whether the current track plays, or will once it opens.
+  bool get _isPlayIntended => state.isOpening ? _playRequested : state.playing;
+
+  void _completeTrack() {
+    if (state.current == null ||
+        state.failure != null ||
+        state.isOpening ||
+        !_acceptCompletion ||
+        !_isCurrentOpen) {
+      return;
+    }
+    _acceptCompletion = false;
+    _resetRecovery();
+    if (state.current!.seconds < 10 && _listened > Duration.zero) {
+      _library.recordHistory(state.current!.id);
+    }
+    skip(1, natural: true);
+  }
+
+  /// Headphones disconnected during a call must not leave the music playing
+  /// through the phone when it ends (US-14). The engine itself pauses for a
+  /// disconnection only while it plays; a pause here cancels its resumption.
+  void _cancelResume() {
+    if (state.playing) return;
+    _playRequested = false;
+    unawaited(_command(_transport.pause));
+  }
+
+  /// Lock screen and headset commands follow the policies of the interface.
+  ///
+  /// The engine only knows the source it has open. While another one opens, or
+  /// after a failure, the coordinator decides what plays.
+  void _applySystemCommand(SystemCommand command) {
+    if (state.current == null) return;
+    switch (command) {
+      case SystemCommand.next:
+        skip(1);
+      case SystemCommand.previous:
+        skip(-1);
+      case SystemCommand.togglePlay when _isPlayIntended:
+        _playRequested = false;
+        // The engine is paused until the track opens, so it took this as play.
+        if (state.isOpening) unawaited(_command(_transport.pause));
+      case SystemCommand.togglePlay:
+        _applySystemCommand(SystemCommand.play);
+      case SystemCommand.pause:
+        _playRequested = false;
+      case SystemCommand.play when state.failure != null:
+        retry();
+      case SystemCommand.play when state.isOpening || _isCurrentOpen:
+        _playRequested = true;
+      case SystemCommand.play:
+        togglePlay();
     }
   }
 
@@ -218,12 +196,12 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
     if (state.current == null ||
         state.isOpening ||
         _activeEntryId != state.currentEntry?.id ||
-        next.source != state.current!.source) {
+        next.source != state.currentSource) {
       return;
     }
     if (next.failure case final failure?) {
       if (state.failure == null) {
-        unawaited(_handleFailure(failure, ++_generation, play: _playRequested));
+        unawaited(_handleFailure(failure, ++_generation));
       }
       return;
     }
@@ -271,25 +249,18 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
       isOpening: true,
       playing: false,
       failure: () => null,
+      restoredPosition: () => null,
     );
     if (track != null &&
         !ref.read(storageAvailabilityProvider).isAvailable(track)) {
       // Already unavailable selections can be skipped; a new loss of the
       // active volume is paused separately by the availability listener.
-      await _handleFailure(
-        AudioEngineFailure.storageUnavailable,
-        generation,
-        play: play,
-      );
+      await _handleFailure(AudioEngineFailure.storageUnavailable, generation);
       return;
     }
     final source = track?.source;
     if (source == null) {
-      await _handleFailure(
-        AudioEngineFailure.sourceUnavailable,
-        generation,
-        play: play,
-      );
+      await _handleFailure(AudioEngineFailure.sourceUnavailable, generation);
       return;
     }
     try {
@@ -298,10 +269,11 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
       if (!ref.mounted || generation != _generation) return;
       final opened = ref.read(transport.playbackControllerProvider);
       if (opened.failure case final failure?) {
-        await _handleFailure(failure, generation, play: play);
+        await _handleFailure(failure, generation);
         return;
       }
-      _activeEntryId = entry?.id;
+      _activeEntryId = entry!.id;
+      state = state.copyWith(opened: (entryId: entry.id, source: source));
       _library.remember(track!.id);
       if (position != null && position > Duration.zero) {
         _seekTarget = position;
@@ -310,14 +282,14 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
       }
       final ready = ref.read(transport.playbackControllerProvider);
       if (ready.failure case final failure?) {
-        await _handleFailure(failure, generation, play: play);
+        await _handleFailure(failure, generation);
         return;
       }
       state = state.copyWith(isOpening: false, playing: ready.playWhenReady);
-      if (play) await _transport.play();
+      // The system may have asked to pause, for example for a call.
+      if (_playRequested) await _transport.play();
       if (!ref.mounted || generation != _generation) return;
-      if (ref.read(transport.playbackControllerProvider).failure == null &&
-          entry != null) {
+      if (ref.read(transport.playbackControllerProvider).failure == null) {
         _recordVisit(entry.id, addPrevious: recordVisit);
       }
     } catch (error, stack) {
@@ -333,9 +305,8 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
   /// Device/output errors stop the session and require an explicit retry.
   Future<void> _handleFailure(
     AudioEngineFailure failure,
-    int generation, {
-    required bool play,
-  }) async {
+    int generation,
+  ) async {
     if (!ref.mounted || generation != _generation) return;
     _activeEntryId = null;
     _acceptCompletion = false;
@@ -347,7 +318,7 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
         final pauseFailure = ref
             .read(transport.playbackControllerProvider)
             .failure;
-        if (pauseFailure != null && !_isSourceFailure(pauseFailure)) {
+        if (pauseFailure != null && !pauseFailure.isSourceFailure) {
           failure = pauseFailure;
         }
       } else {
@@ -358,14 +329,12 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
       if (!ref.mounted || generation != _generation) return;
       final failedEntry = state.currentEntry;
       _discardContinuationCandidate();
-      if (!_isSourceFailure(failure)) {
+      if (!failure.isSourceFailure) {
         _playRequested = false;
         state = state.copyWith(isOpening: false, failure: () => failure);
         return;
       }
-      _recoveryLibrary ??= List<Track>.unmodifiable(
-        ref.read(visibleTracksProvider),
-      );
+      _continuation.begin(ref.read(visibleTracksProvider));
       if (failedEntry != null) _failedEntries.add(failedEntry.id);
       state = state.copyWith(skippedCount: state.skippedCount + 1);
       for (var offset = 1; offset < state.entries.length; offset++) {
@@ -377,11 +346,11 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
         final candidate = index % state.entries.length;
         if (!_failedEntries.contains(state.entries[candidate].id)) {
           state = state.copyWith(cursor: candidate, failure: () => null);
-          unawaited(_openSelected(play: play));
+          unawaited(_openSelected(play: _playRequested));
           return;
         }
       }
-      if (play &&
+      if (_playRequested &&
           state.continueAfterAlbum &&
           _continueFromLibrary(recovering: true)) {
         return;
@@ -414,14 +383,8 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
     }
   }
 
-  void _report(Object error, StackTrace stack) => FlutterError.reportError(
-    FlutterErrorDetails(
-      exception: error,
-      stack: stack,
-      library: 'MusicXFlow',
-      context: ErrorDescription('while coordinating the playback session'),
-    ),
-  );
+  void _report(Object error, StackTrace stack) =>
+      reportError(error, stack, 'while coordinating the playback session');
 
   bool open(Iterable<Track> source, Track selected, {int? selectedIndex}) {
     if (!ref.read(libraryProvider).lookup.containsKey(selected.id)) {
@@ -442,7 +405,7 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
     final entries = tracks
         .map((t) => PlaybackEntry('entry${++_sequence}', t.id))
         .toList();
-    _nextShuffle = null;
+    _shufflePlanner.discard();
     _resetRecovery();
     _listened = Duration.zero;
     state = state.copyWith(
@@ -470,9 +433,11 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
     final opened = _bound
         ? ref.read(transport.playbackControllerProvider)
         : null;
-    final position = opened != null && opened.source == track.source
-        ? opened.position
-        : Duration.zero;
+    final position =
+        state.restoredPosition ??
+        (opened != null && opened.source == state.currentSource
+            ? opened.position
+            : Duration.zero);
     unawaited(_openSelected(play: true, position: position));
     return true;
   }
@@ -481,26 +446,23 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
     final track = ref.read(libraryProvider).lastPlayed;
     if (track == null) return false;
     if (state.current?.id == track.id) {
-      if (state.failure != null || !_bound) return retry();
+      if (state.failure != null ||
+          (!_bound && state.restoredPosition == null)) {
+        return retry();
+      }
       if (_activeEntryId != state.currentEntry?.id) {
-        unawaited(_openSelected(play: true));
+        unawaited(_openSelected(play: true, position: state.restoredPosition));
         return true;
       }
       final transportState = ref.read(transport.playbackControllerProvider);
-      if (transportState.source != track.source) return retry();
+      if (transportState.source != state.currentSource) return retry();
       if (!state.playing) {
         _playRequested = true;
         unawaited(_command(_transport.play));
       }
       return true;
     }
-    return open(
-      ref
-          .read(libraryProvider)
-          .tracks
-          .where((item) => item.albumId == track.albumId),
-      track,
-    );
+    return open(ref.read(libraryProvider).albums[track.albumId]!.tracks, track);
   }
 
   void reportFailure(AudioEngineFailure failure) {
@@ -525,7 +487,7 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
     _acceptCompletion = false;
     _playRequested = false;
     _resetRecovery();
-    _nextShuffle = null;
+    _shufflePlanner.discard();
     _listened = Duration.zero;
     state = state.copyWith(
       entries: [],
@@ -537,6 +499,7 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
       playing: false,
       shuffle: false,
       failure: () => null,
+      restoredPosition: () => null,
     );
     if (_bound) unawaited(_command(_transport.pause));
   }
@@ -545,19 +508,23 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
     if (state.current == null || state.failure != null || state.isOpening) {
       return;
     }
-    if (!_bound ||
-        _activeEntryId != state.currentEntry?.id ||
-        ref.read(transport.playbackControllerProvider).source !=
-            state.current!.source) {
-      unawaited(_openSelected(play: true));
+    if (!_isCurrentOpen) {
+      unawaited(_openSelected(play: true, position: state.restoredPosition));
       return;
     }
     _playRequested = !state.playing;
     unawaited(_command(_playRequested ? _transport.play : _transport.pause));
   }
 
-  void seek(int value) {
+  void seek(int seconds) {
     if (state.current == null || state.failure != null || state.isOpening) {
+      return;
+    }
+    if (state.restoredPosition != null) {
+      state = state.copyWith(
+        restoredPosition: () =>
+            Duration(seconds: seconds.clamp(0, state.current!.seconds)),
+      );
       return;
     }
     final engineDuration = ref
@@ -566,13 +533,14 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
     final duration = engineDuration > Duration.zero
         ? engineDuration.inSeconds
         : state.current!.seconds;
-    final target = Duration(seconds: value.clamp(0, duration));
+    final target = Duration(seconds: seconds.clamp(0, duration));
     _seekTarget = target;
     unawaited(_command(() => _transport.seek(target)));
   }
 
-  void setContinueAfterAlbum(bool value) =>
-      state = state.copyWith(continueAfterAlbum: value);
+  void setContinueAfterAlbum(bool isEnabled) =>
+      state = state.copyWith(continueAfterAlbum: isEnabled);
+
   void selectQueue(int index) {
     if (index < 0 || index >= state.entries.length) return;
     _select(index, playing: true);
@@ -585,8 +553,7 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
     bool recordVisit = true,
   }) {
     if (resetRecovery) _resetRecovery();
-    final shouldPlay =
-        playing ?? (state.isOpening ? _playRequested : state.playing);
+    final shouldPlay = playing ?? _isPlayIntended;
     _listened = Duration.zero;
     state = state.copyWith(cursor: index, playing: false, failure: () => null);
     unawaited(_openSelected(play: shouldPlay, recordVisit: recordVisit));
@@ -638,46 +605,29 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
   bool _continueFromLibrary({bool recovering = false}) {
     if (!recovering) {
       _resetRecovery();
-      _recoveryLibrary = List.unmodifiable(ref.read(visibleTracksProvider));
+      _continuation.begin(ref.read(visibleTracksProvider));
     }
-    final tracks = _recoveryLibrary ?? const <Track>[];
-    if (tracks.isEmpty) return false;
-    if (_libraryCandidates == null) {
-      final origin = tracks.indexWhere(
-        (track) => track.id == state.currentEntry?.trackId,
-      );
-      _libraryCandidates = [
-        for (var offset = 1; offset <= tracks.length; offset++)
-          tracks[(origin + offset) % tracks.length],
-      ].iterator;
-    }
-    final candidates = _libraryCandidates!;
-    final queued = state.queue.toSet();
-    final availability = ref.read(storageAvailabilityProvider);
-    while (candidates.moveNext()) {
-      final track = candidates.current;
-      if (queued.contains(track.id) ||
-          !_attemptedLibraryIds.add(track.id) ||
-          !availability.isAvailable(track)) {
-        continue;
-      }
-      final previous = state.currentEntry?.id;
-      final previousHistory = state.previousEntryIds;
-      final previousVisited = _lastVisitedEntryId;
-      final lastPlayed = ref.read(libraryProvider).lastPlayedId;
-      enqueue(track);
-      _continuationCandidate = (
-        entryId: state.entries.last.id,
-        trackId: track.id,
-        previousEntryId: previous,
-        previousVisitedId: previousVisited,
-        previousHistory: previousHistory,
-        lastPlayedId: lastPlayed,
-      );
-      _select(state.entries.length - 1, playing: true, resetRecovery: false);
-      return true;
-    }
-    return false;
+    final track = _continuation.next(
+      originTrackId: state.currentEntry?.trackId,
+      queuedTrackIds: state.queue.toSet(),
+      isAvailable: ref.read(storageAvailabilityProvider).isAvailable,
+    );
+    if (track == null) return false;
+    final previous = state.currentEntry?.id;
+    final previousHistory = state.previousEntryIds;
+    final previousVisited = _lastVisitedEntryId;
+    final lastPlayed = ref.read(libraryProvider).lastPlayedId;
+    enqueue(track);
+    _continuationCandidate = (
+      entryId: state.entries.last.id,
+      trackId: track.id,
+      previousEntryId: previous,
+      previousVisitedId: previousVisited,
+      previousHistory: previousHistory,
+      lastPlayedId: lastPlayed,
+    );
+    _select(state.entries.length - 1, playing: true, resetRecovery: false);
+    return true;
   }
 
   void _recordVisit(String entryId, {required bool addPrevious}) {
@@ -723,66 +673,70 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
   }
 
   void enqueue(Track track, {bool next = false}) {
-    _nextShuffle = null;
-    final entry = PlaybackEntry('entry${++_sequence}', track.id);
-    final entries = [...state.entries];
-    final ordered = [...state.orderedEntries];
-    final currentId = state.currentEntry?.id;
-    entries.insert(
-      next && currentId != null ? state.cursor + 1 : entries.length,
-      entry,
-    );
-    final canonicalIndex = ordered.indexWhere((e) => e.id == currentId);
-    ordered.insert(
-      next && canonicalIndex >= 0 ? canonicalIndex + 1 : ordered.length,
-      entry,
-    );
-    final wasEmpty = state.entries.isEmpty;
-    if (wasEmpty) {
-      _listened = Duration.zero;
-    }
-    state = state.copyWith(
-      entries: entries,
-      orderedEntries: ordered,
-      cursor: wasEmpty ? 0 : null,
-      playing: wasEmpty ? false : null,
+    _shufflePlanner.discard();
+    if (state.entries.isEmpty) _listened = Duration.zero;
+    state = state.withEntry(
+      PlaybackEntry('entry${++_sequence}', track.id),
+      next: next,
     );
   }
 
   void removeQueue(int index) {
     if (index < 0 || index >= state.entries.length) return;
-    _nextShuffle = null;
-    final entries = [...state.entries];
-    final removed = entries.removeAt(index);
-    if (_lastVisitedEntryId == removed.id) _lastVisitedEntryId = null;
-    final ordered = state.orderedEntries.where((e) => e.id != removed.id);
-    final currentRemoved = index == state.cursor;
-    var cursor = state.cursor - (index < state.cursor ? 1 : 0);
-    cursor = min(cursor, entries.length - 1);
-    if (currentRemoved || entries.isEmpty) {
-      _listened = Duration.zero;
-      _seekTarget = null;
-      _resetRecovery();
-      _playRequested = false;
-      _generation++;
-      _activeEntryId = null;
-      _acceptCompletion = false;
-      if (_bound) unawaited(_command(_transport.pause));
-    }
-    state = state.copyWith(
-      entries: entries,
-      orderedEntries: ordered,
-      cursor: cursor,
-      previousEntryIds: state.previousEntryIds.where((id) => id != removed.id),
-      playing: currentRemoved || entries.isEmpty ? false : null,
-      shuffle: entries.isEmpty ? false : null,
-      isOpening: currentRemoved || entries.isEmpty ? false : null,
-      failure: currentRemoved || entries.isEmpty ? () => null : null,
-      skippedCount: entries.isEmpty ? 0 : null,
-    );
-    if (currentRemoved && entries.isNotEmpty) {
+    final isCurrent = index == state.cursor;
+    final removedIds = {state.entries[index].id};
+    state = state.withoutEntries(removedIds);
+    _releaseEntries(removedIds, stopsCurrent: isCurrent);
+    if (isCurrent && state.entries.isNotEmpty) {
       unawaited(_openSelected(play: false));
     }
+  }
+
+  /// Tracks leave the library only once a scan confirms their removal (BR-16).
+  ///
+  /// The state is assigned once because this runs while providers refresh, and
+  /// the next source opens on the next play: a scan must not wake the engine.
+  void _applyLibrary(Map<String, Track> lookup) {
+    final updated = state.copyWith(lookup: lookup);
+    final removedIds = {
+      for (final entry in state.entries)
+        if (!lookup.containsKey(entry.trackId)) entry.id,
+    };
+    if (removedIds.isEmpty) {
+      state = updated;
+      return;
+    }
+    final isCurrentRemoved = removedIds.contains(state.currentEntry?.id);
+    final remaining = updated.withoutEntries(removedIds);
+    if (isCurrentRemoved && remaining.entries.isNotEmpty) {
+      final availability = ref.read(storageAvailabilityProvider);
+      final available = remaining.entries.indexWhere(
+        (entry) => availability.isAvailable(lookup[entry.trackId]!),
+        remaining.cursor,
+      );
+      state = remaining.copyWith(
+        cursor: available < 0 ? null : available,
+        restoredPosition: () => Duration.zero,
+      );
+    } else {
+      state = remaining;
+    }
+    _releaseEntries(removedIds, stopsCurrent: isCurrentRemoved);
+  }
+
+  /// Forgets what the coordinator tracked about entries that left the queue.
+  void _releaseEntries(Set<String> removedIds, {required bool stopsCurrent}) {
+    _shufflePlanner.discard();
+    if (removedIds.contains(_lastVisitedEntryId)) _lastVisitedEntryId = null;
+    if (!stopsCurrent) return;
+    _listened = Duration.zero;
+    _seekTarget = null;
+    _resetRecovery();
+    _playRequested = false;
+    _generation++;
+    _activeEntryId = null;
+    _acceptCompletion = false;
+    if (_bound) unawaited(_command(_transport.pause));
   }
 
   void moveQueue(int from, int to) {
@@ -793,21 +747,8 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
         from == to) {
       return;
     }
-    final current = state.currentEntry?.id;
-    final target = state.entries[to].id;
-    _nextShuffle = null;
-    final entries = [...state.entries];
-    final moved = entries.removeAt(from);
-    entries.insert(to, moved);
-    final ordered = [...state.orderedEntries]
-      ..removeWhere((e) => e.id == moved.id);
-    final anchor = ordered.indexWhere((e) => e.id == target);
-    ordered.insert(anchor + (to > from ? 1 : 0), moved);
-    state = state.copyWith(
-      entries: entries,
-      orderedEntries: ordered,
-      cursor: entries.indexWhere((e) => e.id == current),
-    );
+    _shufflePlanner.discard();
+    state = state.withMovedEntry(from, to);
   }
 
   void toggleShuffle() {
@@ -815,30 +756,17 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
       state = state.copyWith(shuffle: false, orderedEntries: [], cursor: -1);
       return;
     }
-    final current = state.currentEntry?.id;
-    if (state.shuffle) {
-      state = state.copyWith(
-        entries: state.orderedEntries,
-        shuffle: false,
-        cursor: state.orderedEntries.indexWhere((e) => e.id == current),
-      );
-    } else {
-      final entries = [...state.entries];
-      final upcoming = entries.sublist(state.cursor + 1)
-        ..shuffle(ref.read(shuffleRandomProvider));
-      entries.replaceRange(state.cursor + 1, entries.length, upcoming);
-      state = state.copyWith(entries: entries, shuffle: true);
-    }
+    state = state.shuffle
+        ? state.unshuffled()
+        : state.shuffled(ref.read(shuffleRandomProvider));
   }
 
   void _shuffleNextPass() {
-    final entries = _plannedShufflePass();
-    _nextShuffle = null;
-    state = state.copyWith(entries: entries);
+    state = state.copyWith(entries: _shufflePlanner.plan(state));
+    _shufflePlanner.discard();
   }
 
   /// Resolves the upcoming page without advancing playback or listening history.
-  /// A shuffled wrap is planned once so its preview and eventual playback agree.
   Track? previewAdjacent(int delta) {
     if (delta != 1 && delta != -1) return null;
     if (state.current == null || state.failure != null) return null;
@@ -855,51 +783,14 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
     }
     if (delta > 0 && state.repeat == PlaybackRepeatMode.queue) {
       final entries = state.shuffle
-          ? _plannedShufflePass()
+          ? _shufflePlanner.plan(state)
           : state.orderedEntries;
       return entries.isEmpty ? null : state.lookup[entries.first.trackId];
     }
     return null;
   }
 
-  List<PlaybackEntry> _plannedShufflePass() {
-    final previousTrackId = state.currentEntry?.trackId;
-    final planned = _nextShuffle;
-    if (planned != null &&
-        identical(planned.canonical, state.orderedEntries) &&
-        planned.previous == previousTrackId) {
-      return planned.entries;
-    }
-    final entries = [...state.orderedEntries]
-      ..shuffle(ref.read(shuffleRandomProvider));
-    if (entries.isNotEmpty && entries.first.trackId == previousTrackId) {
-      final alternative = entries.indexWhere(
-        (entry) => entry.trackId != previousTrackId,
-      );
-      if (alternative >= 0) {
-        final first = entries.first;
-        entries[0] = entries[alternative];
-        entries[alternative] = first;
-      }
-    }
-    final result = List<PlaybackEntry>.unmodifiable(entries);
-    _nextShuffle = (
-      canonical: state.orderedEntries,
-      previous: previousTrackId,
-      entries: result,
-    );
-    return result;
-  }
-
   void cycleRepeat() => state = state.copyWith(
     repeat: PlaybackRepeatMode.values[(state.repeat.index + 1) % 3],
   );
 }
-
-bool _isSourceFailure(AudioEngineFailure failure) => switch (failure) {
-  AudioEngineFailure.sourceUnavailable ||
-  AudioEngineFailure.storageUnavailable ||
-  AudioEngineFailure.unsupportedSource ||
-  AudioEngineFailure.unsupportedFormat => true,
-  _ => false,
-};
