@@ -16,6 +16,9 @@ class RecordedEngine {
   final MpvAudioEngine engine;
   final Directory _directory;
 
+  /// What a new subscriber to the engine received after [record].
+  late final int equalizerRate;
+
   static Future<RecordedEngine> start() async {
     mpv.MpvAudioKit.ensureInitialized();
     final player = mpv.Player();
@@ -26,7 +29,7 @@ class RecordedEngine {
   }
 
   /// Both channels of what the engine sends to the device, as fast as it can
-  /// process [samples], followed by the rate it chose.
+  /// process [samples], followed by the rate it chose. Disposes the engine.
   Future<(Float32List, int)> record(
     List<double> samples, {
     required int sampleRate,
@@ -45,8 +48,10 @@ class RecordedEngine {
     await engine.play();
     final outputRate = (await rate).sampleRate!;
     await completed;
-    // Closes the file.
-    await player.stop();
+    equalizerRate = await engine.equalizerRate.first;
+    // Closes the file. Stopping instead would discard the last block when the
+    // output has not taken it yet.
+    await engine.dispose();
     return (Float32List.sublistView(output.readAsBytesSync()), outputRate);
   }
 
