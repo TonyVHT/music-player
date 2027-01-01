@@ -85,13 +85,15 @@ void main() {
 
   for (final fileRate in [11025, 64000, 96000]) {
     test('the engine reports the rate it uses for $fileRate Hz', () async {
-      final (_, outputRate) = await recorded.record(
+      await recorded.record(
         _impulseAt(fileRate),
         sampleRate: fileRate,
         settings: (preamp: 0, bands: shaped),
+        onOutputReady: (outputRate) async {
+          // A late subscriber, as a screen that opens during playback.
+          expect(await recorded.engine.equalizerRate.first, outputRate);
+        },
       );
-      // A late subscriber, as a screen that opens during playback.
-      expect(await recorded.engine.equalizerRate.first, outputRate);
     });
   }
 
