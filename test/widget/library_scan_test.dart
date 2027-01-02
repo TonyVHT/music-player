@@ -290,6 +290,9 @@ void main() {
       ..useDeviceSources();
     await mountInterface(tester, overrides: overrides());
     expect(find.text(_l.musicAccessLost), findsOneWidget);
+    expect(find.text(_l.unavailable), findsWidgets);
+
+    await tapVisible(tester, key('toggle-library-layout'));
     expect(find.text(_l.libraryUnavailable), findsWidgets);
 
     await tapVisible(tester, key('restore-music-access'));
@@ -417,7 +420,7 @@ class _EqualizerStorage implements EqualizerRepository {
   @override
   Future<EqualizerState?> load() async => null;
   @override
-  Future<void> save(EqualizerState state) async {}
+  Future<void> save(EqualizerState next, {EqualizerState? previous}) async {}
 }
 
 class _PreferencesStorage implements PreferencesRepository {

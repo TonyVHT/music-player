@@ -82,6 +82,22 @@ void main() {
     );
   });
 
+  test(
+    'a queue emptied and filled again shows nothing until it plays',
+    () async {
+      playback.open([first], first);
+      await settle();
+      playback.clear();
+      playback.enqueue(second);
+      await settle();
+      expect(engine.shown.last, isNull);
+
+      playback.togglePlay();
+      await settle();
+      expect(engine.shown.last?.title, second.title);
+    },
+  );
+
   test('a title never appears with the cover of another track', () async {
     playback.open([first, second], first);
     await settle();

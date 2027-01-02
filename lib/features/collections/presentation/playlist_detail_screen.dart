@@ -6,6 +6,7 @@ import '../../../core/music/music_models.dart';
 import '../../../shared/localization.dart';
 import '../../../shared/widgets/common.dart';
 import '../../../shared/widgets/cover_art.dart';
+import '../../../shared/widgets/favorite_button.dart';
 import '../../../shared/widgets/input_sheet.dart';
 import '../../../shared/widgets/reorderable_reading_list.dart';
 import '../../library/application/library_controller.dart';
@@ -86,6 +87,12 @@ class PlaylistDetailScreen extends ConsumerWidget {
       title: playlist.name,
       hasHeading: true,
       actions: [
+        FavoriteButton(
+          key: const ValueKey('playlist-favorite'),
+          isFavorite: playlist.isFavorite,
+          onPressed: () =>
+              ref.read(libraryProvider.notifier).togglePlaylistFavorite(id),
+        ),
         IconButton(
           tooltip: l.more,
           onPressed: () => _actions(context, ref, playlist),
@@ -112,9 +119,9 @@ class PlaylistDetailScreen extends ConsumerWidget {
             onTap: () => renamePlaylist(context, ref, playlist),
             tapHint: l.rename,
           ),
-          _EqualButtons(
+          EqualButtons(
             first: FilledButton.icon(
-              style: _EqualButtons.style,
+              style: EqualButtons.style,
               onPressed: tracks.isEmpty
                   ? null
                   : () => playTrack(context, ref, tracks, tracks.first),
@@ -123,7 +130,7 @@ class PlaylistDetailScreen extends ConsumerWidget {
             ),
             second: OutlinedButton.icon(
               key: const ValueKey('add-songs'),
-              style: _EqualButtons.style,
+              style: EqualButtons.style,
               onPressed: () =>
                   openScreen(context, SelectSongsScreen(playlistId: id)),
               icon: const Icon(Icons.add_rounded),
@@ -186,37 +193,4 @@ class PlaylistDetailScreen extends ConsumerWidget {
       ),
     );
   }
-}
-
-/// Shares the width of the page, or stacks the buttons if their text would not
-/// fit.
-class _EqualButtons extends StatelessWidget {
-  const _EqualButtons({required this.first, required this.second});
-  final Widget first, second;
-
-  static const style = ButtonStyle(
-    padding: WidgetStatePropertyAll(
-      EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-    ),
-  );
-
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) {
-      final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
-      return constraints.maxWidth / scale < 240
-          ? Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 12,
-              children: [first, second],
-            )
-          : Row(
-              spacing: 12,
-              children: [
-                Expanded(child: first),
-                Expanded(child: second),
-              ],
-            );
-    },
-  );
 }

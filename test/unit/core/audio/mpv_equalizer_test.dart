@@ -83,7 +83,7 @@ void main() {
     });
   }
 
-  for (final fileRate in [11025, 64000, 96000]) {
+  for (final fileRate in [11025, 64000, 96000, 128000]) {
     test('the engine retains the rate it used for $fileRate Hz', () async {
       final (_, outputRate) = await recorded.record(
         _impulseAt(fileRate),
@@ -91,6 +91,7 @@ void main() {
         settings: (preamp: 0, bands: shaped),
       );
       expect(recorded.equalizerRate, outputRate);
+      expect(outputRate, max(fileRate, 44100), reason: 'never lowered');
     });
   }
 
@@ -132,6 +133,16 @@ void main() {
     final peak = output.fold<double>(0, (peak, s) => max(peak, s.abs()));
     expect(decibels(peak), lessThanOrEqualTo(-1));
     expect(decibels(peak), greaterThan(-1.1));
+  });
+
+  test('a loud surround file does not clip in stereo', () async {
+    final (output, _) = await recorded.record(
+      [for (var i = 0; i < 48000; i++) .9 * sin(2 * pi * 440 * i / 48000)],
+      sampleRate: 48000,
+      channels: 6,
+    );
+    final peak = output.fold<double>(0, (peak, s) => max(peak, s.abs()));
+    expect(peak, inInclusiveRange(.5, 1));
   });
 
   test('without the equalizer the engine changes no sample', () async {

@@ -99,7 +99,7 @@ class PersistenceController extends Notifier<PersistenceStatus> {
     );
     final equalizer = _Saver(
       ref.read(equalizerProvider),
-      (next, _) => repositories.equalizer.save(next),
+      (next, previous) => repositories.equalizer.save(next, previous: previous),
       _saved,
     );
     final preferences = _Saver(
@@ -138,6 +138,13 @@ class PersistenceController extends Notifier<PersistenceStatus> {
       continueAfterAlbum: session.continueAfterAlbum,
       lastPlayedId: ref.read(libraryProvider).lastPlayedId,
     );
+  }
+
+  /// Stores the changes left behind, for example once there is free space.
+  void retry() {
+    for (final saver in _savers) {
+      saver.retry();
+    }
   }
 
   void _saved(Object? error, StackTrace? stack) {

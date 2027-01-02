@@ -79,7 +79,7 @@ void main() {
         });
         await back(tester);
         await tapVisible(tester, find.byKey(const ValueKey('nav-2')));
-        await tapVisible(tester, find.text(l.albums));
+        await tapVisible(tester, find.text(l.playlistsAndAlbums));
         expect(find.byType(AlbumTile), findsOneWidget);
         expect(
           tester.widget<AlbumTile>(find.byType(AlbumTile)).album.id,

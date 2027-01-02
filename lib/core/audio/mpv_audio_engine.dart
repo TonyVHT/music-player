@@ -35,6 +35,10 @@ final class MpvAudioEngine
         );
   }
 
+  /// Surround files are lowered to fit in two channels, whose sum would
+  /// otherwise clip.
+  static const configuration = mpv.PlayerConfiguration(normalizeDownmix: true);
+
   final mpv.PlayerApi _player;
   final MpvEqualizer _equalizer;
   final _equalizerRates = StreamController<int>.broadcast();

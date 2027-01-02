@@ -6,8 +6,13 @@ import '../../../../core/music/music_models.dart';
 import '../../domain/playback_session_repository.dart';
 
 class DriftPlaybackSessionRepository implements PlaybackSessionRepository {
-  const DriftPlaybackSessionRepository(this._database);
+  DriftPlaybackSessionRepository(this._database);
   final AppDatabase _database;
+
+  /// Whether the stored positions differ from the list indexes that saving
+  /// uses. The next save then writes the whole queue: loading writes nothing,
+  /// so that it works without free space.
+  bool _hasGaps = false;
 
   @override
   Future<SavedPlaybackSession> load() => _database.transaction(() async {
@@ -47,10 +52,7 @@ class DriftPlaybackSessionRepository implements PlaybackSessionRepository {
       continueAfterAlbum: row.continueAfterAlbum,
       lastPlayedId: '${row.lastPlayedTrackId ?? ''}',
     );
-    // Later saves write list indexes as positions, so both must match.
-    if (rows.isNotEmpty && rows.last.position != rows.length - 1) {
-      await save(session, previous: const SavedPlaybackSession());
-    }
+    _hasGaps = rows.isNotEmpty && rows.last.position != rows.length - 1;
     return session;
   });
 
@@ -58,8 +60,17 @@ class DriftPlaybackSessionRepository implements PlaybackSessionRepository {
   Future<void> save(
     SavedPlaybackSession next, {
     required SavedPlaybackSession previous,
-  }) => _database.transaction(() async {
+  }) async {
+    await _database.transaction(() => _write(next, previous));
+    _hasGaps = false;
+  }
+
+  Future<void> _write(
+    SavedPlaybackSession next,
+    SavedPlaybackSession previous,
+  ) async {
     final queueChanged =
+        _hasGaps ||
         !identical(next.entries, previous.entries) ||
         !identical(next.orderedEntries, previous.orderedEntries);
     if (queueChanged ||
@@ -91,7 +102,7 @@ class DriftPlaybackSessionRepository implements PlaybackSessionRepository {
                 : trackRowId(next.lastPlayedId),
           ),
         );
-  });
+  }
 
   Future<void> _replaceQueue(SavedPlaybackSession session) async {
     final canonicalPositions = {

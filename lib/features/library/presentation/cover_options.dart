@@ -10,6 +10,7 @@ import '../../../shared/widgets/cover_art.dart';
 import '../../../shared/widgets/designed_cover.dart';
 import '../../../shared/widgets/input_sheet.dart';
 import '../application/cover_chooser.dart';
+import '../domain/cover_images.dart';
 
 enum _CoverOption { image, design, remove }
 
@@ -52,7 +53,11 @@ Future<void> changeCover(
         if (image != null) onChanged(image);
       } catch (error, stack) {
         reportError(error, stack, 'while choosing a cover image');
-        if (context.mounted) notice(context, l.coverImageFailed);
+        if (!context.mounted) return;
+        notice(
+          context,
+          error is CoverImageFailure ? l.coverImageFailed : l.storageSaveFailed,
+        );
       }
     case _CoverOption.design:
       final design = await showModalBottomSheet<DesignedCover>(

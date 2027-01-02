@@ -15,3 +15,29 @@ Future<void> removeTrack(AppDatabase database, String trackId) =>
     (database.delete(
       database.tracks,
     )..where((track) => track.id.equals(int.parse(trackId)))).go();
+
+/// Makes each change of data fail, as without free space, until
+/// [acceptWrites].
+Future<void> refuseWrites(AppDatabase database) => _eachWrite(
+  database,
+  (name, table, change) =>
+      'CREATE TEMP TRIGGER $name BEFORE $change ON main.$table '
+      "BEGIN SELECT RAISE(ABORT, 'no space'); END",
+);
+
+Future<void> acceptWrites(AppDatabase database) =>
+    _eachWrite(database, (name, _, _) => 'DROP TRIGGER $name');
+
+Future<void> _eachWrite(
+  AppDatabase database,
+  String Function(String name, String table, String change) statement,
+) async {
+  for (final table in database.allTables) {
+    for (final change in const ['INSERT', 'UPDATE', 'DELETE']) {
+      final name = 'refuse_${change}_${table.actualTableName}';
+      await database.customStatement(
+        statement(name, table.actualTableName, change),
+      );
+    }
+  }
+}

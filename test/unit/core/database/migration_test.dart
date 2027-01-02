@@ -14,6 +14,50 @@ import '../../../support/fake_music_source.dart';
 import '../../../support/generated_schemas/schema.dart';
 
 void main() {
+  test('version 4 keeps its playlists and lets them be favorites', () async {
+    final verifier = SchemaVerifier(GeneratedHelper());
+    final stored = await verifier.schemaAt(4);
+    stored.rawDatabase
+      ..execute(
+        'INSERT INTO tracks '
+        '(id, title, artist, album, genre, duration_seconds) '
+        "VALUES (7, 'Song', 'Artist', 'Album', 'Rock', 60)",
+      )
+      ..execute(
+        'INSERT INTO playlists '
+        '(id, position, name, name_key, cover_design, cover_color) '
+        "VALUES ('p', 0, 'Trip', 'trip', 'bars', 'teal')",
+      )
+      ..execute("INSERT INTO playlist_tracks VALUES ('p', 0, 7)");
+
+    final database = AppDatabase(stored.newConnection());
+    addTearDown(database.close);
+    await verifier.migrateAndValidate(
+      database,
+      5,
+      options: const ValidationOptions(validateDropped: true),
+    );
+
+    final repository = DriftLibraryRepository(database);
+    final collections = await repository.loadCollections();
+    final playlist = collections.playlists.single;
+    expect(playlist.name, 'Trip');
+    expect(playlist.trackIds, ['7']);
+    expect(
+      playlist.cover,
+      const DesignedCover(CoverDesign.bars, CoverColor.teal),
+    );
+    expect(playlist.isFavorite, isFalse);
+
+    await repository.saveCollections(
+      LibraryCollections(playlists: [playlist.copyWith(isFavorite: true)]),
+      previous: collections,
+    );
+    final saved = (await repository.loadCollections()).playlists.single;
+    expect(saved.isFavorite, isTrue);
+    expect(saved.trackIds, ['7']);
+  });
+
   test('version 3 keeps its songs, whose formats are still unknown', () async {
     final verifier = SchemaVerifier(GeneratedHelper());
     final stored = await verifier.schemaAt(3);
@@ -31,7 +75,7 @@ void main() {
     addTearDown(database.close);
     await verifier.migrateAndValidate(
       database,
-      4,
+      5,
       options: const ValidationOptions(validateDropped: true),
     );
 
@@ -67,7 +111,7 @@ void main() {
     addTearDown(database.close);
     await verifier.migrateAndValidate(
       database,
-      4,
+      5,
       options: const ValidationOptions(validateDropped: true),
     );
 
@@ -100,7 +144,7 @@ void main() {
     addTearDown(database.close);
     await verifier.migrateAndValidate(
       database,
-      4,
+      5,
       options: const ValidationOptions(validateDropped: true),
     );
 

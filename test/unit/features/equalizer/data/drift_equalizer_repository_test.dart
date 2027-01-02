@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show TableUpdateQuery;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:musixflow/core/database/app_database.dart';
@@ -55,6 +56,29 @@ void main() {
     expect(loaded.presets.first.preamp, -6);
 
     await repository.save(state.copyWith(preset: '', presets: const []));
+    expect((await repository.load())!.presets, isEmpty);
+  });
+
+  test('moving a band does not write the presets again', () async {
+    final state = EqualizerState(
+      presets: [EqualizerPreset('preset1', 'Zen', standardBands)],
+    );
+    await repository.save(state);
+    var writes = 0;
+    final subscription = database
+        .tableUpdates(TableUpdateQuery.onTable(database.equalizerPresets))
+        .listen((_) => writes++);
+    addTearDown(subscription.cancel);
+
+    final moved = state.copyWith(manualPreamp: -2);
+    await repository.save(moved, previous: state);
+    await pumpEventQueue();
+    expect(writes, 0);
+    final loaded = (await repository.load())!;
+    expect(loaded.manualPreamp, -2);
+    expect(loaded.presets.single.name, 'Zen');
+
+    await repository.save(moved.copyWith(presets: const []), previous: moved);
     expect((await repository.load())!.presets, isEmpty);
   });
 

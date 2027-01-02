@@ -58,6 +58,7 @@ class EqualizerState {
          manualPreamp: manualPreamp,
          preset: preset,
          presets: List.unmodifiable(presets),
+         beforeReset: null,
        );
 
   EqualizerState._({
@@ -67,6 +68,7 @@ class EqualizerState {
     required this.manualPreamp,
     required this.preset,
     required this.presets,
+    required this.beforeReset,
   });
   final bool eqEnabled, automaticPreamp;
   final List<EqualizerBand> bands;
@@ -74,11 +76,16 @@ class EqualizerState {
   final String preset;
   final List<EqualizerPreset> presets;
 
+  /// The adjustment that a reset replaced, until the sound changes again. It is
+  /// not stored.
+  final EqualizerState? beforeReset;
+
   /// Computed once per snapshot; band changes create a new state.
   late final double preamp = automaticPreamp
       ? automaticPreampOf(bands)
       : (manualPreamp == 0 ? 0 : manualPreamp);
 
+  /// Every change of the sound also passes its [preset].
   EqualizerState copyWith({
     bool? eqEnabled,
     Iterable<EqualizerBand>? bands,
@@ -86,6 +93,7 @@ class EqualizerState {
     double? manualPreamp,
     String? preset,
     Iterable<EqualizerPreset>? presets,
+    EqualizerState? beforeReset,
   }) => EqualizerState._(
     eqEnabled: eqEnabled ?? this.eqEnabled,
     bands: bands == null ? this.bands : List.unmodifiable(bands),
@@ -93,5 +101,6 @@ class EqualizerState {
     manualPreamp: manualPreamp ?? this.manualPreamp,
     preset: preset ?? this.preset,
     presets: presets == null ? this.presets : List.unmodifiable(presets),
+    beforeReset: preset == null ? this.beforeReset : beforeReset,
   );
 }

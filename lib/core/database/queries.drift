@@ -16,10 +16,12 @@ releasePlaylistName:
   UPDATE playlists SET name_key = char(10) || id WHERE id = :id;
 upsertPlaylist:
   INSERT INTO playlists (
-    id, position, name, name_key, cover_image_id, cover_design, cover_color
+    id, position, name, name_key, cover_image_id, cover_design, cover_color,
+    is_favorite
   )
   VALUES (
-    :id, :position, :name, :nameKey, :coverImageId, :coverDesign, :coverColor
+    :id, :position, :name, :nameKey, :coverImageId, :coverDesign, :coverColor,
+    :isFavorite
   )
   ON CONFLICT (id) DO UPDATE SET
     position = excluded.position,
@@ -27,7 +29,8 @@ upsertPlaylist:
     name_key = excluded.name_key,
     cover_image_id = excluded.cover_image_id,
     cover_design = excluded.cover_design,
-    cover_color = excluded.cover_color;
+    cover_color = excluded.cover_color,
+    is_favorite = excluded.is_favorite;
 clearPlaylistTracks: DELETE FROM playlist_tracks WHERE playlist_id = :id;
 insertPlaylistTracks:
   INSERT INTO playlist_tracks (playlist_id, position, track_id)

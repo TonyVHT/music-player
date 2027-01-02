@@ -50,6 +50,14 @@ class NoticeObserver extends NavigatorObserver {
     _showResult();
   }
 
+  /// Shows a problem over the current screen, in place of any other notice.
+  void showProblem(String message) {
+    final context = navigator!.context;
+    ScaffoldMessenger.of(context)
+      ..removeCurrentSnackBar()
+      ..showSnackBar(_noticeBar(context, message));
+  }
+
   void _showResult() {
     final message = _result;
     final context = navigator?.context;
@@ -151,6 +159,39 @@ class DockedActions extends StatelessWidget {
         child: child,
       ),
     ),
+  );
+}
+
+/// Shares the width of the page, or stacks the buttons if their text would not
+/// fit.
+class EqualButtons extends StatelessWidget {
+  const EqualButtons({super.key, required this.first, required this.second});
+  final Widget first, second;
+
+  static const style = ButtonStyle(
+    padding: WidgetStatePropertyAll(
+      EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+      return constraints.maxWidth / scale < 240
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 12,
+              children: [first, second],
+            )
+          : Row(
+              spacing: 12,
+              children: [
+                Expanded(child: first),
+                Expanded(child: second),
+              ],
+            );
+    },
   );
 }
 

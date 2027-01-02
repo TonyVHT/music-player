@@ -357,7 +357,7 @@ Each story describes a user outcome and the scenarios that verify it. All storie
     **then** the entire DSP chain is bypassed within the 200 ms transition limit without clicks or playback interruption (`BR-12`, `NFR-11`).
   - **Given** the equalizer has non-zero band gains or manual preamp,
     **when** the Listener taps Reset,
-    **then** all 10 bands return to `0 dB` and preamp returns to automatic mode (`BR-12`).
+    **then** all 10 bands return to `0 dB` and preamp returns to automatic mode (`BR-12`), and Undo brings the adjustment back.
   - **Given** a validated 24-bit/192 kHz lossless source is playing,
     **when** the Listener toggles EQ,
     **then** the chain processes at 192 kHz and bypass leaves the signal unchanged, without re-encoding the file or promising an identical device output rate; transitions meet `NFR-11`.
@@ -456,13 +456,16 @@ Each story describes a user outcome and the scenarios that verify it. All storie
     **when** the Listener toggles its favorite status,
     **then** the track is added to or removed from the Favorites list without deleting the audio file (`BR-07`).
 
-### US-25: Mark and unmark favorite albums
+### US-25: Mark and unmark favorite albums and playlists
 - **Use Case:** `UC-09` | **Rules:** `BR-07`, `BR-08` | **NFRs:** `NFR-06`
-- **Story:** As a Listener, I want to mark and unmark full albums as favorites, so that I can jump straight to albums I love.
+- **Story:** As a Listener, I want to mark and unmark full albums and playlists as favorites, so that I can jump straight to the ones I love.
 - **Acceptance Criteria:**
   - **Given** any album identified by `BR-08`,
     **when** the Listener toggles its favorite status,
     **then** the album is added to or removed from Favorite Albums without deleting any audio files (`BR-07`).
+  - **Given** any custom playlist, including an empty one,
+    **when** the Listener toggles its favorite status,
+    **then** it is added to or removed from Favorites, where playlists are listed before albums, and keeps its tracks (`BR-07`).
 
 ### US-26: View recently played tracks and albums
 - **Use Case:** `UC-10` | **Rules:** `BR-06`, `BR-08` | **NFRs:** `NFR-06`

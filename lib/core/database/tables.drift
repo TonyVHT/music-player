@@ -72,7 +72,8 @@ CREATE TABLE playlists (
   name_key TEXT NOT NULL UNIQUE,
   cover_image_id INTEGER REFERENCES cover_images (id),
   cover_design TEXT,
-  cover_color TEXT
+  cover_color TEXT,
+  is_favorite BOOLEAN NOT NULL DEFAULT FALSE
 ) AS PlaylistRow;
 
 CREATE TABLE playlist_tracks (

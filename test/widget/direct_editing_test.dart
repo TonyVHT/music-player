@@ -93,6 +93,36 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('favorites join playlists and albums', (tester) async {
+    final container = await mountInterface(tester);
+    final library = container.read(libraryProvider.notifier)
+      ..toggleAlbumFavorite(album);
+    final id = library.createPlaylist('Mix');
+    library.createPlaylist('Otra');
+    await tapVisible(tester, find.text(_l.playlists));
+    await tapVisible(tester, key('playlist-$id'));
+    await tapVisible(tester, key('playlist-favorite'));
+    expect(find.byTooltip(_l.removeFavorite), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+
+    await tapVisible(tester, key('nav-2'));
+    await tapVisible(tester, find.text(_l.playlistsAndAlbums));
+    final tile = key('playlist-$id');
+    expect(
+      tester.getTopLeft(tile).dy,
+      lessThan(tester.getTopLeft(find.byKey(ValueKey(album))).dy),
+    );
+    expect(find.text('Otra'), findsNothing);
+
+    await hold(tester, tile);
+    await tapVisible(tester, key('option-favorite'));
+    expect(tile, findsNothing);
+    expect(container.read(libraryProvider).playlists, hasLength(2));
+    expect(find.byKey(ValueKey(album)), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   for (final (size, scale, isStacked) in const [
     (Size(320, 700), 1.0, false),
     (Size(392, 700), 2.0, true),

@@ -16,7 +16,7 @@ The Listener is the primary actor for these use cases. The table maps each goal 
 | **UC-06** | **Browse Auto-Generated Playlists** | Explore dynamic playlists grouped by genre, artist, and album that update automatically with the library. | `BR-05`, `BR-08` | `NFR-03` | `US-23` |
 | **UC-07** | **Add Track to Favorites** | Mark a track as a favorite for quick access. | — | `NFR-06` | `US-24` |
 | **UC-08** | **Remove Track from Favorites** | Unmark a favorite track without deleting the underlying file. | `BR-07` | `NFR-06` | `US-24` |
-| **UC-09** | **Toggle Album Favorite Status** | Mark or unmark an entire album as a favorite without deleting underlying files. | `BR-07`, `BR-08` | `NFR-06` | `US-25` |
+| **UC-09** | **Toggle Album or Playlist Favorite Status** | Mark or unmark an entire album or custom playlist as a favorite without deleting underlying files. | `BR-07`, `BR-08` | `NFR-06` | `US-25` |
 | **UC-10** | **View Recently Played History** | Inspect recently listened tracks and albums ordered from newest to oldest. | `BR-06`, `BR-08` | `NFR-06` | `US-26` |
 | **UC-11** | **Browse and Search Library** | Browse and sort tracks, albums, artists, and genres; search without case or accent sensitivity. | `BR-08`, `BR-18` | `NFR-03`, `NFR-07`, `NFR-14` | `US-07`, `US-08` |
 | **UC-12** | **Manage Playback Queue and Modes** | Inspect, reorder, add/remove occurrences, and control shuffle and repeat with defined boundaries. | `BR-17` | `NFR-06` | `US-10`, `US-11` |

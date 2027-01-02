@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import '../../../../app/error_reporting.dart';
 import '../../../../core/database/app_database.dart';
 import '../../../../core/database/track_ids.dart';
 import '../../../../core/music/music_models.dart';
@@ -31,10 +32,18 @@ class DriftLibraryRepository implements LibraryRepository {
   ];
 
   @override
-  Future<LibraryCollections>
-  loadCollections() => _database.transaction(() async {
-    // Nothing can be waiting to use an image before the app has loaded.
-    await _database.deleteUnusedCoverImages();
+  Future<LibraryCollections> loadCollections() async {
+    try {
+      // Nothing can be waiting to use an image before the app has loaded.
+      await _database.deleteUnusedCoverImages();
+    } catch (error, stack) {
+      // Without free space the library can still be read.
+      reportError(error, stack, 'while deleting unused covers');
+    }
+    return _database.transaction(_readCollections);
+  }
+
+  Future<LibraryCollections> _readCollections() async {
     final trackIds = <String, List<String>>{};
     for (final row in await _database.allPlaylistTracks().get()) {
       (trackIds[row.playlistId] ??= []).add('${row.trackId}');
@@ -53,6 +62,7 @@ class DriftLibraryRepository implements LibraryRepository {
             row.name,
             trackIds[row.id] ?? const [],
             cover: _cover(row.coverImageId, row.coverDesign, row.coverColor),
+            isFavorite: row.isFavorite,
           ),
       ],
       favorites: {
@@ -75,7 +85,7 @@ class DriftLibraryRepository implements LibraryRepository {
         for (final row in recentAlbums) _albumId(row.albumKey, row.artistKey),
       ],
     );
-  });
+  }
 
   @override
   Future<void> saveCollections(
@@ -167,6 +177,7 @@ class DriftLibraryRepository implements LibraryRepository {
         _imageId(playlist.cover),
         _design(playlist.cover)?.design.name,
         _design(playlist.cover)?.color.name,
+        playlist.isFavorite,
       );
       if (before != null && _sameTracks(before.trackIds, playlist.trackIds)) {
         continue;

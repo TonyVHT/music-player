@@ -10,7 +10,7 @@
   },
   "favorites": "Favorites",
   "@favorites": {
-    "description": "Bottom navigation destination and heading for favorite songs and albums."
+    "description": "Bottom navigation destination and heading for favorite songs, playlists and albums."
   },
   "recent": "Recently played",
   "@recent": {
@@ -142,11 +142,11 @@
   },
   "addFavorite": "Add to favorites",
   "@addFavorite": {
-    "description": "Action marking a track or album as a favorite without copying its file."
+    "description": "Action marking a track, playlist or album as a favorite without copying its file."
   },
   "removeFavorite": "Remove from favorites",
   "@removeFavorite": {
-    "description": "Action clearing a track or album favorite flag without deleting its file."
+    "description": "Action clearing a track, playlist or album favorite flag without deleting its file."
   },
   "more": "More actions",
   "@more": {
@@ -235,6 +235,14 @@
   "addPlaylist": "Add to playlist",
   "@addPlaylist": {
     "description": "Track-menu action choosing a playlist to receive the selected song."
+  },
+  "share": "Share",
+  "@share": {
+    "description": "Track-menu action sending the song's file through the system's share sheet."
+  },
+  "shareFailed": "This song can't be shared.",
+  "@shareFailed": {
+    "description": "Temporary notice when the song's file is gone or the system can't share it."
   },
   "selectSongs": "Select songs",
   "@selectSongs": {
@@ -438,6 +446,10 @@
   "@libraryUnavailable": {
     "description": "Player/track notice for a temporarily unreadable, unsupported or missing source; does not imply deletion."
   },
+  "unavailable": "Unavailable",
+  "@unavailable": {
+    "description": "Short replacement for the artist of a song in the grid while its file cannot be read."
+  },
   "emptyCustomPresets": "Save an adjustment to create your first preset.",
   "@emptyCustomPresets": {
     "description": "Empty sound-preset list explanation inviting the first saved adjustment."
@@ -506,7 +518,7 @@
     "description": "Application brand used for the window title; keep MusicXFlow unchanged."
   },
   "libraryIntegrationPending": "Importing audio files is not available on this device in this development build yet.",
-  "storageLoadFailed": "Your saved library could not be opened. Nothing was deleted, but changes made now will not be kept.",
+  "storageLoadFailed": "Your saved library could not be opened. Nothing was deleted, but changes made now will not be kept. Check that your device has free space and open the app again.",
   "storageSaveFailed": "Your latest changes could not be saved. Check that your device has free space.",
   "@libraryIntegrationPending": {
     "description": "Development notice on platforms where importing audio files has not been implemented yet."
@@ -656,8 +668,12 @@
   "@emptyFavoriteSongsBody": {
     "description": "Explanation shown when this collection is empty."
   },
-  "emptyFavoriteAlbumsBody": "Mark albums with a heart to find them here.",
-  "@emptyFavoriteAlbumsBody": {
+  "playlistsAndAlbums": "Playlists and albums",
+  "@playlistsAndAlbums": {
+    "description": "Segment of Favorites beside Songs, showing favorite playlists followed by albums."
+  },
+  "emptyFavoriteCollectionsBody": "Mark playlists or albums with a heart to find them here.",
+  "@emptyFavoriteCollectionsBody": {
     "description": "Explanation shown when this collection is empty."
   },
   "bands": "Bands",
@@ -863,6 +879,14 @@
   "shelfAbove": "Affect everything above (shelf)",
   "@shelfAbove": {
     "description": "Switch that turns the last equalizer band into a high shelf."
+  },
+  "resetAll": "Reset all",
+  "@resetAll": {
+    "description": "Returns every equalizer band and the preamp to their defaults. Shown beside the button that resets one band."
+  },
+  "undo": "Undo",
+  "@undo": {
+    "description": "Replaces the label of the equalizer's reset button right after a reset, to bring the adjustment back."
   },
   "resetBand": "Reset band",
   "@resetBand": {

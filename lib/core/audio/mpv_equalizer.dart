@@ -19,6 +19,10 @@ class MpvEqualizer {
   _Chain? _target;
   int _generation = 0;
 
+  /// New filters accept changes once they have processed some audio, which
+  /// arrives in blocks of up to 93 ms.
+  Future<void>? _ready;
+
   /// Reaches [settings] in small steps, since a jump would be heard as a click.
   Future<void> change(EqualizerSettings? settings) async {
     final generation = ++_generation;
@@ -26,11 +30,10 @@ class MpvEqualizer {
     _target = target;
     if (_applied == null) {
       if (target == null) return;
-      await _run(target.bypassed);
-      // New filters accept changes once they have processed some audio, which
-      // arrives in blocks of up to 93 ms.
-      await Future<void>.delayed(const Duration(milliseconds: 150));
+      _ready = _run(target.bypassed)
+          .then((_) => Future<void>.delayed(const Duration(milliseconds: 150)));
     }
+    await _ready;
     final start = _applied;
     if (generation != _generation || start == null) return;
     const steps = 10;
@@ -45,6 +48,7 @@ class MpvEqualizer {
   /// equalizer leaves the engine here.
   Future<void> finish() async {
     _generation++;
+    _ready = null;
     if (_target case final target?) return _run(target);
     if (_applied == null) return;
     _applied = null;
@@ -58,7 +62,8 @@ class MpvEqualizer {
     try {
       await _player.setAudioEffects(chain.effects);
     } on mpv.PlayerException {
-      _applied = null;
+      // A newer change may already have replaced this one.
+      if (identical(_applied, chain)) _applied = null;
       rethrow;
     }
   }

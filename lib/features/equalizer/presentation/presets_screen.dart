@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/persistence_notice.dart';
 import '../../../app/session_page.dart';
 import '../../../shared/localization.dart';
 import '../../../shared/widgets/common.dart';
@@ -42,10 +43,11 @@ Future<void> saveEqualizerPreset(BuildContext context, WidgetRef ref) async {
   );
   if (!context.mounted || name == null) return;
   final saved = ref.read(equalizerProvider.notifier).savePreset(name);
-  notice(
-    context,
-    saved ? l.operationComplete : l.presetLimit(maxCustomPresets),
-  );
+  if (saved) {
+    noticeComplete(context, ref);
+  } else {
+    notice(context, l.presetLimit(maxCustomPresets));
+  }
 }
 
 class PresetsScreen extends ConsumerWidget {
@@ -64,7 +66,7 @@ class PresetsScreen extends ConsumerWidget {
     if (!context.mounted || action == null) return;
     if (action == 'update') {
       ref.read(equalizerProvider.notifier).updatePreset(preset.id);
-      notice(context, l.operationComplete);
+      noticeComplete(context, ref);
     } else if (action == 'rename') {
       final name = await askName(
         context,

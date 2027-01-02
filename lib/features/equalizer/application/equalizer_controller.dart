@@ -60,7 +60,23 @@ class EqualizerController extends Notifier<EqualizerState> {
     bands: standardBands,
     automaticPreamp: true,
     preset: '',
+    beforeReset: state,
   );
+
+  /// Brings back the sound, without the presets or the switch.
+  void undoReset() {
+    final before = state.beforeReset;
+    if (before == null) return;
+    final id = before.preset;
+    final exists =
+        builtInGains.containsKey(id) || state.presets.any((p) => p.id == id);
+    state = state.copyWith(
+      bands: before.bands,
+      automaticPreamp: before.automaticPreamp,
+      manualPreamp: before.manualPreamp,
+      preset: exists ? id : '',
+    );
+  }
 
   void selectPreset(String id) {
     if (builtInGains[id] case final gains?) {
@@ -142,7 +158,7 @@ class EqualizerController extends Notifier<EqualizerState> {
   }
 
   void deletePreset(String id) => state = state.copyWith(
-    preset: state.preset == id ? '' : state.preset,
+    preset: state.preset == id ? '' : null,
     presets: state.presets.where((p) => p.id != id),
   );
 }

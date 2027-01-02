@@ -110,7 +110,7 @@ void main() {
                   .toList();
               expect(tiles, isNotEmpty);
               for (final tile in tiles) {
-                expect(tile.width, closeTo(tile.height, .01));
+                expect(tile.height, greaterThan(tile.width));
                 expect(tile, tiles.first);
               }
               container

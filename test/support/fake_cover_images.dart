@@ -17,10 +17,11 @@ Future<Uint8List> encodedImage(ui.Color color) async {
 class FakeCoverImages implements CoverImageRepository, CoverPicker {
   final stored = <Uint8List>[];
   Uint8List? picked;
-  bool hasFailed = false;
+  bool hasFailed = false, isFull = false;
 
   @override
   Future<int> add(Uint8List jpeg) async {
+    if (isFull) throw Exception('disk full');
     stored.add(jpeg);
     return stored.length;
   }

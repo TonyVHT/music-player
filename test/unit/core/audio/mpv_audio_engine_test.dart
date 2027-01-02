@@ -52,6 +52,41 @@ void main() {
       expect(preamp.gain, -6);
     });
 
+    test('a second change also waits for new filters to work', () async {
+      final player = _createPlayer();
+      final engine = MpvAudioEngine(player);
+      await engine.open(Uri.parse('file:///song.flac'));
+      unawaited(engine.setEqualizer(settings));
+      final second = engine.setEqualizer((preamp: -3, bands: standardBands));
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      expect(player.appliedEffects, hasLength(1));
+
+      await second;
+      final preamp = player.appliedEffects.last[1] as mpv.HighshelfEffect;
+      expect(preamp.gain, -3);
+    });
+
+    test('filters that failed once do not block later changes', () async {
+      final player = _createPlayer();
+      final engine = MpvAudioEngine(player);
+      await engine.open(Uri.parse('file:///song.flac'));
+      player.commandFailure = const mpv.MpvCommandException(
+        name: 'af',
+        code: -12,
+        message: 'refused',
+      );
+      await expectLater(
+        engine.setEqualizer(settings),
+        throwsA(AudioEngineFailure.operationFailed),
+      );
+
+      player.commandFailure = null;
+      await engine.open(Uri.parse('file:///other.flac'));
+      await engine.setEqualizer((preamp: -3, bands: standardBands));
+      final preamp = player.appliedEffects.last[1] as mpv.HighshelfEffect;
+      expect(preamp.gain, -3);
+    });
+
     test('the filters leave with the next source once it is off', () async {
       final player = _createPlayer();
       final engine = MpvAudioEngine(player);

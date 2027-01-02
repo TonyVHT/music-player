@@ -9,6 +9,7 @@ import '../../library/application/library_controller.dart';
 import '../../library/presentation/group_detail_screen.dart';
 import '../../playback/presentation/playback_widgets.dart';
 import '../../playback/presentation/track_actions.dart';
+import 'playlists_view.dart';
 
 class FavoritesView extends ConsumerWidget {
   const FavoritesView({super.key, this.onExplore});
@@ -22,19 +23,29 @@ class FavoritesView extends ConsumerWidget {
           index: s.index,
           favorites: s.favorites,
           favoriteAlbums: s.favoriteAlbums,
+          playlists: s.playlists,
         ),
       ),
     );
     final l = context.l10n;
-    return _SongAlbumCollection(
+    return _FilteredCollection(
       tracks: state.index.inLibraryOrder(state.favorites),
-      albums: [
+      collectionsLabel: l.playlistsAndAlbums,
+      collections: [
+        for (final playlist in state.playlists)
+          if (playlist.isFavorite)
+            PlaylistTile(
+              playlist: playlist,
+              firstTrack: state.index.lookup[playlist.trackIds.firstOrNull],
+              compact: true,
+            ),
         for (final id in state.favoriteAlbums)
-          if (state.index.albums[id] case final Album album) album,
+          if (state.index.albums[id] case final Album album)
+            AlbumTile(album: album),
       ],
       emptyTitle: l.emptyFavorites,
       emptySongsBody: l.emptyFavoriteSongsBody,
-      emptyAlbumsBody: l.emptyFavoriteAlbumsBody,
+      emptyCollectionsBody: l.emptyFavoriteCollectionsBody,
       emptyIcon: Icons.favorite_outline_rounded,
       onExplore: onExplore,
     );
@@ -58,56 +69,59 @@ class RecentView extends ConsumerWidget {
       ),
     );
     final l = context.l10n;
-    return _SongAlbumCollection(
+    return _FilteredCollection(
       tracks: [
         for (final id in state.history)
           if (state.lookup[id] case final Track track) track,
       ],
-      albums: [
+      collectionsLabel: l.albums,
+      collections: [
         for (final id in state.albumHistory)
-          if (state.albums[id] case final Album album) album,
+          if (state.albums[id] case final Album album) AlbumTile(album: album),
       ],
       emptyTitle: l.emptyRecent,
       emptySongsBody: l.emptyRecentSongsBody,
-      emptyAlbumsBody: l.emptyRecentAlbumsBody,
+      emptyCollectionsBody: l.emptyRecentAlbumsBody,
       emptyIcon: Icons.watch_later_outlined,
       onExplore: onExplore,
     );
   }
 }
 
-/// Keeps the song/album filter mounted and aligned while its content changes.
-class _SongAlbumCollection extends ConsumerStatefulWidget {
-  const _SongAlbumCollection({
+/// Keeps the filter mounted and aligned while its content changes.
+class _FilteredCollection extends ConsumerStatefulWidget {
+  const _FilteredCollection({
     required this.tracks,
-    required this.albums,
+    required this.collectionsLabel,
+    required this.collections,
     required this.emptyTitle,
     required this.emptySongsBody,
-    required this.emptyAlbumsBody,
+    required this.emptyCollectionsBody,
     required this.emptyIcon,
     required this.onExplore,
   });
   final List<Track> tracks;
-  final List<Album> albums;
-  final String emptyTitle, emptySongsBody, emptyAlbumsBody;
+  final String collectionsLabel;
+  final List<Widget> collections;
+  final String emptyTitle, emptySongsBody, emptyCollectionsBody;
   final IconData emptyIcon;
   final VoidCallback? onExplore;
 
   @override
-  ConsumerState<_SongAlbumCollection> createState() =>
-      _SongAlbumCollectionState();
+  ConsumerState<_FilteredCollection> createState() =>
+      _FilteredCollectionState();
 }
 
-class _SongAlbumCollectionState extends ConsumerState<_SongAlbumCollection> {
-  bool _albums = false;
+class _FilteredCollectionState extends ConsumerState<_FilteredCollection> {
+  bool _showsCollections = false;
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
     final tracks = widget.tracks;
-    final albums = widget.albums;
+    final collections = widget.collections;
     final onExplore = widget.onExplore;
-    final itemCount = _albums ? albums.length : tracks.length;
+    final itemCount = _showsCollections ? collections.length : tracks.length;
     return Align(
       alignment: Alignment.topCenter,
       child: ConstrainedBox(
@@ -121,10 +135,11 @@ class _SongAlbumCollectionState extends ConsumerState<_SongAlbumCollection> {
                   child: FilterSegments(
                     options: [
                       (value: false, label: l.songs),
-                      (value: true, label: l.albums),
+                      (value: true, label: widget.collectionsLabel),
                     ],
-                    selected: _albums,
-                    onSelected: (albums) => setState(() => _albums = albums),
+                    selected: _showsCollections,
+                    onSelected: (value) =>
+                        setState(() => _showsCollections = value),
                   ),
                 ),
               ),
@@ -140,8 +155,8 @@ class _SongAlbumCollectionState extends ConsumerState<_SongAlbumCollection> {
                       alignment: const Alignment(0, -.12),
                       child: EmptyState(
                         title: widget.emptyTitle,
-                        body: _albums
-                            ? widget.emptyAlbumsBody
+                        body: _showsCollections
+                            ? widget.emptyCollectionsBody
                             : widget.emptySongsBody,
                         icon: widget.emptyIcon,
                         action: onExplore == null
@@ -163,8 +178,8 @@ class _SongAlbumCollectionState extends ConsumerState<_SongAlbumCollection> {
                   padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
                   sliver: SliverList.builder(
                     itemCount: itemCount,
-                    itemBuilder: (context, index) => _albums
-                        ? AlbumTile(album: albums[index])
+                    itemBuilder: (context, index) => _showsCollections
+                        ? collections[index]
                         : TrackTile(
                             track: tracks[index],
                             collection: tracks,

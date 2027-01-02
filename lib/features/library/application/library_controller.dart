@@ -222,6 +222,11 @@ class LibraryController extends Notifier<LibraryState> {
   void setPlaylistCover(String id, Cover? cover) =>
       _replacePlaylist(_playlist(id).copyWith(cover: () => cover));
 
+  void togglePlaylistFavorite(String id) {
+    final playlist = _playlist(id);
+    _replacePlaylist(playlist.copyWith(isFavorite: !playlist.isFavorite));
+  }
+
   String createPlaylist(String name) {
     final displayName = validatedName(
       name,

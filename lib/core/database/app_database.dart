@@ -29,7 +29,7 @@ class AppDatabase extends _$AppDatabase {
     ..execute('PRAGMA synchronous = NORMAL');
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -48,13 +48,17 @@ class AppDatabase extends _$AppDatabase {
         await migrator.addColumn(equalizer, equalizer.tuning);
         await migrator.addColumn(equalizerPresets, equalizerPresets.tuning);
       }
-      // Version 4 added the format of each file, filled by the next scan.
-      await migrator.addColumn(tracks, tracks.revision);
-      await migrator.addColumn(tracks, tracks.codec);
-      await migrator.addColumn(tracks, tracks.container);
-      await migrator.addColumn(scannedTracks, scannedTracks.revision);
-      await migrator.addColumn(scannedTracks, scannedTracks.codec);
-      await migrator.addColumn(scannedTracks, scannedTracks.container);
+      if (from < 4) {
+        // The format of each file, filled by the next scan.
+        await migrator.addColumn(tracks, tracks.revision);
+        await migrator.addColumn(tracks, tracks.codec);
+        await migrator.addColumn(tracks, tracks.container);
+        await migrator.addColumn(scannedTracks, scannedTracks.revision);
+        await migrator.addColumn(scannedTracks, scannedTracks.codec);
+        await migrator.addColumn(scannedTracks, scannedTracks.container);
+      }
+      // Version 5 added favorite playlists.
+      await migrator.addColumn(playlists, playlists.isFavorite);
     },
     beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),
   );

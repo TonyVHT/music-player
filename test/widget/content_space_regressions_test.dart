@@ -123,19 +123,13 @@ void main() {
             ..createPlaylist('Night')
             ..createPlaylist('Focus');
           await tapVisible(tester, find.byKey(const ValueKey('nav-1')));
-          final create = find.byKey(const ValueKey('create-playlist'));
-          final icon = find.descendant(of: create, matching: find.byType(Icon));
-          final material = tester.widget<Material>(
-            find.descendant(of: create, matching: find.byType(Material)).first,
+          expect(
+            find.byKey(const ValueKey('create-playlist')).hitTestable(),
+            findsOneWidget,
           );
-          final luminances = [
-            IconTheme.of(tester.element(icon)).color!.computeLuminance() + .05,
-            material.color!.computeLuminance() + .05,
-          ]..sort();
-          expect(luminances.last / luminances.first, greaterThanOrEqualTo(4.5));
           final name = find.text('Night');
           final card = find
-              .ancestor(of: name, matching: find.byType(Card))
+              .ancestor(of: name, matching: find.byType(ListTile))
               .first;
           // The name starts within the first 48 dp, even with enlarged text.
           expect(

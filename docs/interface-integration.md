@@ -13,7 +13,7 @@ subject to `SPIKE-01` and the [testing strategy](testing-strategy.md).
 | Library and inline search | Accent-insensitive filtering, sort, list/grid, empty results, track actions; an empty library shows one add-music action | Paged loading for very large libraries |
 | Album, artist, and genre details | Shared detail template, track lists, album favorites, playback entry point; album identity uses normalized title and album artist, falling back to track artist | Physical-device validation |
 | Playlists and song selection | Create/rename/delete, search, add, remove/reorder duplicate occurrences, capacity rejection; stored in the local database | Paged loading for very large libraries |
-| Favorites and recents | Song/album views and shared playback; independent histories retain 50 tracks and 20 albums using compound album identity; stored in the local database | Physical-device validation |
+| Favorites and recents | Songs, and favorite playlists with albums, or recent albums; shared playback; independent histories retain 50 tracks and 20 albums using compound album identity; stored in the local database | Physical-device validation |
 | Player and mini-player | Play/pause, one seek on drag release, previous/next with actual shuffled visit history, shuffle/repeat, gestures, reduced motion, favorites; bounded source-error recovery and temporary-volume access feedback | iOS and physical-device validation of background playback, headsets, and calls |
 | Queue | Select, remove, drag, accessible move actions; stable occurrence identity; the queue, modes, and position return paused after a restart | Storage recovery before restoring |
 | Equalizer and presets | Ten bands applied to the audio, response curve, frequency/Q/shelf tuning, master switch, locale-formatted gains and accessibility labels, automatic/manual preamp, built-in/custom presets, reset | Physical-device validation of sound and latency |
@@ -39,8 +39,8 @@ Cards, secondary buttons, and search fields have a subtle outline in both themes
 - Icons use the Material rounded family, with outlined/filled pairs for
   navigation state.
 - Library category filters use `FilterChips`: one scrolling row without a
-  checkmark. Favorites and Recent use equal-width `FilterSegments` that stack
-  when enlarged labels do not fit. Label, selection, and tap action share one
+  checkmark. Favorites and Recent use equal-width `FilterSegments` that stack,
+  and then wrap, when enlarged labels do not fit. Label, selection, and tap action share one
   semantics node. Their header stays mounted and aligned across empty/populated
   content so activation preserves keyboard focus.
 - `EmptyStatePage` centers a shared icon, heading, explanation and action in the
@@ -55,7 +55,7 @@ Cards, secondary buttons, and search fields have a subtle outline in both themes
   Empty-state actions have a 48 px minimum touch target, 14 px text, and flexible
   height. Library exposes its extra toolbar add action only when tracks exist.
 - Empty playlists show one compact create action. Populated playlists share a
-  count/create header and use a grid when at least two columns fit. A single
+  count and use a grid when at least two columns fit. A single
   column uses compact rows with visible names and counts instead of square
   placeholder artwork. Text height stays flexible; automatic album, artist and
   genre collections remain accessible.
@@ -63,6 +63,10 @@ Cards, secondary buttons, and search fields have a subtle outline in both themes
   gain meanwhile. A drag that starts away from them scrolls the page, and a tap
   opens the tuning of the closest band. Sliders offer the same changes to screen
   readers and keyboards.
+- Band tuning resets one band or the whole equalizer. Resetting everything, there
+  or on the equalizer screen, turns that button into Undo until the next change.
+- On Android, the menu of a song can share its file through the system's share
+  sheet.
 - The equalizer groups bands and preamp in outlined cards. Gain tracks fill from
   zero and numerical values use tabular figures. Reset/save actions dock above
   the mini-player on tall screens at standard text sizes. Below 500 px of safe
@@ -87,6 +91,11 @@ Cards, secondary buttons, and search fields have a subtle outline in both themes
   span the same margins as the artwork's column.
   Shuffle and repeat show a dot while active. The equalizer and the queue have
   buttons of less weight than the transport.
+- The library opens as a grid until the Listener chooses the list. The grid
+  applies to songs, albums, artists, and genres. Its tiles show the cover
+  without text over it, one line of title, and one of details, so every row has
+  the same height. The current song and those whose file is unavailable are
+  marked in the grid as in the list. Artists are round and show a silhouette without a cover.
 - What is shown can be changed where it is shown: the cover of an album or a
   playlist opens the cover options, and the name of a playlist its rename sheet.
   Holding an album, a playlist, or a saved equalizer preset in a list opens its

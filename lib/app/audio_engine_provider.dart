@@ -55,7 +55,9 @@ final audioDisconnectionsProvider = Provider<Stream<void>>(
 
 AudioEngine _createAudioEngine() {
   mpv.MpvAudioKit.ensureInitialized();
-  return MpvAudioEngine(mpv.Player());
+  return MpvAudioEngine(
+    mpv.Player(configuration: MpvAudioEngine.configuration),
+  );
 }
 
 AudioProbe _createAudioProbe() {

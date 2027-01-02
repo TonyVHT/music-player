@@ -1230,6 +1230,18 @@ class Playlists extends Table with TableInfo<Playlists, PlaylistRow> {
     requiredDuringInsert: false,
     $customConstraints: '',
   );
+  static const VerificationMeta _isFavoriteMeta = const VerificationMeta(
+    'isFavorite',
+  );
+  late final GeneratedColumn<bool> isFavorite = GeneratedColumn<bool>(
+    'is_favorite',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    $customConstraints: 'NOT NULL DEFAULT FALSE',
+    defaultValue: const CustomExpression('FALSE'),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1239,6 +1251,7 @@ class Playlists extends Table with TableInfo<Playlists, PlaylistRow> {
     coverImageId,
     coverDesign,
     coverColor,
+    isFavorite,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1305,6 +1318,12 @@ class Playlists extends Table with TableInfo<Playlists, PlaylistRow> {
         coverColor.isAcceptableOrUnknown(data['cover_color']!, _coverColorMeta),
       );
     }
+    if (data.containsKey('is_favorite')) {
+      context.handle(
+        _isFavoriteMeta,
+        isFavorite.isAcceptableOrUnknown(data['is_favorite']!, _isFavoriteMeta),
+      );
+    }
     return context;
   }
 
@@ -1342,6 +1361,10 @@ class Playlists extends Table with TableInfo<Playlists, PlaylistRow> {
         DriftSqlType.string,
         data['${effectivePrefix}cover_color'],
       ),
+      isFavorite: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_favorite'],
+      )!,
     );
   }
 
@@ -1364,6 +1387,7 @@ class PlaylistRow extends DataClass implements Insertable<PlaylistRow> {
   final int? coverImageId;
   final String? coverDesign;
   final String? coverColor;
+  final bool isFavorite;
   const PlaylistRow({
     required this.id,
     required this.position,
@@ -1372,6 +1396,7 @@ class PlaylistRow extends DataClass implements Insertable<PlaylistRow> {
     this.coverImageId,
     this.coverDesign,
     this.coverColor,
+    required this.isFavorite,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1389,6 +1414,7 @@ class PlaylistRow extends DataClass implements Insertable<PlaylistRow> {
     if (!nullToAbsent || coverColor != null) {
       map['cover_color'] = Variable<String>(coverColor);
     }
+    map['is_favorite'] = Variable<bool>(isFavorite);
     return map;
   }
 
@@ -1407,6 +1433,7 @@ class PlaylistRow extends DataClass implements Insertable<PlaylistRow> {
       coverColor: coverColor == null && nullToAbsent
           ? const Value.absent()
           : Value(coverColor),
+      isFavorite: Value(isFavorite),
     );
   }
 
@@ -1423,6 +1450,7 @@ class PlaylistRow extends DataClass implements Insertable<PlaylistRow> {
       coverImageId: serializer.fromJson<int?>(json['cover_image_id']),
       coverDesign: serializer.fromJson<String?>(json['cover_design']),
       coverColor: serializer.fromJson<String?>(json['cover_color']),
+      isFavorite: serializer.fromJson<bool>(json['is_favorite']),
     );
   }
   @override
@@ -1436,6 +1464,7 @@ class PlaylistRow extends DataClass implements Insertable<PlaylistRow> {
       'cover_image_id': serializer.toJson<int?>(coverImageId),
       'cover_design': serializer.toJson<String?>(coverDesign),
       'cover_color': serializer.toJson<String?>(coverColor),
+      'is_favorite': serializer.toJson<bool>(isFavorite),
     };
   }
 
@@ -1447,6 +1476,7 @@ class PlaylistRow extends DataClass implements Insertable<PlaylistRow> {
     Value<int?> coverImageId = const Value.absent(),
     Value<String?> coverDesign = const Value.absent(),
     Value<String?> coverColor = const Value.absent(),
+    bool? isFavorite,
   }) => PlaylistRow(
     id: id ?? this.id,
     position: position ?? this.position,
@@ -1455,6 +1485,7 @@ class PlaylistRow extends DataClass implements Insertable<PlaylistRow> {
     coverImageId: coverImageId.present ? coverImageId.value : this.coverImageId,
     coverDesign: coverDesign.present ? coverDesign.value : this.coverDesign,
     coverColor: coverColor.present ? coverColor.value : this.coverColor,
+    isFavorite: isFavorite ?? this.isFavorite,
   );
   PlaylistRow copyWithCompanion(PlaylistsCompanion data) {
     return PlaylistRow(
@@ -1471,6 +1502,9 @@ class PlaylistRow extends DataClass implements Insertable<PlaylistRow> {
       coverColor: data.coverColor.present
           ? data.coverColor.value
           : this.coverColor,
+      isFavorite: data.isFavorite.present
+          ? data.isFavorite.value
+          : this.isFavorite,
     );
   }
 
@@ -1483,7 +1517,8 @@ class PlaylistRow extends DataClass implements Insertable<PlaylistRow> {
           ..write('nameKey: $nameKey, ')
           ..write('coverImageId: $coverImageId, ')
           ..write('coverDesign: $coverDesign, ')
-          ..write('coverColor: $coverColor')
+          ..write('coverColor: $coverColor, ')
+          ..write('isFavorite: $isFavorite')
           ..write(')'))
         .toString();
   }
@@ -1497,6 +1532,7 @@ class PlaylistRow extends DataClass implements Insertable<PlaylistRow> {
     coverImageId,
     coverDesign,
     coverColor,
+    isFavorite,
   );
   @override
   bool operator ==(Object other) =>
@@ -1508,7 +1544,8 @@ class PlaylistRow extends DataClass implements Insertable<PlaylistRow> {
           other.nameKey == this.nameKey &&
           other.coverImageId == this.coverImageId &&
           other.coverDesign == this.coverDesign &&
-          other.coverColor == this.coverColor);
+          other.coverColor == this.coverColor &&
+          other.isFavorite == this.isFavorite);
 }
 
 class PlaylistsCompanion extends UpdateCompanion<PlaylistRow> {
@@ -1519,6 +1556,7 @@ class PlaylistsCompanion extends UpdateCompanion<PlaylistRow> {
   final Value<int?> coverImageId;
   final Value<String?> coverDesign;
   final Value<String?> coverColor;
+  final Value<bool> isFavorite;
   final Value<int> rowid;
   const PlaylistsCompanion({
     this.id = const Value.absent(),
@@ -1528,6 +1566,7 @@ class PlaylistsCompanion extends UpdateCompanion<PlaylistRow> {
     this.coverImageId = const Value.absent(),
     this.coverDesign = const Value.absent(),
     this.coverColor = const Value.absent(),
+    this.isFavorite = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   PlaylistsCompanion.insert({
@@ -1538,6 +1577,7 @@ class PlaylistsCompanion extends UpdateCompanion<PlaylistRow> {
     this.coverImageId = const Value.absent(),
     this.coverDesign = const Value.absent(),
     this.coverColor = const Value.absent(),
+    this.isFavorite = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        position = Value(position),
@@ -1551,6 +1591,7 @@ class PlaylistsCompanion extends UpdateCompanion<PlaylistRow> {
     Expression<int>? coverImageId,
     Expression<String>? coverDesign,
     Expression<String>? coverColor,
+    Expression<bool>? isFavorite,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1561,6 +1602,7 @@ class PlaylistsCompanion extends UpdateCompanion<PlaylistRow> {
       if (coverImageId != null) 'cover_image_id': coverImageId,
       if (coverDesign != null) 'cover_design': coverDesign,
       if (coverColor != null) 'cover_color': coverColor,
+      if (isFavorite != null) 'is_favorite': isFavorite,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1573,6 +1615,7 @@ class PlaylistsCompanion extends UpdateCompanion<PlaylistRow> {
     Value<int?>? coverImageId,
     Value<String?>? coverDesign,
     Value<String?>? coverColor,
+    Value<bool>? isFavorite,
     Value<int>? rowid,
   }) {
     return PlaylistsCompanion(
@@ -1583,6 +1626,7 @@ class PlaylistsCompanion extends UpdateCompanion<PlaylistRow> {
       coverImageId: coverImageId ?? this.coverImageId,
       coverDesign: coverDesign ?? this.coverDesign,
       coverColor: coverColor ?? this.coverColor,
+      isFavorite: isFavorite ?? this.isFavorite,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1611,6 +1655,9 @@ class PlaylistsCompanion extends UpdateCompanion<PlaylistRow> {
     if (coverColor.present) {
       map['cover_color'] = Variable<String>(coverColor.value);
     }
+    if (isFavorite.present) {
+      map['is_favorite'] = Variable<bool>(isFavorite.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1627,6 +1674,7 @@ class PlaylistsCompanion extends UpdateCompanion<PlaylistRow> {
           ..write('coverImageId: $coverImageId, ')
           ..write('coverDesign: $coverDesign, ')
           ..write('coverColor: $coverColor, ')
+          ..write('isFavorite: $isFavorite, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -6640,9 +6688,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     int? coverImageId,
     String? coverDesign,
     String? coverColor,
+    bool isFavorite,
   ) {
     return customInsert(
-      'INSERT INTO playlists (id, position, name, name_key, cover_image_id, cover_design, cover_color) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7) ON CONFLICT (id) DO UPDATE SET position = excluded.position, name = excluded.name, name_key = excluded.name_key, cover_image_id = excluded.cover_image_id, cover_design = excluded.cover_design, cover_color = excluded.cover_color',
+      'INSERT INTO playlists (id, position, name, name_key, cover_image_id, cover_design, cover_color, is_favorite) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8) ON CONFLICT (id) DO UPDATE SET position = excluded.position, name = excluded.name, name_key = excluded.name_key, cover_image_id = excluded.cover_image_id, cover_design = excluded.cover_design, cover_color = excluded.cover_color, is_favorite = excluded.is_favorite',
       variables: [
         Variable<String>(id),
         Variable<int>(position),
@@ -6651,6 +6700,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         Variable<int>(coverImageId),
         Variable<String>(coverDesign),
         Variable<String>(coverColor),
+        Variable<bool>(isFavorite),
       ],
       updates: {this.playlists},
     );

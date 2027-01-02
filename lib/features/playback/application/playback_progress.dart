@@ -36,7 +36,11 @@ final playbackDurationProvider = Provider<int>((ref) {
   final track = selected.track;
   if (track == null) return 0;
   if (selected.pending) return track.seconds;
-  final value = ref.watch(playbackControllerProvider);
+  final value = ref.watch(
+    playbackControllerProvider.select(
+      (s) => (source: s.source, duration: s.duration),
+    ),
+  );
   return value.source == selected.source && value.duration > Duration.zero
       ? value.duration.inSeconds
       : track.seconds;

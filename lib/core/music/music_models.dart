@@ -97,7 +97,8 @@ class Playlist {
     String name,
     Iterable<String> tracks, {
     Cover? cover,
-  }) => Playlist.withEntries(id, name, cover: cover, [
+    bool isFavorite = false,
+  }) => Playlist.withEntries(id, name, cover: cover, isFavorite: isFavorite, [
     for (final (index, trackId) in tracks.indexed)
       PlaybackEntry('$id-seed-$index', trackId),
   ]);
@@ -107,6 +108,7 @@ class Playlist {
     String name,
     Iterable<PlaybackEntry> entries, {
     Cover? cover,
+    bool isFavorite = false,
   }) {
     final items = List<PlaybackEntry>.unmodifiable(entries);
     return Playlist._(
@@ -115,9 +117,17 @@ class Playlist {
       items,
       List<String>.unmodifiable(items.map((entry) => entry.trackId)),
       cover,
+      isFavorite,
     );
   }
-  const Playlist._(this.id, this.name, this.entries, this.trackIds, this.cover);
+  const Playlist._(
+    this.id,
+    this.name,
+    this.entries,
+    this.trackIds,
+    this.cover,
+    this.isFavorite,
+  );
 
   final String id, name;
   final List<PlaybackEntry> entries;
@@ -125,16 +135,19 @@ class Playlist {
 
   /// Null shows the cover of the first track.
   final Cover? cover;
+  final bool isFavorite;
 
   Playlist copyWith({
     String? name,
     Iterable<PlaybackEntry>? entries,
     Cover? Function()? cover,
+    bool? isFavorite,
   }) => Playlist.withEntries(
     id,
     name ?? this.name,
     entries ?? this.entries,
     cover: cover == null ? this.cover : cover(),
+    isFavorite: isFavorite ?? this.isFavorite,
   );
 }
 

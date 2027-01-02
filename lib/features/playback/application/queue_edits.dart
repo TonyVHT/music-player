@@ -51,6 +51,7 @@ extension QueueEdits on PlaybackSessionState {
       shuffle: retained.isEmpty ? false : null,
       skippedCount: retained.isEmpty ? 0 : null,
       restoredPosition: retained.isEmpty ? () => null : null,
+      opened: retained.isEmpty ? () => null : null,
     );
   }
 
