@@ -119,6 +119,7 @@ class PlaylistDetailScreen extends ConsumerWidget {
     }
     return SessionPage(
       title: playlist.name,
+      hasHeading: true,
       actions: [
         IconButton(
           tooltip: l.more,
@@ -137,8 +138,12 @@ class PlaylistDetailScreen extends ConsumerWidget {
               size: 160,
             ),
           ),
-          SectionTitle(playlist.name, subtitle: l.songCount(tracks.length)),
+          SectionTitle.centered(
+            playlist.name,
+            subtitle: l.songCount(tracks.length),
+          ),
           Wrap(
+            alignment: WrapAlignment.center,
             spacing: 12,
             runSpacing: 12,
             children: [

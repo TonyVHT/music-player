@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme.dart';
 import '../localization.dart';
+import 'common.dart';
 
 /// Pill search input. Callers listen to [controller] for query changes.
 class SearchField extends StatelessWidget {
@@ -27,7 +28,7 @@ class SearchField extends StatelessWidget {
           controller: controller,
           textInputAction: TextInputAction.search,
           inputFormatters: [LengthLimitingTextInputFormatter(200)],
-          onSubmitted: (_) => FocusScope.of(context).unfocus(),
+          onSubmitted: (_) => closeKeyboard(),
           decoration: InputDecoration(
             hintText: hint,
             hintStyle: TextStyle(color: colors.onSurfaceVariant),

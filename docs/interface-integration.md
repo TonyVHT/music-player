@@ -10,7 +10,7 @@ subject to `SPIKE-01` and the [testing strategy](testing-strategy.md).
 
 | Surface | Integrated interactions | Remaining integration |
 | :--- | :--- | :--- |
-| Library and inline search | Recent card, accent-insensitive filtering, sort, list/grid, empty results, track actions; an empty library shows one add-music action | Paged loading for very large libraries |
+| Library and inline search | Accent-insensitive filtering, sort, list/grid, empty results, track actions; an empty library shows one add-music action | Paged loading for very large libraries |
 | Album, artist, and genre details | Shared detail template, track lists, album favorites, playback entry point; album identity uses normalized title and album artist, falling back to track artist | Physical-device validation |
 | Playlists and song selection | Create/rename/delete, search, add, remove/reorder duplicate occurrences, capacity rejection; stored in the local database | Paged loading for very large libraries |
 | Favorites and recents | Song/album views and shared playback; independent histories retain 50 tracks and 20 albums using compound album identity; stored in the local database | Physical-device validation |
@@ -19,9 +19,9 @@ subject to `SPIKE-01` and the [testing strategy](testing-strategy.md).
 | Equalizer and presets | Ten bands applied to the audio, response curve, frequency/Q/shelf tuning, master switch, locale-formatted gains and accessibility labels, automatic/manual preamp, built-in/custom presets, reset | Physical-device validation of sound and latency |
 | Removable storage | Android volume snapshot and mount/eject/removal events; temporary unavailable state, pause, retained references, explicit retry | Physical SD validation |
 | Import | Android: permission request, scan with progress and cancellation, codec probing with the bundled engine, result with unsupported files, rescan, denied and blocked access, access restored from the system settings. iOS: availability message | iOS file/folder import |
-| Settings | Opened from the app bar of every main tab; saved language/theme, album continuation, navigation to import, EQ, updates and legal information | Update-check preferences |
-| Updates | Availability message | Configured update feed and checks |
-| About and legal text | Offline GPL, Flutter registry license browser, original native notices and Unicode data notice, libmpv attribution | Published release metadata/source link and binary distribution audit |
+| Settings | Opened from the app bar of every main tab; saved language/theme, album continuation, navigation to import, EQ and legal information | Update-check preferences |
+| Updates | Not shown yet | Update feed, checks, and their settings entry |
+| About and legal text | Offline GPL, Flutter registry license browser, original native notices and Unicode data notice, libmpv attribution | Link to the source of the installed version, required for a release (`BR-11`), and binary distribution audit |
 
 ## Visual system
 
@@ -80,6 +80,11 @@ Cards, secondary buttons, and search fields have a subtle outline in both themes
   portrait. Artwork takes the height the controls leave, down to 120 px; longer
   titles, larger text, or shorter screens scroll. The seek bar and transport row
   span the same margins as the artwork's column.
+  Shuffle and repeat show a dot while active. The equalizer and the queue have
+  buttons of less weight than the transport.
+- Group and playlist screens show their name in the app bar only after its
+  heading scrolls away.
+- A cover without an image, genre color, or chosen design uses the theme's surface color.
 - Main navigation has four labeled destinations: Library, Playlists, Favorites,
   and Recent. The selected one differs by weight and contrast, and by a filled
   icon where one exists. At 600 px wide, or in landscape below 480 px tall,

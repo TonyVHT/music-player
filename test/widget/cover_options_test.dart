@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musixflow/app/artwork_provider.dart';
+import 'package:musixflow/app/theme.dart';
 import 'package:musixflow/core/music/music_models.dart';
 import 'package:musixflow/features/library/application/cover_chooser.dart';
 import 'package:musixflow/features/library/application/library_controller.dart';
@@ -238,7 +239,7 @@ void main() {
     ];
     expect(drawn.map((cover) => (cover.design, cover.color)), [
       (CoverDesign.disc, genreColor('Jazz')),
-      (CoverDesign.disc, CoverColor.gray.value),
+      (CoverDesign.disc, defaultCoverColor(Brightness.dark)),
     ]);
   });
 

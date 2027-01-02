@@ -6,8 +6,10 @@ import 'package:flutter/painting.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 
+import '../app/app_brightness.dart';
 import '../app/artwork_provider.dart';
 import '../app/storage_availability_provider.dart';
+import '../app/theme.dart';
 import '../core/music/music_models.dart';
 import 'genre_colors.dart';
 import 'widgets/artwork_image.dart';
@@ -50,7 +52,7 @@ class ResolvedCover {
       color == null || track == null
           ? CoverDesign.disc
           : CoverDesign.values[track.art % CoverDesign.values.length],
-      color ?? CoverColor.gray.value,
+      color ?? defaultCoverColor(read(appBrightnessProvider)),
       chosen is ImageCover
           ? _chosenImage(read, chosen.imageId, pixelSize)
           : _fileImage(read, track, pixelSize),

@@ -38,7 +38,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     RecentView(onExplore: () => _selectTab(0)),
   ];
   void _selectTab(int index) {
-    FocusScope.of(context).unfocus();
+    closeKeyboard();
     ScaffoldMessenger.of(context).removeCurrentSnackBar();
     setState(() {
       _visitedTabs.add(index);
@@ -95,7 +95,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             IconButton(
               key: const ValueKey('library-add'),
               tooltip: l.importMusic,
-              onPressed: () => openScreen(context, const ImportScreen()),
+              onPressed: () => openImport(context),
               icon: const Icon(Icons.add_rounded),
             ),
           IconButton(

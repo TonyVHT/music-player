@@ -1,39 +1,97 @@
 import 'package:material_ui/material_ui.dart';
 
-void openScreen(BuildContext context, Widget screen) {
-  FocusScope.of(context).unfocus();
-  Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => screen));
+/// Leaves the text field that is being edited.
+///
+/// Unfocusing its scope instead would return the focus to it, and reopen the
+/// keyboard, once a screen opened later closes.
+void closeKeyboard() {
+  final focus = FocusManager.instance.primaryFocus;
+  if (focus?.context?.findAncestorStateOfType<EditableTextState>() != null) {
+    focus!.unfocus();
+  }
+}
+
+void openScreen(BuildContext context, Widget screen, {String? name}) {
+  Navigator.of(context).push<void>(
+    MaterialPageRoute(
+      settings: RouteSettings(name: name),
+      builder: (_) => screen,
+    ),
+  );
 }
 
 void notice(BuildContext context, String message) {
   if (ModalRoute.of(context)?.isCurrent != true) return;
   ScaffoldMessenger.of(context)
     ..removeCurrentSnackBar()
-    ..showSnackBar(
-      SnackBar(
-        content: Text(message),
-        showCloseIcon: true,
-        duration: Duration(
-          seconds: MediaQuery.accessibleNavigationOf(context) ? 10 : 3,
-        ),
-      ),
-    );
+    ..showSnackBar(_noticeBar(context, message));
 }
 
+SnackBar _noticeBar(BuildContext context, String message) => SnackBar(
+  content: Text(message),
+  showCloseIcon: true,
+  duration: Duration(
+    seconds: MediaQuery.accessibleNavigationOf(context) ? 10 : 3,
+  ),
+);
+
+/// Removes the notice of a screen when another one opens or it closes.
 class NoticeObserver extends NavigatorObserver {
-  void _clear(Route<dynamic>? route) {
-    final context = route?.navigator?.context;
+  Route<dynamic>? _top;
+  String? _result;
+  bool _isShowingResult = false;
+
+  /// Shows the result of work that continued in the background.
+  ///
+  /// It does not belong to a screen, so it returns until it was visible for its
+  /// whole time or the Listener closed it.
+  void showResult(String message) {
+    _result = message;
+    _showResult();
+  }
+
+  void _showResult() {
+    final message = _result;
+    final context = navigator?.context;
+    // A form or dialog would cover it.
+    if (message == null ||
+        context == null ||
+        _isShowingResult ||
+        _top is PopupRoute) {
+      return;
+    }
+    _isShowingResult = true;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(_noticeBar(context, message))
+        .closed
+        .then((reason) {
+          _isShowingResult = false;
+          final wasRead =
+              reason != SnackBarClosedReason.remove && _top is! PopupRoute;
+          if (wasRead && _result == message) _result = null;
+          _showResult();
+        });
+  }
+
+  void _changeScreen(Route<dynamic>? top) {
+    _top = top;
+    final context = navigator?.context;
     if (context != null) {
       ScaffoldMessenger.maybeOf(context)?.removeCurrentSnackBar();
     }
+    _showResult();
   }
 
   @override
   void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) =>
-      _clear(previousRoute);
+      _changeScreen(route);
   @override
   void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) =>
-      _clear(route);
+      _changeScreen(previousRoute);
+  @override
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    if (route == _top) _changeScreen(previousRoute);
+  }
 }
 
 class ReadingList extends StatelessWidget {
@@ -97,19 +155,29 @@ class DockedActions extends StatelessWidget {
 }
 
 class SectionTitle extends StatelessWidget {
-  const SectionTitle(this.text, {super.key, this.subtitle});
+  const SectionTitle(this.text, {super.key, this.subtitle})
+    : _isCentered = false;
+
+  /// Names the cover above it.
+  const SectionTitle.centered(this.text, {super.key, this.subtitle})
+    : _isCentered = true;
+
   final String text;
   final String? subtitle;
+  final bool _isCentered;
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 14),
     child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: _isCentered
+          ? CrossAxisAlignment.center
+          : CrossAxisAlignment.start,
       children: [
         Semantics(
           header: true,
           child: Text(
             text,
+            textAlign: _isCentered ? TextAlign.center : null,
             style: Theme.of(context).textTheme.titleLarge
                 ?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -.3),
           ),

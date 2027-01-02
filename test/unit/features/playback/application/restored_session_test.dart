@@ -60,7 +60,6 @@ void main() {
 
   for (final (name, resume) in [
     ('play', (PlaybackSessionController c) => c.togglePlay()),
-    ('resume', (PlaybackSessionController c) => c.resumeLast()),
     ('retry', (PlaybackSessionController c) => c.retry()),
   ]) {
     test('$name continues from the saved position', () async {

@@ -11,9 +11,8 @@ import '../application/playback_session_controller.dart';
 Future<void> showTrackActions(
   BuildContext context,
   WidgetRef ref,
-  Track track, {
-  VoidCallback? onEqualizer,
-}) async {
+  Track track,
+) async {
   final l = context.l10n;
   final favorite = ref.read(libraryProvider).favorites.contains(track.id);
   final action = await chooseOption(context, track.title, [
@@ -25,16 +24,11 @@ Future<void> showTrackActions(
     (value: 'next', label: l.playNext, icon: Icons.playlist_play_rounded),
     (value: 'queue', label: l.addQueue, icon: Icons.queue_music_rounded),
     (value: 'playlist', label: l.addPlaylist, icon: Icons.playlist_add_rounded),
-    if (onEqualizer != null)
-      (value: 'equalizer', label: l.equalizer, icon: Icons.graphic_eq_rounded),
   ]);
   if (!context.mounted || action == null) return;
   final library = ref.read(libraryProvider.notifier);
   final playback = ref.read(playbackProvider.notifier);
   switch (action) {
-    case 'equalizer':
-      onEqualizer?.call();
-      return;
     case 'favorite':
       library.toggleFavorite(track.id);
     case 'next':

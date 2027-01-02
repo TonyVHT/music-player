@@ -20,8 +20,6 @@ class PlayerTransport extends ConsumerWidget {
       playbackPositionProvider.select((position) => position > 3),
     );
     final l = context.l10n;
-    final colors = Theme.of(context).colorScheme;
-    final secondary = colors.onSurfaceVariant;
     final failure = state.failure;
     final blocked = failure != null;
     return Column(
@@ -31,13 +29,11 @@ class PlayerTransport extends ConsumerWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              IconButton(
-                tooltip: l.shuffle,
-                isSelected: state.shuffle,
-                color: state.shuffle ? colors.primary : secondary,
-                selectedIcon: const Icon(Icons.shuffle_on_rounded),
+              _ModeButton(
+                label: l.shuffle,
+                icon: Icons.shuffle_rounded,
+                isOn: state.shuffle,
                 onPressed: controller.toggleShuffle,
-                icon: const Icon(Icons.shuffle_rounded),
               ),
               IconButton(
                 key: const ValueKey('player-previous'),
@@ -83,33 +79,67 @@ class PlayerTransport extends ConsumerWidget {
                     : null,
                 icon: const Icon(Icons.skip_next_rounded, size: 36),
               ),
-              IconButton(
-                tooltip: switch (state.repeat) {
+              _ModeButton(
+                label: switch (state.repeat) {
                   PlaybackRepeatMode.off => l.repeatOff,
                   PlaybackRepeatMode.queue => l.repeatAll,
                   PlaybackRepeatMode.one => l.repeatOne,
                 },
-                isSelected: state.repeat != PlaybackRepeatMode.off,
-                color: state.repeat != PlaybackRepeatMode.off
-                    ? colors.primary
-                    : secondary,
-                selectedIcon: Icon(
-                  state.repeat == PlaybackRepeatMode.one
-                      ? Icons.repeat_one_rounded
-                      : Icons.repeat_on_rounded,
-                ),
+                icon: state.repeat == PlaybackRepeatMode.one
+                    ? Icons.repeat_one_rounded
+                    : Icons.repeat_rounded,
+                isOn: state.repeat != PlaybackRepeatMode.off,
                 onPressed: controller.cycleRepeat,
-                icon: Icon(
-                  state.repeat == PlaybackRepeatMode.one
-                      ? Icons.repeat_one_rounded
-                      : Icons.repeat_rounded,
-                ),
               ),
             ],
           ),
         ),
         if (failure != null) _PlaybackError(failure: failure),
       ],
+    );
+  }
+}
+
+/// A dot marks the active mode, so its state does not depend on color.
+class _ModeButton extends StatelessWidget {
+  const _ModeButton({
+    required this.label,
+    required this.icon,
+    required this.isOn,
+    required this.onPressed,
+  });
+  final String label;
+  final IconData icon;
+  final bool isOn;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return IconButton(
+      tooltip: label,
+      isSelected: isOn,
+      color: isOn ? colors.primary : colors.onSurfaceVariant,
+      onPressed: onPressed,
+      icon: Stack(
+        clipBehavior: Clip.none,
+        alignment: Alignment.center,
+        children: [
+          Icon(icon),
+          if (isOn)
+            Positioned(
+              bottom: -8,
+              child: Container(
+                width: 4,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: colors.primary,
+                  shape: BoxShape.circle,
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

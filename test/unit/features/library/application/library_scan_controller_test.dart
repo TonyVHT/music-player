@@ -105,12 +105,12 @@ void main() {
     final summary = container.read(libraryScanProvider).summary!;
     expect((summary.added, summary.skipped), (2, 1));
     expect(container.read(libraryProvider).tracks, hasLength(2));
-    expect(probe.disposeCount, 1);
+    expect(probe.disposeCount, LibraryScanController.probeCount);
 
     probe.probed.clear();
     await controller.start();
     expect(probe.probed, [discovered(2).source]);
-    expect(probe.disposeCount, 2);
+    expect(probe.disposeCount, 2 * LibraryScanController.probeCount);
   });
 
   test('a failing engine changes nothing and is released', () async {
@@ -125,7 +125,7 @@ void main() {
 
     expect(status(container), LibraryScanStatus.failed);
     expect(errors, hasLength(1));
-    expect(probe.disposeCount, 1);
+    expect(probe.disposeCount, LibraryScanController.probeCount);
     expect(container.read(libraryProvider).tracks, isEmpty);
   });
 

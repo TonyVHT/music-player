@@ -143,35 +143,10 @@ class SettingsView extends ConsumerWidget {
             leading: const Icon(Icons.library_add_outlined),
             title: Text(l.importMusic),
             trailing: const Icon(Icons.chevron_right_rounded),
-            onTap: () => openScreen(context, const ImportScreen()),
-          ),
-          ListTile(
-            leading: const Icon(Icons.folder_outlined),
-            title: Text(l.permissionInfo),
-            trailing: const Icon(Icons.chevron_right_rounded),
-            onTap: () => showDialog<void>(
-              context: context,
-              builder: (context) => AlertDialog(
-                scrollable: true,
-                title: Text(l.permissionInfo),
-                content: Text(l.permissionInfoBody),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: Text(l.close),
-                  ),
-                ],
-              ),
-            ),
+            onTap: () => openImport(context),
           ),
         ]),
         _group(context, l.about, [
-          ListTile(
-            leading: const Icon(Icons.system_update_outlined),
-            title: Text(l.updates),
-            trailing: const Icon(Icons.chevron_right_rounded),
-            onTap: () => openScreen(context, const UpdatesScreen()),
-          ),
           ListTile(
             leading: const Icon(Icons.info_outline_rounded),
             title: Text(l.about),
@@ -182,15 +157,6 @@ class SettingsView extends ConsumerWidget {
       ],
     );
   }
-}
-
-class UpdatesScreen extends StatelessWidget {
-  const UpdatesScreen({super.key});
-  @override
-  Widget build(BuildContext context) => SessionPage(
-    title: context.l10n.updates,
-    child: ReadingList(children: [Text(context.l10n.updatesNotConfigured)]),
-  );
 }
 
 class AboutScreen extends StatelessWidget {
@@ -227,24 +193,6 @@ class AboutScreen extends StatelessWidget {
             onTap: () => openScreen(
               context,
               LegalTextScreen(title: l.license, asset: 'LICENSE'),
-            ),
-          ),
-          ListTile(
-            leading: const Icon(Icons.code_rounded),
-            title: Text(l.sourceCode),
-            onTap: () => showDialog<void>(
-              context: context,
-              builder: (context) => AlertDialog(
-                scrollable: true,
-                title: Text(l.sourceCode),
-                content: Text(l.sourcePending),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: Text(l.close),
-                  ),
-                ],
-              ),
             ),
           ),
           ListTile(

@@ -442,29 +442,6 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
     return true;
   }
 
-  bool resumeLast() {
-    final track = ref.read(libraryProvider).lastPlayed;
-    if (track == null) return false;
-    if (state.current?.id == track.id) {
-      if (state.failure != null ||
-          (!_bound && state.restoredPosition == null)) {
-        return retry();
-      }
-      if (_activeEntryId != state.currentEntry?.id) {
-        unawaited(_openSelected(play: true, position: state.restoredPosition));
-        return true;
-      }
-      final transportState = ref.read(transport.playbackControllerProvider);
-      if (transportState.source != state.currentSource) return retry();
-      if (!state.playing) {
-        _playRequested = true;
-        unawaited(_command(_transport.play));
-      }
-      return true;
-    }
-    return open(ref.read(libraryProvider).albums[track.albumId]!.tracks, track);
-  }
-
   void reportFailure(AudioEngineFailure failure) {
     _discardContinuationCandidate();
     _generation++;

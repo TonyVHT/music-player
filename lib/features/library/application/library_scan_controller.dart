@@ -49,6 +49,9 @@ class LibraryScanState {
 
 /// Owns the scan, which continues when its screen closes.
 class LibraryScanController extends Notifier<LibraryScanState> {
+  /// Files read at the same time. More did not help on a phone with 8 cores.
+  static const probeCount = 4;
+
   bool _isRunning = false;
   bool _isCanceled = false;
 
@@ -62,7 +65,7 @@ class LibraryScanController extends Notifier<LibraryScanState> {
     if (source == null || repositories == null || _isRunning) return;
     _isRunning = true;
     _isCanceled = false;
-    AudioProbe? probe;
+    final probes = <AudioProbe>[];
     try {
       final access = await source.requestAccess();
       if (!ref.mounted) return;
@@ -74,8 +77,11 @@ class LibraryScanController extends Notifier<LibraryScanState> {
         return;
       }
       state = const LibraryScanState(LibraryScanStatus.scanning);
-      probe = ref.read(audioProbeFactoryProvider)();
-      final scanner = LibraryScanner(source, repositories.trackScan, probe);
+      final createProbe = ref.read(audioProbeFactoryProvider);
+      for (var i = 0; i < probeCount; i++) {
+        probes.add(createProbe());
+      }
+      final scanner = LibraryScanner(source, repositories.trackScan, probes);
       final summary = await scanner.scan(
         onProgress: (foundCount) {
           if (!ref.mounted) return;
@@ -110,7 +116,9 @@ class LibraryScanController extends Notifier<LibraryScanState> {
       }
     } finally {
       _isRunning = false;
-      if (probe != null) unawaited(_disposeProbe(probe));
+      for (final probe in probes) {
+        unawaited(_disposeProbe(probe));
+      }
     }
   }
 

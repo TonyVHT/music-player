@@ -13,53 +13,44 @@ import '../../../../support/interface_harness.dart';
 import '../../../../support/library_fixture.dart';
 
 void main() {
-  for (final scenario in [
-    (sameSource: false, resume: false),
-    (sameSource: true, resume: false),
-    (sameSource: true, resume: true),
-  ]) {
-    testWidgets('emptying a failed queue allows fresh playback $scenario', (
-      tester,
-    ) async {
-      final engine = InterfaceAudioEngine();
-      final container = interfaceContainer(engine: engine);
-      addTearDown(container.dispose);
-      final playback = container.read(playbackProvider.notifier);
-      playback.setContinueAfterAlbum(false);
-      playback.open(sampleTracks.take(1), sampleTracks.first);
-      await tester.pump();
-      playback.seek(41);
-      await tester.pump();
-      engine.emitFailure(AudioEngineFailure.unsupportedFormat);
-      await tester.pump();
-      expect(
-        container.read(playbackProvider).failure,
-        AudioEngineFailure.unsupportedFormat,
-      );
-      playback.removeQueue(0);
-      await tester.pump();
-      expect(container.read(playbackProvider).current, isNull);
-      expect(container.read(playbackProvider).failure, isNull);
-      expect(container.read(playbackProvider).skippedCount, 0);
-      final replacement = scenario.sameSource
-          ? sampleTracks.first
-          : sampleTracks[1];
-      playback.enqueue(replacement);
-      if (scenario.resume) {
-        expect(playback.resumeLast(), isTrue);
-      } else {
+  for (final sameSource in [false, true]) {
+    testWidgets(
+      'a queue emptied after a failure plays, same file: $sameSource',
+      (tester) async {
+        final engine = InterfaceAudioEngine();
+        final container = interfaceContainer(engine: engine);
+        addTearDown(container.dispose);
+        final playback = container.read(playbackProvider.notifier);
+        playback.setContinueAfterAlbum(false);
+        playback.open(sampleTracks.take(1), sampleTracks.first);
+        await tester.pump();
+        playback.seek(41);
+        await tester.pump();
+        engine.emitFailure(AudioEngineFailure.unsupportedFormat);
+        await tester.pump();
+        expect(
+          container.read(playbackProvider).failure,
+          AudioEngineFailure.unsupportedFormat,
+        );
+        playback.removeQueue(0);
+        await tester.pump();
+        expect(container.read(playbackProvider).current, isNull);
+        expect(container.read(playbackProvider).failure, isNull);
+        expect(container.read(playbackProvider).skippedCount, 0);
+        final replacement = sameSource ? sampleTracks.first : sampleTracks[1];
+        playback.enqueue(replacement);
         playback.togglePlay();
-      }
-      await tester.pump();
-      expect(container.read(playbackProvider).current?.id, replacement.id);
-      expect(container.read(playbackProvider).failure, isNull);
-      expect(container.read(playbackProvider).playing, isTrue);
-      expect(container.read(playbackPositionProvider), 0);
-      expect(engine.openedSources, [
-        sampleTracks.first.source,
-        replacement.source,
-      ]);
-    });
+        await tester.pump();
+        expect(container.read(playbackProvider).current?.id, replacement.id);
+        expect(container.read(playbackProvider).failure, isNull);
+        expect(container.read(playbackProvider).playing, isTrue);
+        expect(container.read(playbackPositionProvider), 0);
+        expect(engine.openedSources, [
+          sampleTracks.first.source,
+          replacement.source,
+        ]);
+      },
+    );
   }
 
   testWidgets('removing another queue entry retains the active error', (

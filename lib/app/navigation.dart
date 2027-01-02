@@ -1,7 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../shared/widgets/common.dart';
+
 const playerRoute = '/player';
+const importRoute = '/import';
 final navigationProvider = Provider<SessionNavigation>(
   (ref) => SessionNavigation(),
 );
@@ -9,8 +12,11 @@ final navigationProvider = Provider<SessionNavigation>(
 class SessionNavigation extends NavigatorObserver {
   final _routes = <Route<dynamic>>[];
   @override
-  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) =>
-      _routes.add(route);
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    _routes.add(route);
+    if (previousRoute != null) closeKeyboard();
+  }
+
   @override
   void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) =>
       _routes.remove(route);
@@ -24,10 +30,12 @@ class SessionNavigation extends NavigatorObserver {
     if (index >= 0 && newRoute != null) _routes[index] = newRoute;
   }
 
+  bool isOpen(String name) =>
+      _routes.any((route) => route.settings.name == name);
+
   void openPlayer(BuildContext context) {
-    FocusScope.of(context).unfocus();
     final navigator = Navigator.of(context);
-    if (_routes.any((route) => route.settings.name == playerRoute)) {
+    if (isOpen(playerRoute)) {
       navigator.popUntil((route) => route.settings.name == playerRoute);
     } else {
       navigator.pushNamed<void>(playerRoute);

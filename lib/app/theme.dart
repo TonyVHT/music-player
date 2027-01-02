@@ -65,16 +65,25 @@ const _lightColors = ColorScheme(
 );
 
 extension AppColors on ColorScheme {
-  /// Red for favorites, darkened on light surfaces to keep it legible.
-  Color get favorite =>
-      brightness == Brightness.dark ? Colors.redAccent : error;
+  /// Red for favorites, darker on light surfaces to keep it legible.
+  Color get favorite => brightness == Brightness.dark
+      ? Colors.redAccent
+      : const Color(0xFFE11D48);
 
   /// Subtle outlines separate grouped controls from the page in both themes.
   BorderSide get surfaceBorder => BorderSide(color: outlineVariant);
 }
 
+ColorScheme _colorsFor(Brightness brightness) =>
+    brightness == Brightness.dark ? _darkColors : _lightColors;
+
+/// The color of a cover without an image, genre color, or chosen design. It
+/// differs from the cards that hold covers.
+Color defaultCoverColor(Brightness brightness) =>
+    _colorsFor(brightness).surfaceContainerHighest;
+
 ThemeData appTheme(Brightness brightness) {
-  final colors = brightness == Brightness.dark ? _darkColors : _lightColors;
+  final colors = _colorsFor(brightness);
   final card = RoundedRectangleBorder(
     borderRadius: BorderRadius.circular(surfaceRadius),
   );
