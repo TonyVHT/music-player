@@ -422,6 +422,56 @@ void main() {
     expect(container.read(playbackControllerProvider).source, secondSource);
   });
 
+  test('skipping several songs opens only the last one', () async {
+    final engine = FakeAudioEngine();
+    final sources = [for (var i = 0; i < 4; i++) Uri.file('/music/$i.flac')];
+    final started = Completer<void>();
+    final release = Completer<void>();
+    engine.onOpen = (source) async {
+      if (source != sources.first) return;
+      started.complete();
+      await release.future;
+    };
+    final container = _createContainer(engine);
+    final controller = container.read(playbackControllerProvider.notifier);
+
+    final first = controller.open(sources.first);
+    await started.future;
+    final others = sources.skip(1).map(controller.open).toList();
+    release.complete();
+    await Future.wait([first, ...others]);
+
+    expect(engine.openedSources, [sources.first, sources.last]);
+    final state = container.read(playbackControllerProvider);
+    expect((state.source, state.isOpening), (sources.last, false));
+  });
+
+  for (final hasFailed in [true, false]) {
+    test('a skipped open keeps play and seek away from the previous source '
+        '(failed: $hasFailed)', () async {
+      final engine = FakeAudioEngine();
+      final container = _createContainer(engine);
+      final controller = container.read(playbackControllerProvider.notifier);
+      await controller.open(Uri.file('/music/previous.flac'));
+      if (hasFailed) {
+        engine.emitFailure(AudioEngineFailure.outputUnavailable);
+        await _waitForState(container, (state) => state.failure != null);
+      }
+      engine.commands.clear();
+
+      await Future.wait([
+        controller.open(Uri.file('/music/skipped.flac')),
+        controller.play(),
+        controller.seek(const Duration(seconds: 5)),
+        controller.open(Uri.file('/music/last.flac')),
+        controller.play(),
+      ]);
+
+      expect(engine.commands, ['open', 'play']);
+      expect(engine.openedSources.last, Uri.file('/music/last.flac'));
+    });
+  }
+
   test('continues queued commands after an expected failure', () async {
     final engine = FakeAudioEngine()
       ..onPlay = () async {

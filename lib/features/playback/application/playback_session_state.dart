@@ -9,6 +9,7 @@ class PlaybackSessionState {
     this.lookup = const {},
     this.cursor = -1,
     this.playing = false,
+    this.willPlay = false,
     this.isOpening = false,
     this.skippedCount = 0,
     this.shuffle = false,
@@ -23,6 +24,10 @@ class PlaybackSessionState {
   final Map<String, Track> lookup;
   final int cursor, skippedCount;
   final bool playing, shuffle, continueAfterAlbum, isOpening;
+
+  /// Whether the current entry was asked to play and the engine has not yet
+  /// started it.
+  final bool willPlay;
   final PlaybackRepeatMode repeat;
   final AudioEngineFailure? failure;
 
@@ -31,6 +36,9 @@ class PlaybackSessionState {
 
   /// The occurrence the engine opened last, and the address it used.
   final ({String entryId, Uri source})? opened;
+
+  /// Whether the current entry plays, or will once it opens.
+  bool get isPlayIntended => playing || willPlay;
   PlaybackEntry? get currentEntry =>
       cursor >= 0 && cursor < entries.length ? entries[cursor] : null;
   Track? get current => lookup[currentEntry?.trackId];
@@ -55,6 +63,7 @@ class PlaybackSessionState {
     Map<String, Track>? lookup,
     int? cursor,
     bool? playing,
+    bool? willPlay,
     bool? isOpening,
     int? skippedCount,
     bool? shuffle,
@@ -74,6 +83,7 @@ class PlaybackSessionState {
     lookup: lookup ?? this.lookup,
     cursor: cursor ?? this.cursor,
     playing: playing ?? this.playing,
+    willPlay: willPlay ?? this.willPlay,
     isOpening: isOpening ?? this.isOpening,
     skippedCount: skippedCount ?? this.skippedCount,
     shuffle: shuffle ?? this.shuffle,

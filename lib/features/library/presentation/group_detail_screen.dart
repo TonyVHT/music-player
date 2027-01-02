@@ -12,6 +12,7 @@ import '../../playback/presentation/playback_widgets.dart';
 import '../../playback/presentation/track_actions.dart';
 import '../application/library_controller.dart';
 import '../application/library_query.dart';
+import 'album_actions.dart';
 import 'cover_options.dart';
 
 export '../application/library_query.dart' show GroupKind;
@@ -59,15 +60,7 @@ class GroupDetailScreen extends ConsumerWidget {
             key: const ValueKey('change-cover'),
             tooltip: context.l10n.changeCover,
             icon: const Icon(Icons.image_outlined),
-            onPressed: () {
-              final library = ref.read(libraryProvider.notifier);
-              changeCover(
-                context,
-                ref,
-                current: ref.read(libraryProvider).albumCovers[albumId],
-                onChanged: (cover) => library.setAlbumCover(albumId!, cover),
-              );
-            },
+            onPressed: () => changeAlbumCover(context, ref, albumId!),
           ),
           IconButton(
             tooltip: favorite
@@ -89,9 +82,14 @@ class GroupDetailScreen extends ConsumerWidget {
         header: [
           if (tracks.isNotEmpty)
             Center(
-              child: kind == GroupKind.genre
-                  ? CoverArt.genre(name, size: 180)
-                  : CoverArt(track: tracks.first, size: 180),
+              child: switch (kind) {
+                GroupKind.album => EditableCover(
+                  cover: CoverArt(track: tracks.first, size: 180),
+                  onTap: () => changeAlbumCover(context, ref, albumId!),
+                ),
+                GroupKind.artist => CoverArt(track: tracks.first, size: 180),
+                GroupKind.genre => CoverArt.genre(name, size: 180),
+              },
             ),
           SectionTitle.centered(
             label,
@@ -124,12 +122,12 @@ class GroupDetailScreen extends ConsumerWidget {
   }
 }
 
-class AlbumTile extends StatelessWidget {
+class AlbumTile extends ConsumerWidget {
   const AlbumTile({super.key, required this.album});
   final Album album;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final artist = context.l10n.artistLabel(album.artist);
     return ListTile(
       key: ValueKey(album.id),
@@ -140,6 +138,7 @@ class AlbumTile extends StatelessWidget {
         '$artist · ${context.l10n.songCount(album.tracks.length)}',
       ),
       trailing: const Icon(Icons.chevron_right_rounded),
+      onLongPress: () => showAlbumActions(context, ref, album),
       onTap: () => openScreen(
         context,
         GroupDetailScreen(

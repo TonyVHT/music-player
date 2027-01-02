@@ -1,35 +1,41 @@
-import 'dart:async';
-
 import 'package:flutter/gestures.dart';
 import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/music/music_models.dart';
 import '../../../shared/localization.dart';
+import 'track_strip.dart';
 
 typedef PlayerSurfaceBuilder = Widget Function(
   BuildContext context,
   ScrollPhysics physics,
+  TrackStrip strip,
   ValueChanged<int> navigate,
 );
 
-/// Moves the entire player while preserving native scrolling and seek gestures.
+/// Recognizes the gestures of the player while preserving native scrolling and
+/// seeking. A pull down moves the entire player; changing the song slides only
+/// the parts that show it, so the controls stay under the finger.
 class PlayerSurface extends StatefulWidget {
   const PlayerSurface({
     super.key,
     required this.identity,
+    required this.track,
     required this.label,
     required this.builder,
-    required this.previewBuilder,
+    required this.adjacent,
     required this.onMinimize,
     required this.onLongPress,
     this.onNext,
     this.onPrevious,
   });
 
+  /// Tells apart two occurrences of the same [track].
   final Object? identity;
+  final Track? track;
   final String label;
   final PlayerSurfaceBuilder builder;
-  final Widget? Function(BuildContext, int) previewBuilder;
+  final Track? Function(int direction) adjacent;
   final VoidCallback onMinimize, onLongPress;
   final VoidCallback? onNext, onPrevious;
 
@@ -38,131 +44,110 @@ class PlayerSurface extends StatefulWidget {
 }
 
 class _PlayerSurfaceState extends State<PlayerSurface>
-    with SingleTickerProviderStateMixin {
-  final _offset = ValueNotifier(Offset.zero);
-  late final _animation = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 240),
-  )..addListener(_animate);
-  Tween<Offset> _trajectory = Tween(begin: Offset.zero, end: Offset.zero);
-  Offset _drag = Offset.zero;
-  Widget? _preview;
-  int _direction = 0;
-  int _operation = 0;
+    with TickerProviderStateMixin {
+  late final _strip = TrackStrip(this, widget.track);
+  late final _pull = AnimationController.unbounded(vsync: this);
+
+  /// The side the next change of song comes from; null if it is not ours.
+  int? _pending;
+
+  /// How far the finger moved, which is not shown with reduced motion.
+  double _swiped = 0, _pulled = 0;
+  double _swipeStart = 0;
   int? _pointer;
   VelocityTracker? _velocity;
-  bool _committing = false;
-  bool _horizontal = false;
+  bool _isSwiping = false;
+  bool _isMinimizing = false;
   bool get _reduceMotion => MediaQuery.disableAnimationsOf(context);
   double get _width => MediaQuery.sizeOf(context).width;
 
   @override
   void didUpdateWidget(PlayerSurface oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.identity != widget.identity) _reset();
-  }
-
-  void _reset() {
-    _operation++;
-    _animation.stop();
-    _drag = Offset.zero;
-    _offset.value = Offset.zero;
-    _preview = null;
-    _direction = 0;
-    _horizontal = false;
-    _committing = false;
-  }
-
-  void _animate() => _offset.value = _trajectory.transform(
-    Curves.easeOutCubic.transform(_animation.value),
-  );
-
-  void _position(Offset value) {
-    _drag = value;
-    if (!_reduceMotion) _offset.value = value;
-  }
-
-  Future<void> _settle(Offset target, {VoidCallback? action}) async {
-    final operation = ++_operation;
-    _committing = action != null;
-    setState(() {});
-    _trajectory = Tween(begin: _offset.value, end: target);
-    try {
-      if (!_reduceMotion) await _animation.forward(from: 0).orCancel;
-      if (!mounted || operation != _operation) return;
-      action?.call();
-      if (mounted) setState(_reset);
-    } on TickerCanceled {
-      // A new session or disposal owns the next frame.
+    if (oldWidget.identity == widget.identity) {
+      if (oldWidget.track != widget.track) _strip.replace(widget.track);
+      return;
     }
+    _isSwiping = false;
+    if (_pending case final direction? when !_reduceMotion) {
+      _strip.advance(widget.track, direction);
+    } else {
+      _strip.jumpTo(widget.track);
+    }
+    _pending = null;
   }
 
-  void _prepare(int direction) {
-    if (_direction == direction) return;
-    setState(() {
-      _direction = direction;
-      _preview = widget.previewBuilder(context, direction);
-    });
-  }
+  VoidCallback? _action(int direction) =>
+      direction > 0 ? widget.onNext : widget.onPrevious;
 
+  /// Changes the song at once; the slide follows it and never delays it.
   void _navigate(int direction) {
-    final action = direction > 0 ? widget.onNext : widget.onPrevious;
-    if (_committing || action == null) return;
-    _prepare(direction);
-    unawaited(_settle(Offset(direction * _width, 0), action: action));
+    final action = _action(direction);
+    if (action == null) return;
+    _pending = direction;
+    action();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      // A queue that repeats its only song has nothing else to show.
+      if (!mounted || _pending == null) return;
+      _pending = null;
+      _strip.settle();
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
   }
 
-  void _horizontalStart(DragStartDetails _) {
-    if (_committing) return;
-    _animation.stop();
-    _horizontal = true;
-    _drag = _offset.value;
+  void _swipeStarted(DragStartDetails _) {
+    _strip.hold();
+    _isSwiping = true;
+    _swiped = 0;
+    _swipeStart = _strip.offset;
   }
 
-  void _horizontalUpdate(DragUpdateDetails details) {
-    if (_committing) return;
-    final distance = (_drag.dx + details.delta.dx).clamp(-_width, _width);
-    final direction = distance >= 0 ? 1 : -1;
-    final available = direction > 0
-        ? widget.onNext != null
-        : widget.onPrevious != null;
-    if (available) _prepare(direction);
-    _position(Offset(available ? distance : distance.clamp(-28, 28), 0));
+  void _swipe(DragUpdateDetails details) {
+    if (!_isSwiping) return;
+    _swiped = (_swiped + details.delta.dx).clamp(-_width, _width);
+    final direction = _swiped < 0 ? 1 : -1;
+    final isAvailable = _action(direction) != null;
+    if (isAvailable) {
+      _strip.showNeighbor(widget.adjacent(direction), direction);
+    }
+    if (_reduceMotion) return;
+    final distance = isAvailable ? _swiped : _swiped.clamp(-28, 28);
+    _strip.dragTo((_swipeStart - distance / _width).clamp(-1, 1));
   }
 
-  void _horizontalEnd(DragEndDetails details) {
-    if (_committing) return;
-    final distance = _drag.dx;
+  void _swipeEnded(DragEndDetails details) {
+    if (!_isSwiping) return;
+    _isSwiping = false;
     final velocity = details.velocity.pixelsPerSecond.dx;
     final threshold = (_width * .22).clamp(64, 140);
-    if (distance.abs() >= threshold ||
-        (distance.abs() > 12 &&
-            velocity.abs() > 650 &&
-            distance * velocity > 0)) {
-      final direction = distance >= 0 ? 1 : -1;
-      final action = direction > 0 ? widget.onNext : widget.onPrevious;
-      if (action != null) {
-        _navigate(direction);
-        return;
-      }
+    final direction = _swiped < 0 ? 1 : -1;
+    if (_action(direction) != null &&
+        (_swiped.abs() >= threshold ||
+            (_swiped.abs() > 12 &&
+                velocity.abs() > 650 &&
+                _swiped * velocity > 0))) {
+      _navigate(direction);
+    } else {
+      _strip.settle(velocity: _reduceMotion ? 0 : -velocity / _width);
     }
-    unawaited(_settle(Offset.zero));
   }
 
-  double _pull(double delta) {
-    if (_committing || _horizontal) return delta;
-    _animation.stop();
-    final before = _drag.dy;
-    final after = (before + delta).clamp(
-      0.0,
-      MediaQuery.sizeOf(context).height,
-    );
-    _position(Offset(0, after));
-    return delta - (after - before);
+  void _swipeCancelled() {
+    if (!_isSwiping) return;
+    _isSwiping = false;
+    _strip.settle();
+  }
+
+  double _pullBy(double delta) {
+    if (_isMinimizing || _isSwiping) return delta;
+    final before = _pulled;
+    _pulled = (before + delta).clamp(0.0, MediaQuery.sizeOf(context).height);
+    if (!_reduceMotion) _pull.value = _pulled;
+    return delta - (_pulled - before);
   }
 
   void _pointerDown(PointerDownEvent event) {
-    if (_committing || _pointer != null) return;
+    if (_isMinimizing || _pointer != null) return;
     _pointer = event.pointer;
     _velocity = VelocityTracker.withKind(event.kind)
       ..addPosition(event.timeStamp, event.position);
@@ -174,19 +159,26 @@ class _PlayerSurfaceState extends State<PlayerSurface>
     final speed = _velocity?.getVelocity().pixelsPerSecond.dy ?? 0;
     _pointer = null;
     _velocity = null;
-    if (_committing || _drag.dy <= 0) return;
-    if (!cancel && (_drag.dy > 80 || (_drag.dy > 12 && speed > 650))) {
-      _committing = true;
+    if (_isMinimizing || _pulled <= 0) return;
+    if (!cancel && (_pulled > 80 || (_pulled > 12 && speed > 650))) {
+      _isMinimizing = true;
       widget.onMinimize();
     } else {
-      unawaited(_settle(Offset.zero));
+      _pulled = 0;
+      _pull.animateTo(
+        0,
+        duration: _reduceMotion
+            ? Duration.zero
+            : const Duration(milliseconds: 240),
+        curve: Curves.easeOutCubic,
+      );
     }
   }
 
   @override
   void dispose() {
-    _animation.dispose();
-    _offset.dispose();
+    _strip.dispose();
+    _pull.dispose();
     super.dispose();
   }
 
@@ -196,12 +188,13 @@ class _PlayerSurfaceState extends State<PlayerSurface>
       child: widget.builder(
         context,
         _PlayerPullPhysics(
-          onPull: _pull,
-          isPulling: () => _drag.dy > 0,
+          onPull: _pullBy,
+          isPulling: () => _pulled > 0,
           parent: const ClampingScrollPhysics(
             parent: AlwaysScrollableScrollPhysics(),
           ),
         ),
+        _strip,
         _navigate,
       ),
     );
@@ -235,56 +228,26 @@ class _PlayerSurfaceState extends State<PlayerSurface>
             excludeFromSemantics: true,
             behavior: HitTestBehavior.opaque,
             onLongPress: widget.onLongPress,
-            onHorizontalDragStart: _horizontalStart,
-            onHorizontalDragUpdate: _horizontalUpdate,
-            onHorizontalDragEnd: _horizontalEnd,
-            onHorizontalDragCancel: () => unawaited(_settle(Offset.zero)),
-            onVerticalDragUpdate: (details) => _pull(details.delta.dy),
+            onHorizontalDragStart: _swipeStarted,
+            onHorizontalDragUpdate: _swipe,
+            onHorizontalDragEnd: _swipeEnded,
+            onHorizontalDragCancel: _swipeCancelled,
+            onVerticalDragUpdate: (details) => _pullBy(details.delta.dy),
             child: ClipRect(
               child: AnimatedBuilder(
-                animation: _offset,
+                animation: _pull,
                 child: child,
-                builder: (context, child) {
-                  final offset = _offset.value;
-                  final opacity =
-                      (1 - offset.dy / MediaQuery.sizeOf(context).height).clamp(
-                        0.0,
-                        1.0,
-                      );
-                  return Transform.translate(
-                    key: const ValueKey('player-surface-translation'),
-                    offset: Offset(0, offset.dy),
-                    child: Opacity(
-                      key: const ValueKey('player-surface-opacity'),
-                      opacity: opacity,
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          if (_preview != null && offset.dx != 0)
-                            Transform.translate(
-                              offset: Offset(
-                                offset.dx - _direction * _width,
-                                0,
-                              ),
-                              child: ExcludeSemantics(
-                                child: IgnorePointer(
-                                  child: RepaintBoundary(child: _preview),
-                                ),
-                              ),
-                            ),
-                          Transform.translate(
-                            key: const ValueKey('player-page-translation'),
-                            offset: Offset(offset.dx, 0),
-                            child: AbsorbPointer(
-                              absorbing: _committing,
-                              child: child,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                },
+                builder: (context, child) => Transform.translate(
+                  key: const ValueKey('player-surface-translation'),
+                  offset: Offset(0, _pull.value),
+                  child: Opacity(
+                    key: const ValueKey('player-surface-opacity'),
+                    opacity:
+                        (1 - _pull.value / MediaQuery.sizeOf(context).height)
+                            .clamp(0.0, 1.0),
+                    child: child,
+                  ),
+                ),
               ),
             ),
           ),

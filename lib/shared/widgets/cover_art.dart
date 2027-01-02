@@ -31,6 +31,7 @@ class CoverArt extends ConsumerWidget {
       cover: cover,
       genre: _genre,
       physicalSize: size * MediaQuery.devicePixelRatioOf(context),
+      brightness: Theme.of(context).brightness,
     );
     return ExcludeSemantics(
       child: ClipRRect(

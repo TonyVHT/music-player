@@ -179,11 +179,14 @@ class MiniPlayer extends ConsumerWidget {
               const _MiniProgress(),
               Row(
                 children: [
-                  const SizedBox(width: 12),
-                  CoverArt(track: track, size: 40),
                   Expanded(
                     child: ListTile(
                       dense: false,
+                      contentPadding: const EdgeInsets.only(
+                        left: 12,
+                        right: 16,
+                      ),
+                      leading: CoverArt(track: track, size: 40),
                       title: Text(
                         track.title,
                         maxLines: 1,
@@ -199,14 +202,14 @@ class MiniPlayer extends ConsumerWidget {
                   ),
                   IconButton(
                     key: const ValueKey('mini-play'),
-                    tooltip: state.playing
+                    tooltip: state.isPlayIntended
                         ? context.l10n.pause
                         : context.l10n.play,
-                    onPressed: state.failure == null && !state.isOpening
+                    onPressed: state.failure == null
                         ? ref.read(playbackProvider.notifier).togglePlay
                         : null,
                     icon: Icon(
-                      state.playing
+                      state.isPlayIntended
                           ? Icons.pause_rounded
                           : Icons.play_arrow_rounded,
                     ),

@@ -109,7 +109,7 @@ void main() {
   );
 
   testWidgets(
-    'right/left swipes navigate within bounds and down/up preserve the session',
+    'left/right swipes navigate within bounds and down/up preserve the session',
     (tester) async {
       final container = await mountInterface(tester);
       final controller = container.read(playbackProvider.notifier);
@@ -117,19 +117,19 @@ void main() {
       await tester.pumpAndSettle();
       await openMiniPlayer(tester);
       final artwork = find.byKey(const ValueKey('player-artwork'));
-      await tester.drag(artwork, const Offset(140, 0));
+      await tester.drag(artwork, const Offset(-140, 0));
       await tester.pumpAndSettle();
       expect(container.read(playbackProvider).current?.id, 't2');
       controller.togglePlay();
       controller.seek(30);
       await tester.pumpAndSettle();
-      await tester.drag(artwork, const Offset(-140, 0));
+      await tester.drag(artwork, const Offset(140, 0));
       await tester.pumpAndSettle();
       expect(container.read(playbackProvider).current?.id, 't1');
       expect(container.read(playbackProvider).playing, isFalse);
       controller.seek(27);
       await tester.pumpAndSettle();
-      await tester.drag(artwork, const Offset(-140, 0));
+      await tester.drag(artwork, const Offset(140, 0));
       await tester.pumpAndSettle();
       expect(container.read(playbackPositionProvider), 27);
       expect(container.read(playbackProvider).current?.id, 't1');
@@ -138,7 +138,7 @@ void main() {
       controller.togglePlay();
       controller.seek(18);
       await tester.pumpAndSettle();
-      await tester.drag(artwork, const Offset(140, 0));
+      await tester.drag(artwork, const Offset(-140, 0));
       await tester.pumpAndSettle();
       expect(container.read(playbackPositionProvider), 18);
       expect(container.read(playbackProvider).current?.id, 't3');

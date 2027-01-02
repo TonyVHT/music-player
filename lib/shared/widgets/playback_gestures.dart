@@ -47,9 +47,9 @@ class _PlaybackGesturesState extends State<PlaybackGestures> {
     final distance = _offset.value.dx;
     final velocity = details.velocity.pixelsPerSecond.dx;
     final action = distance > 64 || (distance > 12 && velocity > 650)
-        ? widget.onNext
-        : distance < -64 || (distance < -12 && velocity < -650)
         ? widget.onPrevious
+        : distance < -64 || (distance < -12 && velocity < -650)
+        ? widget.onNext
         : null;
     _reset();
     action?.call();

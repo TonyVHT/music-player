@@ -28,7 +28,8 @@ subject to `SPIKE-01` and the [testing strategy](testing-strategy.md).
 `lib/app/theme.dart` defines explicit monochrome light and dark color schemes
 without surface tint. Screens read color roles from the theme. Red is reserved
 for favorites and errors; placeholder artwork takes the color of a known genre and
-is neutral otherwise (`lib/shared/genre_colors.dart`). Its shape is flat and
+is neutral otherwise (`lib/shared/genre_colors.dart`). Genre colors share two
+tones of equal perceived lightness, so none stands out. The shape is flat and
 varies between albums. A track's own cover replaces the placeholder once it is
 read, and a cover chosen by the Listener replaces both (`BR-22`).
 Cards, secondary buttons, and search fields have a subtle outline in both themes.
@@ -58,6 +59,10 @@ Cards, secondary buttons, and search fields have a subtle outline in both themes
   column uses compact rows with visible names and counts instead of square
   placeholder artwork. Text height stays flexible; automatic album, artist and
   genre collections remain accessible.
+- The points of the equalizer curve can be dragged, and show their frequency and
+  gain meanwhile. A drag that starts away from them scrolls the page, and a tap
+  opens the tuning of the closest band. Sliders offer the same changes to screen
+  readers and keyboards.
 - The equalizer groups bands and preamp in outlined cards. Gain tracks fill from
   zero and numerical values use tabular figures. Reset/save actions dock above
   the mini-player on tall screens at standard text sizes. Below 500 px of safe
@@ -82,9 +87,16 @@ Cards, secondary buttons, and search fields have a subtle outline in both themes
   span the same margins as the artwork's column.
   Shuffle and repeat show a dot while active. The equalizer and the queue have
   buttons of less weight than the transport.
+- What is shown can be changed where it is shown: the cover of an album or a
+  playlist opens the cover options, and the name of a playlist its rename sheet.
+  Holding an album, a playlist, or a saved equalizer preset in a list opens its
+  actions, as it does with songs. Each action also has a visible button on the
+  page of the item or in its row.
 - Group and playlist screens show their name in the app bar only after its
   heading scrolls away.
-- A cover without an image, genre color, or chosen design uses the theme's surface color.
+- A cover without an image, genre color, or chosen design is a black record with
+  a gray label on the theme's surface color. System controls use a dark label,
+  because Android writes in white over the cover.
 - Main navigation has four labeled destinations: Library, Playlists, Favorites,
   and Recent. The selected one differs by weight and contrast, and by a filled
   icon where one exists. At 600 px wide, or in landscape below 480 px tall,
@@ -186,8 +198,12 @@ once the Listener grants it in the system settings.
   SD-volume loss stops probing immediately and preserves library references.
 - Previous resets the first opened, error-free occurrence to `0:00`, including
   during its first three seconds, without reopening it or changing paused/playing
-  state. The button is disabled during opening or a blocking output error;
-  adjacent-track swipe boundaries remain unchanged.
+  state. The button is disabled during a blocking output error, and while the
+  first occurrence opens; adjacent-track swipe boundaries remain unchanged.
+- A button or a swipe changes the song at once, and the slide follows: the next
+  song enters from the right, and a swipe to the left selects it. Only the
+  artwork and the texts of the song move. Songs skipped before the engine gets to
+  them are not opened. Play/Pause shows what was requested while a song opens.
 - With shuffle active, Previous and its preview follow successfully opened
   occurrence visits, including explicit queue jumps. Queue reordering does not
   change that order; duplicate occurrences remain distinct and removed visits

@@ -33,6 +33,8 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
   bool _bound = false;
   String? _activeEntryId;
   bool _acceptCompletion = false;
+
+  /// Kept while playing, to continue after a song that fails.
   bool _playRequested = false;
   final _failedEntries = <String>{};
   final _continuation = LibraryContinuation();
@@ -133,8 +135,12 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
       ref.read(transport.playbackControllerProvider).source ==
           state.currentSource;
 
-  /// Whether the current track plays, or will once it opens.
-  bool get _isPlayIntended => state.isOpening ? _playRequested : state.playing;
+  /// Also updates what the interface shows until the engine starts playing.
+  void _requestPlay(bool isRequested) {
+    _playRequested = isRequested;
+    final willPlay = isRequested && state.isOpening;
+    if (state.willPlay != willPlay) state = state.copyWith(willPlay: willPlay);
+  }
 
   void _completeTrack() {
     if (state.current == null ||
@@ -157,7 +163,7 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
   /// disconnection only while it plays; a pause here cancels its resumption.
   void _cancelResume() {
     if (state.playing) return;
-    _playRequested = false;
+    _requestPlay(false);
     unawaited(_command(_transport.pause));
   }
 
@@ -172,18 +178,18 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
         skip(1);
       case SystemCommand.previous:
         skip(-1);
-      case SystemCommand.togglePlay when _isPlayIntended:
-        _playRequested = false;
+      case SystemCommand.togglePlay when state.isPlayIntended:
+        _requestPlay(false);
         // The engine is paused until the track opens, so it took this as play.
         if (state.isOpening) unawaited(_command(_transport.pause));
       case SystemCommand.togglePlay:
         _applySystemCommand(SystemCommand.play);
       case SystemCommand.pause:
-        _playRequested = false;
+        _requestPlay(false);
       case SystemCommand.play when state.failure != null:
         retry();
       case SystemCommand.play when state.isOpening || _isCurrentOpen:
-        _playRequested = true;
+        _requestPlay(true);
       case SystemCommand.play:
         togglePlay();
     }
@@ -248,6 +254,7 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
     state = state.copyWith(
       isOpening: true,
       playing: false,
+      willPlay: play,
       failure: () => null,
       restoredPosition: () => null,
     );
@@ -289,6 +296,7 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
       // The system may have asked to pause, for example for a call.
       if (_playRequested) await _transport.play();
       if (!ref.mounted || generation != _generation) return;
+      state = state.copyWith(willPlay: false);
       if (ref.read(transport.playbackControllerProvider).failure == null) {
         _recordVisit(entry.id, addPrevious: recordVisit);
       }
@@ -330,7 +338,7 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
       final failedEntry = state.currentEntry;
       _discardContinuationCandidate();
       if (!failure.isSourceFailure) {
-        _playRequested = false;
+        _requestPlay(false);
         state = state.copyWith(isOpening: false, failure: () => failure);
         return;
       }
@@ -356,10 +364,10 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
         return;
       }
       state = state.copyWith(isOpening: false, failure: () => failure);
-      _playRequested = false;
+      _requestPlay(false);
     } catch (error, stack) {
       if (ref.mounted && generation == _generation) {
-        _playRequested = false;
+        _requestPlay(false);
         state = state.copyWith(
           isOpening: false,
           failure: () => AudioEngineFailure.operationFailed,
@@ -447,7 +455,7 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
     _generation++;
     _activeEntryId = null;
     _acceptCompletion = false;
-    _playRequested = false;
+    _requestPlay(false);
     state = state.copyWith(
       playing: false,
       isOpening: false,
@@ -462,7 +470,7 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
     _generation++;
     _activeEntryId = null;
     _acceptCompletion = false;
-    _playRequested = false;
+    _requestPlay(false);
     _resetRecovery();
     _shufflePlanner.discard();
     _listened = Duration.zero;
@@ -482,14 +490,16 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
   }
 
   void togglePlay() {
-    if (state.current == null || state.failure != null || state.isOpening) {
+    if (state.current == null || state.failure != null) return;
+    if (state.isOpening) {
+      _requestPlay(!_playRequested);
       return;
     }
     if (!_isCurrentOpen) {
       unawaited(_openSelected(play: true, position: state.restoredPosition));
       return;
     }
-    _playRequested = !state.playing;
+    _requestPlay(!state.isPlayIntended);
     unawaited(_command(_playRequested ? _transport.play : _transport.pause));
   }
 
@@ -530,7 +540,7 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
     bool recordVisit = true,
   }) {
     if (resetRecovery) _resetRecovery();
-    final shouldPlay = playing ?? _isPlayIntended;
+    final shouldPlay = playing ?? state.isPlayIntended;
     _listened = Duration.zero;
     state = state.copyWith(cursor: index, playing: false, failure: () => null);
     unawaited(_openSelected(play: shouldPlay, recordVisit: recordVisit));
@@ -709,7 +719,7 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
     _listened = Duration.zero;
     _seekTarget = null;
     _resetRecovery();
-    _playRequested = false;
+    _requestPlay(false);
     _generation++;
     _activeEntryId = null;
     _acceptCompletion = false;

@@ -1,45 +1,48 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/music/music_models.dart';
 import '../../../shared/localization.dart';
 import '../../../shared/widgets/common.dart';
 import '../application/playback_progress.dart';
 import '../application/playback_session_controller.dart';
 
-/// Seek bar and time labels; a [preview] track shows a fixed starting position.
-class PlayerProgress extends StatelessWidget {
-  const PlayerProgress({super.key, this.preview});
-  final Track? preview;
+/// Seek bar and time labels.
+class PlayerProgress extends ConsumerWidget {
+  const PlayerProgress({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final track = preview;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final hasFailed = ref.watch(
+      playbackProvider.select((s) => s.failure != null),
+    );
+    final colors = Theme.of(context).colorScheme;
+    final theme = SliderTheme.of(context).copyWith(
+      trackHeight: 6,
+      trackShape: const _SeekTrackShape(),
+      thumbShape: const _SeekThumbShape(),
+    );
     return Column(
       children: [
         SliderTheme(
-          data: SliderTheme.of(context).copyWith(
-            trackShape: const _SeekTrackShape(),
-            thumbShape: const _SeekThumbShape(),
-          ),
-          child: track == null
-              ? const _SeekBar()
-              : Slider(
-                  value: 0,
-                  max: track.seconds.toDouble(),
-                  onChanged: null,
+          // The bar is disabled for an instant while each song opens. Only a
+          // failure should look disabled.
+          data: hasFailed
+              ? theme
+              : theme.copyWith(
+                  disabledThumbColor: colors.primary,
+                  disabledActiveTrackColor: colors.primary,
+                  disabledInactiveTrackColor: theme.inactiveTrackColor,
                 ),
+          child: const _SeekBar(),
         ),
         // The slider's touch height leaves a gap below its track. The labels
         // move into it without taking its touches.
         IgnorePointer(
           child: Transform.translate(
             offset: const Offset(0, -8),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: track == null
-                  ? const _PlaybackTime()
-                  : _TimeLabels(position: 0, duration: track.seconds),
+            child: const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 20),
+              child: _PlaybackTime(),
             ),
           ),
         ),
@@ -73,7 +76,7 @@ class _SeekTrackShape extends RoundedRectSliderTrackShape {
 
 /// Keeps the whole thumb within the ends of the track.
 class _SeekThumbShape extends RoundSliderThumbShape {
-  const _SeekThumbShape() : super(enabledThumbRadius: 7);
+  const _SeekThumbShape() : super(enabledThumbRadius: 10);
 
   @override
   void paint(

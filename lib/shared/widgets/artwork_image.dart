@@ -40,7 +40,7 @@ class ArtworkImage extends ImageProvider<ArtworkImage> {
   ImageStreamCompleter loadImage(
     ArtworkImage key,
     ImageDecoderCallback decode,
-  ) => OneFrameImageStreamCompleter(_load());
+  ) => _completeWith(_load());
 
   Future<ImageInfo> _load() async {
     ArtworkPixels? cover;
@@ -80,7 +80,7 @@ class ChosenCoverImage extends ImageProvider<ChosenCoverImage> {
   ImageStreamCompleter loadImage(
     ChosenCoverImage key,
     ImageDecoderCallback decode,
-  ) => OneFrameImageStreamCompleter(_load());
+  ) => _completeWith(_load());
 
   Future<ImageInfo> _load() async {
     try {
@@ -113,6 +113,16 @@ class ChosenCoverImage extends ImageProvider<ChosenCoverImage> {
 
   @override
   int get hashCode => Object.hash(images, id, pixelSize);
+}
+
+/// Flutter discards an image that nothing shows, and then fails when it finishes
+/// loading. This keeps it until then.
+ImageStreamCompleter _completeWith(Future<ImageInfo> image) {
+  final completer = OneFrameImageStreamCompleter(image);
+  final handle = completer.keepAlive();
+  void release() => handle.dispose();
+  image.then((_) => release(), onError: (Object _) => release()).ignore();
+  return completer;
 }
 
 /// Stands for a cover that does not exist and shows what is behind it.

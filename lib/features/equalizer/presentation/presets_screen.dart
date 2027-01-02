@@ -124,6 +124,7 @@ class PresetsScreen extends ConsumerWidget {
                 icon: const Icon(Icons.more_horiz_rounded),
                 onPressed: () => _actions(context, ref, preset),
               ),
+              onLongPress: () => _actions(context, ref, preset),
               onTap: () =>
                   ref.read(equalizerProvider.notifier).selectPreset(preset.id),
             ),

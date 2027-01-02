@@ -15,14 +15,15 @@ import 'response_curve.dart';
 /// Edits every property of one band at a time, with finer steps than the list
 /// of bands.
 class BandTuningScreen extends ConsumerStatefulWidget {
-  const BandTuningScreen({super.key});
+  const BandTuningScreen({super.key, this.initialBand = 0});
+  final int initialBand;
 
   @override
   ConsumerState<BandTuningScreen> createState() => _BandTuningScreenState();
 }
 
 class _BandTuningScreenState extends ConsumerState<BandTuningScreen> {
-  int _selected = 0;
+  late int _selected = widget.initialBand;
 
   void _change(EqualizerBand band) =>
       ref.read(equalizerProvider.notifier).tuneBand(_selected, band);
@@ -45,6 +46,10 @@ class _BandTuningScreenState extends ConsumerState<BandTuningScreen> {
               bands: bands,
               isActive: isEnabled,
               selectedBand: _selected,
+              gainStep: .1,
+              canMoveFrequency: true,
+              onSelected: (index) => setState(() => _selected = index),
+              onChanged: ref.read(equalizerProvider.notifier).tuneBand,
             ),
           ),
           const SizedBox(height: 12),
@@ -69,9 +74,7 @@ class _BandTuningScreenState extends ConsumerState<BandTuningScreen> {
                     value: band.frequency,
                     min: minBandFrequency,
                     max: maxBandFrequency,
-                    round: (value) => value < 1000
-                        ? value.roundToDouble()
-                        : (value / 10).roundToDouble() * 10,
+                    round: roundFrequency,
                     onChanged: (frequency) =>
                         _change(band.copyWith(frequency: frequency)),
                   ),

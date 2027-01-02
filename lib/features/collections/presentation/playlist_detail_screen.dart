@@ -11,6 +11,7 @@ import '../../../shared/widgets/reorderable_reading_list.dart';
 import '../../library/application/library_controller.dart';
 import '../../library/presentation/cover_options.dart';
 import '../../playback/presentation/playback_widgets.dart';
+import 'playlist_actions.dart';
 import 'select_songs_screen.dart';
 
 class PlaylistDetailScreen extends ConsumerWidget {
@@ -22,44 +23,8 @@ class PlaylistDetailScreen extends ConsumerWidget {
     WidgetRef ref,
     Playlist playlist,
   ) async {
-    final l = context.l10n;
-    final action = await chooseOption(context, playlist.name, [
-      (value: 'rename', label: l.rename, icon: Icons.edit_outlined),
-      (value: 'cover', label: l.changeCover, icon: Icons.image_outlined),
-      (value: 'delete', label: l.delete, icon: Icons.delete_outline_rounded),
-    ]);
-    if (!context.mounted || action == null) return;
-    if (action == 'rename') {
-      final name = await askName(
-        context,
-        title: l.rename,
-        initialValue: playlist.name,
-        existingNames: ref
-            .read(libraryProvider)
-            .playlists
-            .where((p) => p.id != id)
-            .map((p) => p.name),
-      );
-      if (!context.mounted || name == null) return;
-      ref.read(libraryProvider.notifier).renamePlaylist(id, name);
-    } else if (action == 'cover') {
-      final library = ref.read(libraryProvider.notifier);
-      await changeCover(
-        context,
-        ref,
-        current: playlist.cover,
-        onChanged: (cover) => library.setPlaylistCover(id, cover),
-      );
-    } else {
-      final confirmed = await confirmAction(
-        context,
-        l.delete,
-        l.deletePlaylistBody,
-      );
-      if (!context.mounted || !confirmed) return;
-      ref.read(libraryProvider.notifier).deletePlaylist(id);
-      Navigator.of(context).pop();
-    }
+    final isDeleted = await showPlaylistActions(context, ref, playlist);
+    if (isDeleted && context.mounted) Navigator.of(context).pop();
   }
 
   Future<void> _trackActions(
@@ -132,37 +97,40 @@ class PlaylistDetailScreen extends ConsumerWidget {
             ref.read(libraryProvider.notifier).movePlaylistTrack(id, from, to),
         header: [
           Center(
-            child: CoverArt(
-              track: tracks.firstOrNull,
-              cover: playlist.cover,
-              size: 160,
+            child: EditableCover(
+              cover: CoverArt(
+                track: tracks.firstOrNull,
+                cover: playlist.cover,
+                size: 160,
+              ),
+              onTap: () => changePlaylistCover(context, ref, playlist),
             ),
           ),
           SectionTitle.centered(
             playlist.name,
             subtitle: l.songCount(tracks.length),
+            onTap: () => renamePlaylist(context, ref, playlist),
+            tapHint: l.rename,
           ),
-          Wrap(
-            alignment: WrapAlignment.center,
-            spacing: 12,
-            runSpacing: 12,
-            children: [
-              FilledButton.icon(
-                onPressed: tracks.isEmpty
-                    ? null
-                    : () => playTrack(context, ref, tracks, tracks.first),
-                icon: const Icon(Icons.play_arrow_rounded),
-                label: Text(l.play),
-              ),
-              OutlinedButton.icon(
-                key: const ValueKey('add-songs'),
-                onPressed: () =>
-                    openScreen(context, SelectSongsScreen(playlistId: id)),
-                icon: const Icon(Icons.add_rounded),
-                label: Text(l.addSongs),
-              ),
-            ],
+          _EqualButtons(
+            first: FilledButton.icon(
+              style: _EqualButtons.style,
+              onPressed: tracks.isEmpty
+                  ? null
+                  : () => playTrack(context, ref, tracks, tracks.first),
+              icon: const Icon(Icons.play_arrow_rounded),
+              label: Text(l.play),
+            ),
+            second: OutlinedButton.icon(
+              key: const ValueKey('add-songs'),
+              style: _EqualButtons.style,
+              onPressed: () =>
+                  openScreen(context, SelectSongsScreen(playlistId: id)),
+              icon: const Icon(Icons.add_rounded),
+              label: Text(l.add, semanticsLabel: l.addSongs),
+            ),
           ),
+          const SizedBox(height: 8),
           if (tracks.isEmpty) EmptyState(title: l.emptyPlaylist),
         ],
         itemCount: playlist.entries.length,
@@ -218,4 +186,37 @@ class PlaylistDetailScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Shares the width of the page, or stacks the buttons if their text would not
+/// fit.
+class _EqualButtons extends StatelessWidget {
+  const _EqualButtons({required this.first, required this.second});
+  final Widget first, second;
+
+  static const style = ButtonStyle(
+    padding: WidgetStatePropertyAll(
+      EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+      return constraints.maxWidth / scale < 240
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 12,
+              children: [first, second],
+            )
+          : Row(
+              spacing: 12,
+              children: [
+                Expanded(child: first),
+                Expanded(child: second),
+              ],
+            );
+    },
+  );
 }

@@ -43,6 +43,11 @@ Offset translation(WidgetTester tester, String key) {
   return Offset(value.x, value.y);
 }
 
+/// How far the current song is from its place.
+double pageOffset(WidgetTester tester) =>
+    tester.getCenter(keyed('player-artwork')).dx -
+    tester.getCenter(find.byType(PlayerScreen)).dx;
+
 void main() {
   WidgetController.hitTestWarningShouldBeFatal = true;
 
@@ -144,14 +149,11 @@ void main() {
       final gesture = await tester.startGesture(
         tester.getCenter(keyed(target)),
       );
-      await gesture.moveBy(const Offset(25, 0));
+      await gesture.moveBy(const Offset(-25, 0));
       await tester.pump();
-      await gesture.moveBy(const Offset(110, 0));
+      await gesture.moveBy(const Offset(-110, 0));
       await tester.pump();
-      expect(
-        translation(tester, 'player-page-translation').dx,
-        greaterThan(90),
-      );
+      expect(pageOffset(tester), lessThan(-90));
       expect(
         tester.widget<Text>(keyed('preview-track-title')).data,
         sampleTracks[2].title,
@@ -159,7 +161,7 @@ void main() {
       expect(container.read(playbackProvider).current?.id, 't2');
       expect(container.read(playbackPositionProvider), 30);
       final page = tester.widget(keyed('player-artwork'));
-      await gesture.moveBy(const Offset(10, 0));
+      await gesture.moveBy(const Offset(-10, 0));
       await tester.pump();
       expect(identical(tester.widget(keyed('player-artwork')), page), isTrue);
       await gesture.up();
@@ -167,7 +169,7 @@ void main() {
       expect(container.read(playbackProvider).current?.id, 't3');
       expect(container.read(playbackProvider).playing, isFalse);
       expect(container.read(libraryProvider).favorites, isNot(contains('t2')));
-      expect(translation(tester, 'player-page-translation'), Offset.zero);
+      expect(pageOffset(tester), closeTo(0, .1));
     });
   }
 
@@ -178,9 +180,9 @@ void main() {
     final gesture = await tester.startGesture(
       tester.getCenter(keyed('player-track-title')),
     );
-    await gesture.moveBy(const Offset(-25, 0));
+    await gesture.moveBy(const Offset(25, 0));
     await tester.pump();
-    await gesture.moveBy(const Offset(-24, 0));
+    await gesture.moveBy(const Offset(24, 0));
     await tester.pump(const Duration(milliseconds: 200));
     expect(
       tester.widget<Text>(keyed('preview-track-title')).data,
@@ -190,19 +192,74 @@ void main() {
     await tester.pumpAndSettle();
     expect(container.read(playbackProvider).current?.id, 't2');
     expect(container.read(playbackPositionProvider), 30);
-    expect(translation(tester, 'player-page-translation'), Offset.zero);
+    expect(pageOffset(tester), closeTo(0, .1));
   });
 
-  testWidgets('transport buttons use the same page transition', (tester) async {
+  testWidgets('the next song starts at once and enters from the right', (
+    tester,
+  ) async {
     final container = await openPausedPlayer(tester);
     await tester.tap(keyed('player-next'));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 80));
-    expect(translation(tester, 'player-page-translation').dx, greaterThan(0));
-    expect(keyed('preview-track-title'), findsOneWidget);
-    expect(container.read(playbackProvider).current?.id, 't2');
-    await tester.pumpAndSettle();
     expect(container.read(playbackProvider).current?.id, 't3');
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(pageOffset(tester), greaterThan(0));
+    expect(
+      tester.widget<Text>(keyed('preview-track-title')).data,
+      sampleTracks[1].title,
+    );
+    await tester.pumpAndSettle();
+    expect(pageOffset(tester), closeTo(0, .1));
+    expect(keyed('preview-track-title'), findsNothing);
+
+    await tester.tap(keyed('player-previous'));
+    await tester.pumpAndSettle();
+    await tester.tap(keyed('player-previous'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(pageOffset(tester), lessThan(0));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('quick taps on Next all count and never jump back', (
+    tester,
+  ) async {
+    final container = await mountInterface(tester);
+    container
+        .read(playbackProvider.notifier)
+        .open(sampleTracks, sampleTracks.first);
+    await tester.pumpAndSettle();
+    await tapVisible(
+      tester,
+      find.descendant(
+        of: find.byType(MiniPlayer),
+        matching: find.byType(ListTile),
+      ),
+    );
+    final button = tester.getCenter(keyed('player-next'));
+    for (var tap = 1; tap <= 5; tap++) {
+      await tester.tapAt(button);
+      await tester.pump();
+      expect(
+        (tester.getCenter(keyed('player-next')) - button).distance,
+        lessThan(1),
+      );
+      expect(
+        container.read(playbackProvider).current?.id,
+        sampleTracks[tap].id,
+      );
+      expect(find.byIcon(Icons.pause_rounded), findsWidgets);
+      var before = pageOffset(tester);
+      for (var frame = 0; frame < 5; frame++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(pageOffset(tester), lessThanOrEqualTo(before));
+        before = pageOffset(tester);
+      }
+      expect(before, greaterThan(0));
+    }
+    await tester.pumpAndSettle();
+    expect(pageOffset(tester), closeTo(0, .1));
+    expect(container.read(playbackProvider).playing, isTrue);
   });
 
   testWidgets('landscape content scrolls before a downward pull minimizes', (
@@ -244,7 +301,7 @@ void main() {
     container.read(playbackProvider.notifier).selectQueue(0);
     await tester.pumpAndSettle();
     expect(container.read(playbackProvider).current?.id, 't1');
-    expect(translation(tester, 'player-page-translation'), Offset.zero);
+    expect(pageOffset(tester), closeTo(0, .1));
     expect(keyed('preview-track-title'), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -262,11 +319,11 @@ void main() {
     final gesture = await tester.startGesture(
       tester.getCenter(keyed('player-track-title')),
     );
-    await gesture.moveBy(const Offset(25, 0));
+    await gesture.moveBy(const Offset(-25, 0));
     await tester.pump();
-    await gesture.moveBy(const Offset(120, 0));
+    await gesture.moveBy(const Offset(-120, 0));
     await tester.pump();
-    expect(translation(tester, 'player-page-translation'), Offset.zero);
+    expect(pageOffset(tester), closeTo(0, .1));
     await gesture.up();
     await tester.pumpAndSettle();
     expect(container.read(playbackProvider).current?.id, 't3');

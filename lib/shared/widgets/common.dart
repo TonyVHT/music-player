@@ -156,45 +156,71 @@ class DockedActions extends StatelessWidget {
 
 class SectionTitle extends StatelessWidget {
   const SectionTitle(this.text, {super.key, this.subtitle})
-    : _isCentered = false;
+    : _isCentered = false,
+      onTap = null,
+      tapHint = null;
 
-  /// Names the cover above it.
-  const SectionTitle.centered(this.text, {super.key, this.subtitle})
-    : _isCentered = true;
+  /// Names the cover above it. [tapHint] tells screen readers what [onTap]
+  /// does.
+  const SectionTitle.centered(
+    this.text, {
+    super.key,
+    this.subtitle,
+    this.onTap,
+    this.tapHint,
+  }) : _isCentered = true;
 
   final String text;
-  final String? subtitle;
+  final String? subtitle, tapHint;
+  final VoidCallback? onTap;
   final bool _isCentered;
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 14),
-    child: Column(
-      crossAxisAlignment: _isCentered
-          ? CrossAxisAlignment.center
-          : CrossAxisAlignment.start,
-      children: [
-        Semantics(
-          header: true,
-          child: Text(
-            text,
-            textAlign: _isCentered ? TextAlign.center : null,
-            style: Theme.of(context).textTheme.titleLarge
-                ?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -.3),
+  Widget build(BuildContext context) {
+    final title = Text(
+      text,
+      textAlign: _isCentered ? TextAlign.center : null,
+      style: Theme.of(context).textTheme.titleLarge
+          ?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -.3),
+    );
+    return Padding(
+      padding: EdgeInsets.only(top: onTap == null ? 14 : 4, bottom: 14),
+      child: Column(
+        crossAxisAlignment: _isCentered
+            ? CrossAxisAlignment.center
+            : CrossAxisAlignment.start,
+        children: [
+          Semantics(
+            header: true,
+            button: onTap == null ? null : true,
+            onTapHint: tapHint,
+            child: onTap == null
+                ? title
+                : InkWell(
+                    onTap: onTap,
+                    borderRadius: BorderRadius.circular(12),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                      child: title,
+                    ),
+                  ),
           ),
-        ),
-        if (subtitle != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Text(
-              subtitle!,
-              style: TextStyle(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
+          if (subtitle != null)
+            Padding(
+              padding: EdgeInsets.only(top: onTap == null ? 6 : 0),
+              child: Text(
+                subtitle!,
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
             ),
-          ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
 }
 
 /// Centers an empty state in the remaining viewport and scrolls when it grows.

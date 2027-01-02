@@ -8,6 +8,7 @@ import '../../../shared/widgets/cover_art.dart';
 import '../../../shared/widgets/input_sheet.dart';
 import '../../library/application/library_controller.dart';
 import '../../library/presentation/group_detail_screen.dart';
+import 'playlist_actions.dart';
 import 'playlist_detail_screen.dart';
 
 typedef _Section = ({String title, int count, Widget Function(int index) item});
@@ -211,7 +212,7 @@ class _GroupLabel extends StatelessWidget {
   }
 }
 
-class _PlaylistCard extends StatelessWidget {
+class _PlaylistCard extends ConsumerWidget {
   const _PlaylistCard({
     required this.playlist,
     required this.firstTrack,
@@ -222,7 +223,7 @@ class _PlaylistCard extends StatelessWidget {
   final bool compact;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final title = Text(playlist.name, style: theme.textTheme.titleMedium);
     final count = Text(
@@ -230,6 +231,7 @@ class _PlaylistCard extends StatelessWidget {
       style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
     );
     void open() => openScreen(context, PlaylistDetailScreen(id: playlist.id));
+    void showActions() => showPlaylistActions(context, ref, playlist);
     return Card(
       key: ValueKey('playlist-${playlist.id}'),
       clipBehavior: Clip.antiAlias,
@@ -245,9 +247,11 @@ class _PlaylistCard extends StatelessWidget {
               subtitle: count,
               trailing: const Icon(Icons.chevron_right_rounded),
               onTap: open,
+              onLongPress: showActions,
             )
           : InkWell(
               onTap: open,
+              onLongPress: showActions,
               child: Padding(
                 padding: const EdgeInsets.all(12),
                 child: Column(

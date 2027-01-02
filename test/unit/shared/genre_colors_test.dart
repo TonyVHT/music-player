@@ -18,6 +18,17 @@ void main() {
     expect(colors.toSet(), hasLength(genres.length));
   });
 
+  test('no genre color looks much brighter than the others', () {
+    double whiteContrast(String genre) =>
+        1.05 / (genreColor(genre)!.computeLuminance() + .05);
+    for (final genre in ['Rock', 'Merengue', 'Ska', 'Reggae', 'House', 'Rap']) {
+      expect(whiteContrast(genre), inInclusiveRange(4, 5), reason: genre);
+    }
+    for (final genre in ['Metal', 'Techno', 'Norteño', 'Trance', 'Disco']) {
+      expect(whiteContrast(genre), inInclusiveRange(7, 9), reason: genre);
+    }
+  });
+
   test('spelling, accents, and translations do not change the color', () {
     for (final (first, second) in [
       ('Hip-Hop', 'hip hop'),
