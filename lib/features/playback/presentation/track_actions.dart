@@ -2,7 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/persistence_notice.dart';
+import '../../../app/track_sharer_provider.dart';
 import '../../../core/music/music_models.dart';
+import '../../../core/music/track_sharer.dart';
 import '../../../shared/localization.dart';
 import '../../../shared/widgets/common.dart';
 import '../../../shared/widgets/input_sheet.dart';
@@ -15,6 +17,8 @@ Future<void> showTrackActions(
   Track track,
 ) async {
   final l = context.l10n;
+  final source = track.source;
+  final sharer = ref.read(trackSharerProvider);
   final favorite = ref.read(libraryProvider).favorites.contains(track.id);
   final action = await chooseOption(context, track.title, [
     (
@@ -25,6 +29,8 @@ Future<void> showTrackActions(
     (value: 'next', label: l.playNext, icon: Icons.playlist_play_rounded),
     (value: 'queue', label: l.addQueue, icon: Icons.queue_music_rounded),
     (value: 'playlist', label: l.addPlaylist, icon: Icons.playlist_add_rounded),
+    if (sharer != null && source != null)
+      (value: 'share', label: l.share, icon: Icons.share_rounded),
   ]);
   if (!context.mounted || action == null) return;
   final library = ref.read(libraryProvider.notifier);
@@ -38,6 +44,13 @@ Future<void> showTrackActions(
       playback.enqueue(track);
     case 'playlist':
       await choosePlaylist(context, ref, track);
+      return;
+    case 'share':
+      try {
+        await sharer!.share(source!);
+      } on TrackShareFailure {
+        if (context.mounted) notice(context, l.shareFailed);
+      }
       return;
   }
   if (context.mounted) noticeComplete(context, ref);

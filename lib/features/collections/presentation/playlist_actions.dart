@@ -15,12 +15,21 @@ Future<bool> showPlaylistActions(
 ) async {
   final l = context.l10n;
   final action = await chooseOption(context, playlist.name, [
+    (
+      value: 'favorite',
+      label: playlist.isFavorite ? l.removeFavorite : l.addFavorite,
+      icon: playlist.isFavorite
+          ? Icons.favorite_rounded
+          : Icons.favorite_outline_rounded,
+    ),
     (value: 'rename', label: l.rename, icon: Icons.edit_outlined),
     (value: 'cover', label: l.changeCover, icon: Icons.image_outlined),
     (value: 'delete', label: l.delete, icon: Icons.delete_outline_rounded),
   ]);
   if (!context.mounted) return false;
   switch (action) {
+    case 'favorite':
+      ref.read(libraryProvider.notifier).togglePlaylistFavorite(playlist.id);
     case 'rename':
       await renamePlaylist(context, ref, playlist);
     case 'cover':

@@ -2,13 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/session_page.dart';
-import '../../../app/theme.dart';
 import '../../../core/music/music_models.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../shared/localization.dart';
 import '../../../shared/widgets/common.dart';
 import '../../../shared/widgets/cover_art.dart';
 import '../../../shared/widgets/cover_tile.dart';
+import '../../../shared/widgets/favorite_button.dart';
 import '../../playback/presentation/playback_widgets.dart';
 import '../../playback/presentation/track_actions.dart';
 import '../application/library_controller.dart';
@@ -51,7 +51,6 @@ class GroupDetailScreen extends ConsumerWidget {
         } ??
         const <Track>[];
     final label = kind.label(context.l10n, name);
-    final favorite = state.favoriteAlbums.contains(albumId);
     return SessionPage(
       title: label,
       hasHeading: tracks.isNotEmpty,
@@ -63,16 +62,8 @@ class GroupDetailScreen extends ConsumerWidget {
             icon: const Icon(Icons.image_outlined),
             onPressed: () => changeAlbumCover(context, ref, albumId!),
           ),
-          IconButton(
-            tooltip: favorite
-                ? context.l10n.removeFavorite
-                : context.l10n.addFavorite,
-            icon: Icon(
-              favorite
-                  ? Icons.favorite_rounded
-                  : Icons.favorite_outline_rounded,
-              color: favorite ? Theme.of(context).colorScheme.favorite : null,
-            ),
+          FavoriteButton(
+            isFavorite: state.favoriteAlbums.contains(albumId),
             onPressed: () => ref
                 .read(libraryProvider.notifier)
                 .toggleAlbumFavorite(albumId!),

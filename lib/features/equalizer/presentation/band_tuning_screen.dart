@@ -10,6 +10,7 @@ import '../../../shared/widgets/common.dart';
 import '../../../shared/widgets/filter_chips.dart';
 import '../application/equalizer_controller.dart';
 import 'equalizer_labels.dart';
+import 'reset_equalizer_button.dart';
 import 'response_curve.dart';
 
 /// Edits every property of one band at a time, with finer steps than the list
@@ -120,12 +121,19 @@ class _BandTuningScreenState extends ConsumerState<BandTuningScreen> {
             ),
           ),
           const SizedBox(height: 12),
-          OutlinedButton(
-            key: const ValueKey('reset-band'),
-            onPressed: band == standardBands[_selected]
-                ? null
-                : () => _change(standardBands[_selected]),
-            child: Text(l.resetBand),
+          EqualButtons(
+            first: OutlinedButton(
+              key: const ValueKey('reset-band'),
+              style: EqualButtons.style,
+              onPressed: band == standardBands[_selected]
+                  ? null
+                  : () => _change(standardBands[_selected]),
+              child: Text(l.resetBand, textAlign: TextAlign.center),
+            ),
+            second: ResetEqualizerButton(
+              label: l.resetAll,
+              style: EqualButtons.style,
+            ),
           ),
         ],
       ),

@@ -62,6 +62,7 @@ class DriftLibraryRepository implements LibraryRepository {
             row.name,
             trackIds[row.id] ?? const [],
             cover: _cover(row.coverImageId, row.coverDesign, row.coverColor),
+            isFavorite: row.isFavorite,
           ),
       ],
       favorites: {
@@ -176,6 +177,7 @@ class DriftLibraryRepository implements LibraryRepository {
         _imageId(playlist.cover),
         _design(playlist.cover)?.design.name,
         _design(playlist.cover)?.color.name,
+        playlist.isFavorite,
       );
       if (before != null && _sameTracks(before.trackIds, playlist.trackIds)) {
         continue;

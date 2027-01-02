@@ -97,7 +97,7 @@ class PlaylistsView extends ConsumerWidget {
                 return Column(
                   children: [
                     for (final playlist in state.playlists)
-                      _PlaylistTile(
+                      PlaylistTile(
                         playlist: playlist,
                         firstTrack: firstTrack(playlist),
                         compact: true,
@@ -113,7 +113,7 @@ class PlaylistsView extends ConsumerWidget {
                   for (final playlist in state.playlists)
                     SizedBox(
                       width: width,
-                      child: _PlaylistTile(
+                      child: PlaylistTile(
                         playlist: playlist,
                         firstTrack: firstTrack(playlist),
                       ),
@@ -188,8 +188,9 @@ class _GroupLabel extends StatelessWidget {
   }
 }
 
-class _PlaylistTile extends ConsumerWidget {
-  const _PlaylistTile({
+class PlaylistTile extends ConsumerWidget {
+  const PlaylistTile({
+    super.key,
     required this.playlist,
     required this.firstTrack,
     this.compact = false,

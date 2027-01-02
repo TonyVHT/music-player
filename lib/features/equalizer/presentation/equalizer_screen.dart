@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -9,6 +8,7 @@ import '../application/equalizer_controller.dart';
 import 'band_tuning_screen.dart';
 import 'bands_card.dart';
 import 'presets_screen.dart';
+import 'reset_equalizer_button.dart';
 import 'response_curve.dart';
 
 class EqualizerScreen extends ConsumerWidget {
@@ -107,17 +107,7 @@ class _EqualizerActions extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
-    final canReset = ref.watch(
-      equalizerProvider.select(
-        (state) =>
-            !state.automaticPreamp || !listEquals(state.bands, standardBands),
-      ),
-    );
-    final reset = OutlinedButton(
-      key: const ValueKey('reset-equalizer'),
-      onPressed: canReset ? ref.read(equalizerProvider.notifier).resetEq : null,
-      child: Text(l.reset, textAlign: TextAlign.center),
-    );
+    final reset = ResetEqualizerButton(label: l.reset);
     final save = FilledButton(
       key: const ValueKey('save-equalizer'),
       onPressed: () => saveEqualizerPreset(context, ref),

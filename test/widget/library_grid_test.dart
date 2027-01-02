@@ -1,7 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:musixflow/app/preferences.dart';
 import 'package:musixflow/features/library/application/library_controller.dart';
 import 'package:musixflow/features/library/presentation/group_detail_screen.dart';
+import 'package:musixflow/features/library/presentation/track_grid_tile.dart';
+import 'package:musixflow/features/playback/application/playback_session_controller.dart';
+import 'package:musixflow/features/playback/presentation/playback_widgets.dart';
 import 'package:musixflow/l10n/generated/app_localizations.dart';
 import 'package:musixflow/shared/widgets/cover_tile.dart';
 
@@ -12,6 +16,42 @@ final _l = lookupAppLocalizations(const Locale('es'));
 
 void main() {
   Finder key(String value) => find.byKey(ValueKey(value));
+
+  testWidgets('the library opens as a grid until the list is chosen', (
+    tester,
+  ) async {
+    await mountInterface(tester, layout: const Preferences().libraryLayout);
+    expect(find.byType(TrackGridTile), findsWidgets);
+    await tapVisible(tester, key('toggle-library-layout'));
+    expect(find.byType(TrackGridTile), findsNothing);
+    expect(find.byType(TrackTile), findsWidgets);
+  });
+
+  testWidgets('the grid marks the current song', (tester) async {
+    final container = await mountInterface(tester, layout: LibraryLayout.grid);
+    final semantics = tester.ensureSemantics();
+    final track = sampleTracks.first;
+    final badge = find.descendant(
+      of: key('grid-track-${track.id}'),
+      matching: find.byIcon(Icons.graphic_eq_rounded),
+    );
+    await tester.scrollUntilVisible(
+      key('grid-track-${track.id}'),
+      180,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(badge, findsNothing);
+    container.read(playbackProvider.notifier).open(sampleTracks, track);
+    await tester.pumpAndSettle();
+    expect(badge, findsOneWidget);
+    expect(
+      find.bySemanticsLabel(
+        RegExp('^${RegExp.escape(track.title)}, ${_l.nowPlaying}'),
+      ),
+      findsOneWidget,
+    );
+    semantics.dispose();
+  });
 
   testWidgets('the grid shows albums, artists, and genres too', (tester) async {
     final container = await mountInterface(tester);

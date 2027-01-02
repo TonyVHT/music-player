@@ -107,6 +107,7 @@ Future<ProviderContainer> mountInterface(
   InterfaceAudioEngine? engine,
   Stream<StorageVolumeStatus>? storageEvents,
   List<Override> overrides = const [],
+  LibraryLayout layout = LibraryLayout.list,
 }) async {
   tester.view.physicalSize = const Size(430, 932);
   tester.view.devicePixelRatio = 1;
@@ -117,7 +118,9 @@ Future<ProviderContainer> mountInterface(
     storageEvents: storageEvents,
     overrides: overrides,
   );
-  container.read(preferencesProvider.notifier).setLanguage(language);
+  container.read(preferencesProvider.notifier)
+    ..setLanguage(language)
+    ..setLibraryLayout(layout);
   addTearDown(container.dispose);
   await tester.pumpWidget(
     UncontrolledProviderScope(container: container, child: const App()),
@@ -143,7 +146,8 @@ Future<ProviderContainer> mountAdaptiveInterface(
   addTearDown(container.dispose);
   container.read(preferencesProvider.notifier)
     ..setLanguage(language)
-    ..setTheme(theme);
+    ..setTheme(theme)
+    ..setLibraryLayout(LibraryLayout.list);
   await tester.pumpWidget(
     UncontrolledProviderScope(
       container: container,

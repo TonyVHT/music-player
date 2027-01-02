@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 import '../core/artwork/android_artwork_source.dart';
 import '../core/audio/android_audio_outputs.dart';
 import '../core/database/app_database.dart';
+import '../core/music/android_track_sharer.dart';
 import '../core/storage/android_storage_events.dart';
 import '../features/equalizer/data/repositories/drift_equalizer_repository.dart';
 import '../features/library/application/cover_chooser.dart';
@@ -26,6 +27,7 @@ import 'licenses.dart';
 import 'persistence.dart';
 import 'preferences.dart';
 import 'storage_availability_provider.dart';
+import 'track_sharer_provider.dart';
 
 /// Covers share the memory limit of `NFR-03` with the rest of the app.
 const _artworkCacheBytes = 48 * 1024 * 1024;
@@ -53,6 +55,7 @@ Future<void> bootstrap(Widget Function() createApp) async {
           musicSourceProvider.overrideWithValue(const AndroidMusicSource()),
           artworkSourceProvider.overrideWithValue(const AndroidArtworkSource()),
           coverPickerProvider.overrideWithValue(const AndroidCoverPicker()),
+          trackSharerProvider.overrideWithValue(const AndroidTrackSharer()),
         ],
       ],
       child: createApp(),

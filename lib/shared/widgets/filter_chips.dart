@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
 
 /// Mutually exclusive filters in one horizontally scrolling row, which keeps the
@@ -79,7 +81,8 @@ class _FilterChipsState<T> extends State<FilterChips<T>> {
   );
 }
 
-/// Equal-width filters that stack when enlarged labels need more space.
+/// Equal-width filters that stack, and then wrap, when enlarged labels need more
+/// space.
 class FilterSegments<T> extends StatelessWidget {
   const FilterSegments({
     super.key,
@@ -96,22 +99,23 @@ class FilterSegments<T> extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final labelStyle = theme.textTheme.labelLarge!;
+    final textScaler = MediaQuery.textScalerOf(context);
     final measurement = TextPainter(
       textDirection: Directionality.of(context),
-      textScaler: MediaQuery.textScalerOf(context),
+      textScaler: textScaler,
     );
     var labelWidth = 0.0;
     for (final option in options) {
       measurement.text = TextSpan(text: option.label, style: labelStyle);
       measurement.layout();
-      if (measurement.width > labelWidth) labelWidth = measurement.width;
+      labelWidth = max(labelWidth, measurement.width);
     }
     measurement.dispose();
     final minimumWidth = labelWidth + 24;
     return Align(
       alignment: Alignment.centerLeft,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 360),
+        constraints: BoxConstraints(maxWidth: textScaler.scale(360)),
         child: LayoutBuilder(
           builder: (context, constraints) {
             final available = constraints.maxWidth - 10;
@@ -138,18 +142,11 @@ class FilterSegments<T> extends StatelessWidget {
                             : colors.onSurfaceVariant,
                         shape: const StadiumBorder(),
                       ),
-                      child: Text(
-                        option.label,
-                        softWrap: false,
-                        textAlign: TextAlign.center,
-                      ),
+                      child: Text(option.label, textAlign: TextAlign.center),
                     ),
                   ),
                 ),
             ];
-            final row = Row(
-              children: [for (final button in buttons) Expanded(child: button)],
-            );
             return DecoratedBox(
               decoration: BoxDecoration(
                 color: colors.surfaceContainerLow,
@@ -158,21 +155,17 @@ class FilterSegments<T> extends StatelessWidget {
               ),
               child: Padding(
                 padding: const EdgeInsets.all(4),
-                child: available < minimumWidth
-                    ? SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: SizedBox(
-                          width: minimumWidth * options.length,
-                          child: row,
-                        ),
-                      )
-                    : stacked
+                child: stacked
                     ? Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         mainAxisSize: MainAxisSize.min,
                         children: buttons,
                       )
-                    : row,
+                    : Row(
+                        children: [
+                          for (final button in buttons) Expanded(child: button),
+                        ],
+                      ),
               ),
             );
           },

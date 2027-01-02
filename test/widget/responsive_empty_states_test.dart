@@ -81,10 +81,23 @@ void main() {
                   ? l.emptyFavoriteSongsBody
                   : l.emptyRecentSongsBody;
               final albumsBody = tab == 2
-                  ? l.emptyFavoriteAlbumsBody
+                  ? l.emptyFavoriteCollectionsBody
                   : l.emptyRecentAlbumsBody;
+              await tester.scrollUntilVisible(
+                find.text(songsBody),
+                40,
+                scrollable: find
+                    .descendant(
+                      of: find.byType(CustomScrollView),
+                      matching: find.byType(Scrollable),
+                    )
+                    .first,
+              );
               expect(find.text(songsBody), findsOneWidget);
-              await tapVisible(tester, find.text(l.albums));
+              await tapVisible(
+                tester,
+                find.text(tab == 2 ? l.playlistsAndAlbums : l.albums),
+              );
               expect(find.text(albumsBody), findsOneWidget);
               await tapVisible(tester, find.text(l.exploreLibrary));
               expect(find.byType(LibraryView), findsOneWidget);

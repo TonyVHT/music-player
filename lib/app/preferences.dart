@@ -8,7 +8,7 @@ class Preferences {
   const Preferences({
     this.language = 'system',
     this.theme = ThemeMode.dark,
-    this.libraryLayout = LibraryLayout.list,
+    this.libraryLayout = LibraryLayout.grid,
   });
   final String language;
   final ThemeMode theme;

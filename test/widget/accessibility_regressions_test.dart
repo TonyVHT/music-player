@@ -40,9 +40,10 @@ void main() {
               .getSemanticsData();
           expect(songs.hasAction(ui.SemanticsAction.tap), isTrue);
           expect(songs.flagsCollection.isSelected, ui.Tristate.isTrue);
-          await tapVisible(tester, find.text(l.albums));
+          final label = tab == 2 ? l.playlistsAndAlbums : l.albums;
+          await tapVisible(tester, find.text(label));
           final albums = tester
-              .getSemantics(find.text(l.albums))
+              .getSemantics(find.text(label))
               .getSemanticsData();
           expect(albums.hasAction(ui.SemanticsAction.tap), isTrue);
           expect(albums.flagsCollection.isSelected, ui.Tristate.isTrue);
@@ -52,6 +53,27 @@ void main() {
       } finally {
         semantics.dispose();
       }
+    });
+
+    testWidgets('a long filter label wraps inside the screen in $language', (
+      tester,
+    ) async {
+      const size = Size(320, 568);
+      await mountAdaptiveInterface(
+        tester,
+        size: size,
+        scale: 2,
+        language: language,
+        theme: ThemeMode.dark,
+      );
+      final l = lookupAppLocalizations(Locale(language));
+      await tapVisible(tester, find.byKey(const ValueKey('nav-2')));
+      for (final label in [l.songs, l.playlistsAndAlbums]) {
+        final bounds = tester.getRect(find.text(label));
+        expect(bounds.left, greaterThan(20));
+        expect(bounds.right, lessThan(size.width - 20));
+      }
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('large filter labels stay on one line in $language', (
@@ -265,7 +287,9 @@ void main() {
           );
           await tester.pumpAndSettle();
           await tapVisible(tester, find.byKey(ValueKey('nav-$tab')));
-          final albums = find.text('Albums');
+          final albums = find.text(
+            tab == 2 ? 'Playlists and albums' : 'Albums',
+          );
           final initial = tester.getRect(albums);
           final focus = Focus.of(tester.element(albums));
           focus.requestFocus();
@@ -276,7 +300,9 @@ void main() {
           final l = lookupAppLocalizations(const Locale('en'));
           expect(
             find.text(
-              tab == 2 ? l.emptyFavoriteAlbumsBody : l.emptyRecentAlbumsBody,
+              tab == 2
+                  ? l.emptyFavoriteCollectionsBody
+                  : l.emptyRecentAlbumsBody,
             ),
             findsOneWidget,
           );

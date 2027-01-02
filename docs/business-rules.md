@@ -93,7 +93,7 @@ These rules define valid data and behavior across MusicXFlow. Acceptance scenari
 
 #### BR-07 — Non-Destructive Library Actions
 - **Category:** Constraint
-- **Rule:** Deleting a custom playlist or removing a track or album from favorites never deletes the underlying audio file from storage.
+- **Rule:** Deleting a custom playlist or removing a track, playlist, or album from favorites never deletes the underlying audio file from storage.
 
 ---
 
@@ -217,7 +217,7 @@ These rules define valid data and behavior across MusicXFlow. Acceptance scenari
 
 #### BR-19 — Network Boundaries & Consent
 - **Category:** Constraint
-- **Rule:** Core music features work offline. Network access is limited to approved banner/consent SDK traffic, the release JSON query, and external links explicitly opened by the Listener. Do not upload audio, music metadata, artwork, paths, library contents, or listening activity, or use them for ad targeting. Disclose actual SDK data collection and hosting logs; do not describe the complete app as having zero network/data collection.
+- **Rule:** Core music features work offline. Network access is limited to approved banner/consent SDK traffic, the release JSON query, and external links explicitly opened by the Listener. Do not upload audio, music metadata, artwork, paths, library contents, or listening activity, or use them for ad targeting. Sharing a song hands its file to the app the Listener picks; MusicXFlow sends nothing itself. Disclose actual SDK data collection and hosting logs; do not describe the complete app as having zero network/data collection.
   - Refresh consent through the SDK on foreground launch, show required forms, and request ads only when its current eligibility permits. Provide required privacy options; serialize callbacks and re-check eligibility after changes. Unknown/error states without SDK-established eligibility show no ad and never prevent music use.
   - First-party code remains GPL-3.0-or-later. Proposed ad/native/consent dependencies require separate license review; unresolved compatibility blocks their distribution. Follow [network-and-services.md](network-and-services.md).
 

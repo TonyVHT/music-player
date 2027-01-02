@@ -280,4 +280,73 @@ void main() {
     await gesture.up();
     expect(tester.takeException(), isNull);
   });
+
+  for (final (name, screen) in [
+    ('the equalizer', const EqualizerScreen()),
+    ('band tuning', const BandTuningScreen()),
+  ]) {
+    testWidgets('resetting everything from $name can be undone', (
+      tester,
+    ) async {
+      final container = await open(tester, screen);
+      final controller = container.read(equalizerProvider.notifier)
+        ..tuneBand(0, const EqualizerBand(61, gain: 2.5))
+        ..tuneBand(9, const EqualizerBand(9000, gain: -4, q: .7))
+        ..setAutoPreamp(false)
+        ..setPreamp(-3)
+        ..savePreset('Mío');
+      final before = container.read(equalizerProvider);
+      await tester.pumpAndSettle();
+      final reset = find.byKey(const ValueKey('reset-equalizer'));
+
+      await tapVisible(tester, reset);
+      expect(container.read(equalizerProvider).bands, standardBands);
+      expect(container.read(equalizerProvider).automaticPreamp, isTrue);
+
+      await tapVisible(tester, find.text('Deshacer'));
+      final after = container.read(equalizerProvider);
+      expect(after.bands, before.bands);
+      expect(after.preamp, before.preamp);
+      expect(after.automaticPreamp, isFalse);
+      expect(after.preset, before.preset);
+      expect(after.presets, hasLength(1));
+
+      await tapVisible(tester, reset);
+      controller
+        ..setEnabled(true)
+        ..deletePreset(before.preset);
+      await tapVisible(tester, find.text('Deshacer'));
+      expect(container.read(equalizerProvider).bands, before.bands);
+      expect(container.read(equalizerProvider).preset, isEmpty);
+      expect(container.read(equalizerProvider).eqEnabled, isTrue);
+
+      await tapVisible(tester, reset);
+      controller.tuneBand(3, const EqualizerBand(250, gain: 1));
+      await tester.pumpAndSettle();
+      expect(find.text('Deshacer'), findsNothing);
+      controller.selectPreset('flat');
+      await tester.pumpAndSettle();
+      expect(tester.widget<OutlinedButton>(reset).onPressed, isNull);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('a reset can be undone after turning the device', (tester) async {
+    final container = await open(tester, const EqualizerScreen());
+    container
+        .read(equalizerProvider.notifier)
+        .tuneBand(0, const EqualizerBand(61, gain: 2.5));
+    final bands = container.read(equalizerProvider).bands;
+    await tester.pumpAndSettle();
+    await tapVisible(tester, find.byKey(const ValueKey('reset-equalizer')));
+
+    const portrait = Size(430, 932);
+    for (final size in [portrait.flipped, portrait]) {
+      tester.view.physicalSize = size;
+      await tester.pumpAndSettle();
+    }
+    await tapVisible(tester, find.text('Deshacer'));
+    expect(container.read(equalizerProvider).bands, bands);
+    expect(tester.takeException(), isNull);
+  });
 }

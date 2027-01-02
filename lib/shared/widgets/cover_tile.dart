@@ -15,6 +15,7 @@ class CoverTile extends StatelessWidget {
     required this.onTap,
     this.onMore,
     this.isCentered = false,
+    this.isPlaying = false,
   });
   final Widget Function(double size) cover;
   final String title, subtitle;
@@ -23,6 +24,9 @@ class CoverTile extends StatelessWidget {
   /// Also opens when the tile is held.
   final VoidCallback? onMore;
   final bool isCentered;
+
+  /// Marks the cover and the title of the current song.
+  final bool isPlaying;
 
   static const _target = 48.0, _iconSize = 24.0;
 
@@ -51,10 +55,11 @@ class CoverTile extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final detailsHeight = _lineHeight(context, _subtitleStyle(context));
     final align = isCentered ? TextAlign.center : TextAlign.start;
-    Widget line(String text, TextStyle style) => SizedBox(
+    Widget line(String text, TextStyle style, {String? label}) => SizedBox(
       height: _lineHeight(context, style),
       child: Text(
         text,
+        semanticsLabel: label,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         textAlign: align,
@@ -66,7 +71,13 @@ class CoverTile extends StatelessWidget {
         AspectRatio(
           aspectRatio: 1,
           child: LayoutBuilder(
-            builder: (context, constraints) => cover(constraints.maxWidth),
+            builder: (context, constraints) => Stack(
+              children: [
+                cover(constraints.maxWidth),
+                if (isPlaying)
+                  const Positioned(left: 8, bottom: 8, child: _PlayingBadge()),
+              ],
+            ),
           ),
         ),
         // Above the cover, which would hide the response to a touch.
@@ -82,7 +93,18 @@ class CoverTile extends StatelessWidget {
               children: [
                 const AspectRatio(aspectRatio: 1),
                 const SizedBox(height: 8),
-                line(title, _titleStyle(context)),
+                line(
+                  title,
+                  isPlaying
+                      ? _titleStyle(context).copyWith(
+                          color: colors.primary,
+                          fontWeight: FontWeight.w700,
+                        )
+                      : _titleStyle(context),
+                  label: isPlaying
+                      ? '$title, ${context.l10n.nowPlaying}'
+                      : null,
+                ),
                 Padding(
                   padding: EdgeInsets.only(
                     right: onMore == null ? 0 : _target,
@@ -122,6 +144,19 @@ class CoverTile extends StatelessWidget {
       ],
     );
   }
+}
+
+class _PlayingBadge extends StatelessWidget {
+  const _PlayingBadge();
+
+  @override
+  Widget build(BuildContext context) => const DecoratedBox(
+    decoration: BoxDecoration(color: Colors.black87, shape: BoxShape.circle),
+    child: Padding(
+      padding: EdgeInsets.all(6),
+      child: Icon(Icons.graphic_eq_rounded, size: 20, color: Colors.white),
+    ),
+  );
 }
 
 /// Columns for covers, fewer with larger text.

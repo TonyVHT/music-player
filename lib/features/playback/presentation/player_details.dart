@@ -1,9 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../app/theme.dart';
 import '../../../core/music/music_models.dart';
 import '../../../shared/localization.dart';
+import '../../../shared/widgets/favorite_button.dart';
 import '../../library/application/library_controller.dart';
 import '../application/playback_session_controller.dart';
 import 'track_strip.dart';
@@ -50,17 +50,11 @@ class PlayerDetails extends ConsumerWidget {
             ),
           ),
           const SizedBox(width: 8),
-          IconButton(
+          FavoriteButton(
             key: const ValueKey('player-favorite'),
-            tooltip: favorite ? l.removeFavorite : l.addFavorite,
+            isFavorite: favorite,
             onPressed: () =>
                 ref.read(libraryProvider.notifier).toggleFavorite(track.id),
-            icon: Icon(
-              favorite
-                  ? Icons.favorite_rounded
-                  : Icons.favorite_outline_rounded,
-              color: favorite ? Theme.of(context).colorScheme.favorite : null,
-            ),
           ),
           ...trailing,
         ],

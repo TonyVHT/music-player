@@ -162,6 +162,39 @@ class DockedActions extends StatelessWidget {
   );
 }
 
+/// Shares the width of the page, or stacks the buttons if their text would not
+/// fit.
+class EqualButtons extends StatelessWidget {
+  const EqualButtons({super.key, required this.first, required this.second});
+  final Widget first, second;
+
+  static const style = ButtonStyle(
+    padding: WidgetStatePropertyAll(
+      EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+      return constraints.maxWidth / scale < 240
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 12,
+              children: [first, second],
+            )
+          : Row(
+              spacing: 12,
+              children: [
+                Expanded(child: first),
+                Expanded(child: second),
+              ],
+            );
+    },
+  );
+}
+
 class SectionTitle extends StatelessWidget {
   const SectionTitle(this.text, {super.key, this.subtitle})
     : _isCentered = false,

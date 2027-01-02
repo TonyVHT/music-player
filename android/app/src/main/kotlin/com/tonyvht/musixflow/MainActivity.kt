@@ -11,6 +11,7 @@ class MainActivity : FlutterActivity() {
     private var musicIndex: MusicIndex? = null
     private var artworkReader: ArtworkReader? = null
     private var coverPicker: CoverPicker? = null
+    private var trackSharer: TrackSharer? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -21,6 +22,7 @@ class MainActivity : FlutterActivity() {
         musicIndex = MusicIndex(applicationContext, messenger)
         artworkReader = ArtworkReader(applicationContext, messenger)
         coverPicker = CoverPicker(this, messenger)
+        trackSharer = TrackSharer(this, messenger)
     }
 
     /**
@@ -58,6 +60,8 @@ class MainActivity : FlutterActivity() {
         artworkReader = null
         coverPicker?.dispose()
         coverPicker = null
+        trackSharer?.dispose()
+        trackSharer = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
 }

@@ -290,6 +290,9 @@ void main() {
       ..useDeviceSources();
     await mountInterface(tester, overrides: overrides());
     expect(find.text(_l.musicAccessLost), findsOneWidget);
+    expect(find.text(_l.unavailable), findsWidgets);
+
+    await tapVisible(tester, key('toggle-library-layout'));
     expect(find.text(_l.libraryUnavailable), findsWidgets);
 
     await tapVisible(tester, key('restore-music-access'));

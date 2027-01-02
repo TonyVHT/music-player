@@ -65,6 +65,21 @@ void main() {
     expect(container.read(libraryProvider).favoriteAlbums, isEmpty);
   });
 
+  test('a favorite playlist stays one after other changes', () {
+    bool isFavorite() =>
+        container.read(libraryProvider).playlists.single.isFavorite;
+    final id = library.createPlaylist('Mix');
+    expect(isFavorite(), isFalse);
+    library
+      ..togglePlaylistFavorite(id)
+      ..addTracks(id, [sampleTracks.first.id, sampleTracks.last.id])
+      ..renamePlaylist(id, 'Fiesta')
+      ..replaceTracks([sampleTracks.first]);
+    expect(isFavorite(), isTrue);
+    library.togglePlaylistFavorite(id);
+    expect(isFavorite(), isFalse);
+  });
+
   test(
     'playlist capacity is atomic and duplicate occurrences keep identity',
     () {
