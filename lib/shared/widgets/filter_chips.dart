@@ -1,7 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Mutually exclusive filters in one horizontally scrolling row.
-class FilterChips<T> extends StatelessWidget {
+/// Mutually exclusive filters in one horizontally scrolling row, which keeps the
+/// selected one in view.
+class FilterChips<T> extends StatefulWidget {
   const FilterChips({
     super.key,
     required this.options,
@@ -13,17 +14,65 @@ class FilterChips<T> extends StatelessWidget {
   final ValueChanged<T> onSelected;
 
   @override
+  State<FilterChips<T>> createState() => _FilterChipsState<T>();
+}
+
+class _FilterChipsState<T> extends State<FilterChips<T>> {
+  final _scroll = ScrollController();
+  final _selectedChip = GlobalKey();
+
+  @override
+  void initState() {
+    super.initState();
+    _reveal(Duration.zero);
+  }
+
+  @override
+  void didUpdateWidget(FilterChips<T> previous) {
+    super.didUpdateWidget(previous);
+    if (previous.selected == widget.selected) return;
+    _reveal(
+      MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 200),
+    );
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _reveal(Duration duration) =>
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final chip = _selectedChip.currentContext?.findRenderObject();
+        if (chip == null || !_scroll.hasClients) return;
+        // Scrolls this row only, not the page around it.
+        _scroll.position.ensureVisible(
+          chip,
+          alignment: .5,
+          duration: duration,
+          curve: Curves.easeOut,
+        );
+      });
+
+  @override
   Widget build(BuildContext context) => SingleChildScrollView(
+    controller: _scroll,
     scrollDirection: Axis.horizontal,
     clipBehavior: Clip.none,
     child: Row(
       spacing: 8,
       children: [
-        for (final option in options)
-          ChoiceChip(
-            label: Text(option.label),
-            selected: option.value == selected,
-            onSelected: (_) => onSelected(option.value),
+        for (final option in widget.options)
+          KeyedSubtree(
+            key: option.value == widget.selected ? _selectedChip : null,
+            child: ChoiceChip(
+              label: Text(option.label),
+              selected: option.value == widget.selected,
+              onSelected: (_) => widget.onSelected(option.value),
+            ),
           ),
       ],
     ),

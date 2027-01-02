@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/session_page.dart';
-import '../../../core/music/music_models.dart';
 import '../../../shared/localization.dart';
 import '../../../shared/widgets/common.dart';
 import '../../../shared/widgets/cover_art.dart';
@@ -16,6 +15,7 @@ import 'player_surface.dart';
 import 'player_transport.dart';
 import 'queue_screen.dart';
 import 'track_actions.dart';
+import 'track_strip.dart';
 
 void _minimize(BuildContext context) {
   final navigator = Navigator.of(context);
@@ -31,7 +31,7 @@ class PlayerScreen extends ConsumerWidget {
       playbackProvider.select(
         (s) => (
           entryId: s.currentEntry?.id,
-          title: s.current?.title,
+          track: s.current,
           hasNext: s.canNavigate && s.hasNext,
           hasPrevious: s.canNavigate && s.hasPrevious,
         ),
@@ -40,7 +40,8 @@ class PlayerScreen extends ConsumerWidget {
     final controller = ref.read(playbackProvider.notifier);
     return PlayerSurface(
       identity: state.entryId,
-      label: state.title ?? context.l10n.nowPlaying,
+      track: state.track,
+      label: state.track?.title ?? context.l10n.nowPlaying,
       onMinimize: () => _minimize(context),
       onLongPress: () {
         final track = ref.read(playbackProvider).current;
@@ -50,18 +51,9 @@ class PlayerScreen extends ConsumerWidget {
       onPrevious: state.hasPrevious
           ? () => controller.skip(-1, restartCurrent: false)
           : null,
-      builder: (context, physics, navigate) =>
-          _PlayerPage(physics: physics, navigate: navigate),
-      previewBuilder: (context, direction) {
-        final track = controller.previewAdjacent(direction);
-        return track == null
-            ? null
-            : _PlayerPage(
-                displayTrack: track,
-                physics: const NeverScrollableScrollPhysics(),
-                navigate: (_) {},
-              );
-      },
+      builder: (context, physics, strip, navigate) =>
+          _PlayerPage(physics: physics, strip: strip, navigate: navigate),
+      adjacent: controller.previewAdjacent,
     );
   }
 }
@@ -69,21 +61,18 @@ class PlayerScreen extends ConsumerWidget {
 class _PlayerPage extends ConsumerWidget {
   const _PlayerPage({
     required this.physics,
+    required this.strip,
     required this.navigate,
-    this.displayTrack,
   });
 
   final ScrollPhysics physics;
+  final TrackStrip strip;
   final ValueChanged<int> navigate;
-
-  /// Neighboring track shown while swiping; null follows the current one.
-  final Track? displayTrack;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
-    final current = ref.watch(playbackProvider.select((s) => s.current));
-    final track = displayTrack ?? current;
+    final track = ref.watch(playbackProvider.select((s) => s.current));
     if (track == null) {
       return SessionPage(
         title: l.nowPlaying,
@@ -91,15 +80,19 @@ class _PlayerPage extends ConsumerWidget {
         child: ReadingList(children: [EmptyState(title: l.queueEmpty)]),
       );
     }
-    final isPreview = displayTrack != null;
 
-    Widget artwork(double size) => CoverArt(
-      key: ValueKey(isPreview ? 'preview-artwork' : 'player-artwork'),
-      track: track,
-      size: size,
+    Widget artwork(double size) => TrackStripSlot(
+      strip: strip,
+      builder: (track, {required isCurrent}) => Center(
+        child: CoverArt(
+          key: ValueKey(isCurrent ? 'player-artwork' : 'preview-artwork'),
+          track: track,
+          size: size,
+        ),
+      ),
     );
 
-    final progress = PlayerProgress(preview: displayTrack);
+    const progress = PlayerProgress();
     final transport = PlayerTransport(navigate: navigate);
     final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
     final equalizerButton = IconButton(
@@ -145,14 +138,18 @@ class _PlayerPage extends ConsumerWidget {
           final wide = width >= 560 && width > constraints.maxHeight;
           final Widget content;
           if (wide) {
+            final coverSide = math
+                .min<double>(width * .4, height)
+                .clamp(120.0, 400.0);
             content = ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 1000),
               child: Row(
                 children: [
                   Padding(
                     padding: const EdgeInsets.only(left: 20, right: 8),
-                    child: artwork(
-                      math.min<double>(width * .4, height).clamp(120.0, 400.0),
+                    child: SizedBox.square(
+                      dimension: coverSide,
+                      child: artwork(coverSide),
                     ),
                   ),
                   Expanded(
@@ -160,7 +157,7 @@ class _PlayerPage extends ConsumerWidget {
                       children: [
                         PlayerDetails(
                           track: track,
-                          isPreview: isPreview,
+                          strip: strip,
                           trailing: [equalizerButton, queueButton],
                         ),
                         progress,
@@ -179,28 +176,42 @@ class _PlayerPage extends ConsumerWidget {
             final double cover = math
                 .min<double>(math.min(width, 600) - 40, height - reserved)
                 .clamp(120.0, 480.0);
+            // Spread spare height between blocks, up to a point where the page
+            // would stop reading as one group on tall tablets.
+            final gap = ((height - cover - reserved) / 4).clamp(0.0, 40.0);
             content = ConstrainedBox(
               constraints: BoxConstraints(
                 maxWidth: 600,
-                // Spread spare height between blocks, up to a point where the
-                // page would stop reading as one group on tall tablets.
-                minHeight: math.min(height, cover + reserved + 160),
+                minHeight: math.min(height, cover + reserved + 4 * gap),
               ),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  artwork(cover),
-                  PlayerDetails(track: track, isPreview: isPreview),
-                  progress,
-                  transport,
-                  // Text and artwork sit on 20 px margins. Icon rows use 8 px
-                  // because each 48 px target insets its 24 px glyph by 12.
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [equalizerButton, queueButton],
-                    ),
+                  Column(
+                    children: [
+                      SizedBox(height: cover, child: artwork(cover)),
+                      SizedBox(height: gap),
+                      PlayerDetails(track: track, strip: strip),
+                    ],
+                  ),
+                  // Measured from the bottom, so that a longer title does not
+                  // move the controls.
+                  Column(
+                    children: [
+                      progress,
+                      SizedBox(height: gap),
+                      transport,
+                      SizedBox(height: gap),
+                      // Text and artwork sit on 20 px margins. Icon rows use 8 px
+                      // because each 48 px target insets its 24 px glyph by 12.
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [equalizerButton, queueButton],
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),

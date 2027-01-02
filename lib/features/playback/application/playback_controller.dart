@@ -49,6 +49,8 @@ final class PlaybackController extends Notifier<PlaybackState> {
     return const PlaybackState();
   }
 
+  /// Does nothing if another open is requested before this one starts, so
+  /// skipping several songs opens only the last.
   Future<void> open(Uri source) =>
       _enqueue(_PlaybackCommand.open, (engine, owner) async {
         state = state.copyWith(isOpening: true, failure: () => null);
@@ -131,6 +133,7 @@ final class _PlaybackCommandQueue {
   final AudioEngine engine;
   Future<void> _pending = Future<void>.value();
   bool _playbackBlocked = false;
+  int _requestedOpens = 0;
 
   void blockPlayback() => _playbackBlocked = true;
 
@@ -139,23 +142,31 @@ final class _PlaybackCommandQueue {
     Ref owner,
     Future<void> Function() command,
   ) async {
+    final isOpen = kind == _PlaybackCommand.open;
+    final request = isOpen ? ++_requestedOpens : 0;
     final previous = _pending;
     final completed = Completer<void>();
     _pending = completed.future;
     try {
       await previous;
       if (!owner.mounted) return;
+      if (isOpen && request != _requestedOpens) {
+        // Until the newer open runs, the engine still has an earlier source,
+        // which must not play or seek.
+        blockPlayback();
+        return;
+      }
       if (_playbackBlocked &&
           (kind == _PlaybackCommand.play || kind == _PlaybackCommand.seek)) {
         return;
       }
 
       // A failure emitted during open must survive the command's completion.
-      if (kind == _PlaybackCommand.open) _playbackBlocked = false;
+      if (isOpen) _playbackBlocked = false;
       try {
         await command();
       } catch (_) {
-        if (kind == _PlaybackCommand.open) blockPlayback();
+        if (isOpen) blockPlayback();
         rethrow;
       }
     } finally {

@@ -161,7 +161,13 @@ class _CurveCard extends ConsumerWidget {
         onTap: () => _tuneBands(context),
         child: Column(
           children: [
-            ResponseCurve(bands: bands, isActive: isEnabled),
+            ResponseCurve(
+              bands: bands,
+              isActive: isEnabled,
+              gainStep: .5,
+              onSelected: (index) => _tuneBands(context, index),
+              onChanged: ref.read(equalizerProvider.notifier).tuneBand,
+            ),
             const _TuneBandsTile(),
           ],
         ),
@@ -170,8 +176,8 @@ class _CurveCard extends ConsumerWidget {
   }
 }
 
-void _tuneBands(BuildContext context) =>
-    openScreen(context, const BandTuningScreen());
+void _tuneBands(BuildContext context, [int band = 0]) =>
+    openScreen(context, BandTuningScreen(initialBand: band));
 
 class _TuneBandsTile extends StatelessWidget {
   const _TuneBandsTile({this.onTap});

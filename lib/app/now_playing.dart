@@ -1,13 +1,15 @@
 import 'dart:async';
 import 'dart:typed_data';
+import 'dart:ui' show Brightness;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/audio/system_controls.dart';
 import '../core/music/music_models.dart';
 import '../features/playback/application/playback_session_controller.dart';
+import '../shared/localization.dart';
 import '../shared/resolved_cover.dart';
-import 'app_brightness.dart';
+import 'app_localizations_provider.dart';
 import 'artwork_provider.dart';
 import 'audio_engine_provider.dart';
 import 'error_reporting.dart';
@@ -27,7 +29,7 @@ final nowPlayingProvider = Provider<void>((ref) {
       publish,
     )
     ..listen(albumCoversProvider, publish)
-    ..listen(appBrightnessProvider, publish)
+    ..listen(appLocalizationsProvider, publish)
     ..listen(artworkRevisionProvider, publish);
 });
 
@@ -56,6 +58,8 @@ class _NowPlayingPublisher {
         _ref.read,
         track: track,
         physicalSize: _artworkSize.toDouble(),
+        // Android writes in white over the cover, whatever the theme.
+        brightness: Brightness.dark,
       );
       // Protects background playback at once; later tracks wait for the cover
       // so that a title is never shown with the cover of another track.
@@ -81,7 +85,9 @@ class _NowPlayingPublisher {
           ? null
           : NowPlaying(
               title: track.title,
-              artist: track.artist,
+              artist: _ref
+                  .read(appLocalizationsProvider)
+                  .artistLabel(track.artist),
               album: track.album,
               hasNext: _ref.read(playbackProvider).hasNext,
               artwork: _artwork,

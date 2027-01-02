@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:math';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musixflow/core/audio/equalizer_settings.dart';
@@ -73,6 +75,7 @@ void main() {
       expect(find.byType(ResponseCurve), findsOneWidget);
       await tapVisible(tester, find.byType(ResponseCurve));
       expect(find.byType(BandTuningScreen), findsOneWidget);
+      await tapVisible(tester, find.text('31 Hz'));
 
       EqualizerBand band(int index) =>
           container.read(equalizerProvider).bands[index];
@@ -125,4 +128,156 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  /// Where the point of a flat band is on screen.
+  Offset pointOf(WidgetTester tester, double frequency) {
+    final chart = tester.getRect(find.byType(ResponseCurve));
+    return chart.topLeft +
+        Offset(chart.width * log(frequency / 20) / log(1000), 90);
+  }
+
+  Future<ProviderContainer> open(WidgetTester tester, Widget screen) async {
+    final container = await mountInterface(tester);
+    openScreen(tester.element(find.byType(HomeScreen)), screen);
+    await tester.pumpAndSettle();
+    return container;
+  }
+
+  testWidgets('a point of the curve is dragged to change its gain', (
+    tester,
+  ) async {
+    final container = await open(tester, const EqualizerScreen());
+    List<EqualizerBand> bands() => container.read(equalizerProvider).bands;
+
+    final gesture = await tester.startGesture(pointOf(tester, 1000));
+    await gesture.moveBy(const Offset(4, -12));
+    await gesture.moveBy(const Offset(20, -36));
+    await tester.pump();
+    expect(bands()[5].frequency, 1000);
+    expect(bands()[5].gain, closeTo(6, .5));
+    expect(bands()[5].gain % .5, 0);
+    await gesture.moveBy(const Offset(0, -500));
+    await tester.pump();
+    expect(bands()[5].gain, maxBandGain);
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(bands().where((band) => band.gain != 0), hasLength(1));
+    expect(find.byType(BandTuningScreen), findsNothing);
+  });
+
+  testWidgets('a drag away from the points scrolls the page', (tester) async {
+    final container = await open(tester, const EqualizerScreen());
+    final chart = find.byType(ResponseCurve);
+    final before = tester.getTopLeft(chart).dy;
+    await tester.dragFrom(
+      tester.getTopLeft(chart) + const Offset(120, 30),
+      const Offset(0, -120),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(chart).dy, lessThan(before));
+    expect(container.read(equalizerProvider).bands, standardBands);
+  });
+
+  testWidgets('a touched point opens the tuning of its band', (tester) async {
+    await open(tester, const EqualizerScreen());
+    await tester.tapAt(pointOf(tester, 8000));
+    await tester.pumpAndSettle();
+    final chip = find.widgetWithText(ChoiceChip, '8 kHz');
+    expect(tester.widget<ChoiceChip>(chip).selected, isTrue);
+    expect(chip.hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('tuning moves a point in both directions', (tester) async {
+    final container = await open(tester, const BandTuningScreen());
+    EqualizerBand band() => container.read(equalizerProvider).bands[5];
+
+    var gesture = await tester.startGesture(pointOf(tester, 1000));
+    await gesture.moveBy(const Offset(0, 12));
+    await gesture.moveBy(const Offset(8, 30));
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(band().frequency, 1000, reason: 'a finger is never quite vertical');
+    expect(band().gain, closeTo(-5, .3));
+    expect(
+      tester
+          .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, '1 kHz'))
+          .selected,
+      isTrue,
+    );
+
+    container.read(equalizerProvider.notifier).resetEq();
+    await tester.pumpAndSettle();
+    gesture = await tester.startGesture(pointOf(tester, 1000));
+    await gesture.moveBy(const Offset(12, 0));
+    await gesture.moveBy(const Offset(50, 0));
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(band().frequency, greaterThan(1500));
+    expect(band().gain, 0);
+  });
+
+  for (final (name, screen) in const [
+    ('the equalizer', EqualizerScreen()),
+    ('tuning', BandTuningScreen()),
+  ]) {
+    testWidgets('a point returned to its place restores the band in $name', (
+      tester,
+    ) async {
+      final container = await open(tester, screen);
+      // Between two steps of either screen.
+      const original = EqualizerBand(1003.4, gain: .33);
+      container.read(equalizerProvider.notifier).tuneBand(5, original);
+      await tester.pumpAndSettle();
+      EqualizerBand band() => container.read(equalizerProvider).bands[5];
+
+      final gesture = await tester.startGesture(pointOf(tester, 1003.4));
+      await gesture.moveBy(const Offset(12, 0));
+      await gesture.moveBy(const Offset(40, -30));
+      await tester.pump();
+      expect(band(), isNot(original));
+      await gesture.moveBy(const Offset(-40, 30));
+      await tester.pump();
+      expect(band(), original);
+      await gesture.up();
+      await tester.pumpAndSettle();
+    });
+  }
+
+  testWidgets('a change of scale does not alter the way back', (tester) async {
+    final container = await open(tester, const BandTuningScreen());
+    final equalizer = container.read(equalizerProvider.notifier);
+    for (final index in [3, 4, 6, 7]) {
+      equalizer.setBand(index, 12);
+    }
+    // Its point is where a flat one would be.
+    equalizer.tuneBand(5, const EqualizerBand(1000, gain: -5.9));
+    await tester.pumpAndSettle();
+    final chart = tester.getRect(find.byType(ResponseCurve));
+    final gesture = await tester.startGesture(
+      Offset(pointOf(tester, 1000).dx, chart.top + 90),
+    );
+    await gesture.moveBy(const Offset(0, -12));
+    await gesture.moveBy(const Offset(0, -100));
+    await tester.pump();
+    final raised = container.read(equalizerProvider).bands[5];
+    expect(raised.gain, greaterThan(5));
+    for (var step = 0; step < 10; step++) {
+      await gesture.moveBy(const Offset(0, 10));
+      await tester.pump();
+    }
+    expect(container.read(equalizerProvider).bands[5].gain, -5.9);
+    await gesture.up();
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('a page can close while a point is held', (tester) async {
+    await open(tester, const EqualizerScreen());
+    final gesture = await tester.startGesture(pointOf(tester, 1000));
+    await gesture.moveBy(const Offset(0, -30));
+    await tester.pump();
+    Navigator.of(tester.element(find.byType(EqualizerScreen))).pop();
+    await tester.pumpAndSettle();
+    await gesture.up();
+    expect(tester.takeException(), isNull);
+  });
 }

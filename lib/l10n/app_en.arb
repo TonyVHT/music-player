@@ -224,9 +224,13 @@
   "@emptyPlaylist": {
     "description": "Empty custom-playlist message inviting the listener to add songs."
   },
+  "add": "Add",
+  "@add": {
+    "description": "Short text of the button that adds songs to the open playlist. Screen readers use addSongs."
+  },
   "addSongs": "Add songs",
   "@addSongs": {
-    "description": "Playlist detail action opening the multiple-song selection page."
+    "description": "Accessible label of the playlist action opening the multiple-song selection page."
   },
   "addPlaylist": "Add to playlist",
   "@addPlaylist": {
@@ -480,13 +484,13 @@
   "@expandPlayer": {
     "description": "Accessible mini-player action opening the expanded playback page."
   },
-  "playerGestureHint": "Swipe right for next, left for previous, or down to minimize. Buttons offer the same actions.",
+  "playerGestureHint": "Swipe left for next, right for previous, or down to minimize. Buttons offer the same actions.",
   "@playerGestureHint": {
-    "description": "Screen-reader hint describing expanded-player swipes; retain the stated right/left/down directions."
+    "description": "Screen-reader hint describing expanded-player swipes; retain the stated left/right/down directions."
   },
-  "miniGestureHint": "Swipe up to expand, right for next, or left for previous.",
+  "miniGestureHint": "Swipe up to expand, left for next, or right for previous.",
   "@miniGestureHint": {
-    "description": "Screen-reader hint describing mini-player swipes; retain the stated up/right/left directions."
+    "description": "Screen-reader hint describing mini-player swipes; retain the stated up/left/right directions."
   },
   "reorderItem": "Reorder {title}",
   "@reorderItem": {

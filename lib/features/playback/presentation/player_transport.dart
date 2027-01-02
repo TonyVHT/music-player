@@ -20,6 +20,7 @@ class PlayerTransport extends ConsumerWidget {
       playbackPositionProvider.select((position) => position > 3),
     );
     final l = context.l10n;
+    final colors = Theme.of(context).colorScheme;
     final failure = state.failure;
     final blocked = failure != null;
     return Column(
@@ -38,10 +39,11 @@ class PlayerTransport extends ConsumerWidget {
               IconButton(
                 key: const ValueKey('player-previous'),
                 tooltip: l.previous,
+                // Does not look disabled for the instant a song takes to open.
+                disabledColor: state.isOpening ? colors.onSurface : null,
                 onPressed:
                     state.canNavigate &&
-                        !state.isOpening &&
-                        (state.hasPrevious || !blocked)
+                        (state.hasPrevious || (!blocked && !state.isOpening))
                     ? () {
                         if (!blocked && (!state.hasPrevious || canRestart)) {
                           controller.skip(-1);
@@ -61,13 +63,13 @@ class PlayerTransport extends ConsumerWidget {
                 ),
                 onPressed: blocked ? null : controller.togglePlay,
                 child: Tooltip(
-                  message: state.playing ? l.pause : l.play,
+                  message: state.isPlayIntended ? l.pause : l.play,
                   child: Icon(
-                    state.playing
+                    state.isPlayIntended
                         ? Icons.pause_rounded
                         : Icons.play_arrow_rounded,
                     size: 42,
-                    semanticLabel: state.playing ? l.pause : l.play,
+                    semanticLabel: state.isPlayIntended ? l.pause : l.play,
                   ),
                 ),
               ),

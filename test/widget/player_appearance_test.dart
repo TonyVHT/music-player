@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musixflow/app/preferences.dart';
@@ -42,10 +43,10 @@ void main() {
     await tapVisible(tester, tile);
     final slider = find.byKey(const ValueKey('playback-slider'));
     final box = tester.getRect(slider);
-    // The track has margins of 20, and the thumb a radius of 7.
+    // The track has margins of 20, and the thumb a radius of 10.
     expect(
       tester.renderObject(slider),
-      paints..circle(x: box.left + 27, radius: 7),
+      paints..circle(x: box.left + 30, radius: 10),
     );
   });
 
@@ -101,5 +102,22 @@ void main() {
     await tester.drag(find.byType(ListView).last, const Offset(0, 600));
     await tester.pumpAndSettle();
     expect(opacity(), 0);
+  });
+
+  testWidgets('the system navigation bar follows the theme', (tester) async {
+    final container = await mountInterface(tester);
+    for (final (mode, brightness, icons) in [
+      (ThemeMode.light, Brightness.light, Brightness.dark),
+      (ThemeMode.dark, Brightness.dark, Brightness.light),
+    ]) {
+      container.read(preferencesProvider.notifier).setTheme(mode);
+      await tester.pumpAndSettle();
+      final style = SystemChrome.latestStyle!;
+      expect(
+        style.systemNavigationBarColor,
+        appTheme(brightness).colorScheme.surfaceContainerLowest,
+      );
+      expect(style.systemNavigationBarIconBrightness, icons);
+    }
   });
 }

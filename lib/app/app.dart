@@ -96,14 +96,22 @@ class _AppState extends ConsumerState<App> {
               },
             )
           : null,
-      builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
-        value:
-            (Theme.of(context).brightness == Brightness.dark
-                    ? SystemUiOverlayStyle.light
-                    : SystemUiOverlayStyle.dark)
-                .copyWith(systemNavigationBarColor: const Color(0x00000000)),
-        child: child!,
-      ),
+      builder: (context, child) {
+        final colors = Theme.of(context).colorScheme;
+        final isDark = colors.brightness == Brightness.dark;
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value:
+              (isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
+                  .copyWith(
+                    // Before Android 15 the app does not draw behind this bar.
+                    systemNavigationBarColor: colors.surfaceContainerLowest,
+                    systemNavigationBarIconBrightness: isDark
+                        ? Brightness.light
+                        : Brightness.dark,
+                  ),
+          child: child!,
+        );
+      },
       home:
           ref.watch(
             persistenceProvider.select((s) => s == PersistenceStatus.loading),

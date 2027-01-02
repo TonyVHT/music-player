@@ -11,7 +11,6 @@ import 'package:musixflow/app/theme.dart';
 import 'package:musixflow/core/music/music_models.dart';
 import 'package:musixflow/features/library/application/library_controller.dart';
 import 'package:musixflow/features/playback/application/playback_session_controller.dart';
-import 'package:musixflow/shared/resolved_cover.dart';
 import 'package:musixflow/shared/widgets/designed_cover.dart';
 
 import '../support/fake_artwork_source.dart';
@@ -115,46 +114,40 @@ void main() {
     );
   });
 
-  test('the default cover matches the one in the app in every theme', () async {
-    final platform = TestWidgetsFlutterBinding.instance.platformDispatcher;
-    addTearDown(platform.clearPlatformBrightnessTestValue);
-    platform.platformBrightnessTestValue = Brightness.dark;
-    final plain = Track(
-      'plain',
-      'Plain',
-      '',
-      '',
-      '',
-      60,
-      0,
-      source: second.source,
-    );
+  test('the default cover stays dark behind the white system text', () async {
+    final plain = Track('x', 'X', '', '', '', 60, 0, source: second.source);
     final container = interfaceContainer(engine: engine, tracks: [plain])
       ..listen(nowPlayingProvider, (_, _) {});
     addTearDown(container.dispose);
+    container.read(preferencesProvider.notifier).setTheme(ThemeMode.light);
     container.read(playbackProvider.notifier).open([plain], plain);
-    final preferences = container.read(preferencesProvider.notifier);
+    await settle();
+    expect(
+      await cornerOf(engine.shown.last!.artwork!),
+      isSameColorAs(defaultCoverColor(Brightness.dark)),
+    );
+  });
 
-    Future<void> expectCover(Brightness brightness) async {
-      await settle();
-      final color = container.read(
-        Provider(
-          (ref) =>
-              ResolvedCover.of(ref.watch, track: plain, physicalSize: 48).color,
-        ),
-      );
-      expect(color, defaultCoverColor(brightness));
-      expect(await cornerOf(engine.shown.last!.artwork!), isSameColorAs(color));
-    }
+  test('a missing artist has the label of the app in its language', () async {
+    final platform = TestWidgetsFlutterBinding.instance.platformDispatcher;
+    addTearDown(platform.clearLocalesTestValue);
+    platform.localesTestValue = const [Locale('en', 'US')];
+    final untagged = Track('x', 'X', '', '', '', 60, 0, source: second.source);
+    final container = interfaceContainer(engine: engine, tracks: [untagged])
+      ..listen(nowPlayingProvider, (_, _) {});
+    addTearDown(container.dispose);
+    container.read(playbackProvider.notifier).open([untagged], untagged);
+    await settle();
+    expect(engine.shown.last!.artist, 'Unknown artist');
+    expect(engine.shown.last!.album, isEmpty);
 
-    preferences.setTheme(ThemeMode.light);
-    await expectCover(Brightness.light);
-    preferences.setTheme(ThemeMode.dark);
-    await expectCover(Brightness.dark);
-    preferences.setTheme(ThemeMode.system);
-    await expectCover(Brightness.dark);
-    platform.platformBrightnessTestValue = Brightness.light;
-    await expectCover(Brightness.light);
+    platform.localesTestValue = const [Locale('fr'), Locale('es', 'MX')];
+    await settle();
+    expect(engine.shown.last!.artist, 'Artista desconocido');
+
+    container.read(preferencesProvider.notifier).setLanguage('en');
+    await settle();
+    expect(engine.shown.last!.artist, 'Unknown artist');
   });
 
   test('clearing the queue removes the controls', () async {

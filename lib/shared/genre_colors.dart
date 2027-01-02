@@ -1,4 +1,6 @@
-import 'package:material_ui/material_ui.dart' show Color, HSLColor;
+import 'dart:math' as math;
+
+import 'package:material_ui/material_ui.dart' show Color;
 
 import '../core/text/text_normalization.dart';
 
@@ -9,8 +11,8 @@ import '../core/text/text_normalization.dart';
 Color? genreColor(String genre) {
   for (final name in genre.split(_separators)) {
     final key = searchable(name).replaceAll(_punctuation, '');
-    if (_genres[_aliases[key] ?? key] case (final hue, final lightness)) {
-      return HSLColor.fromAHSL(1, hue, .45, lightness).toColor();
+    if (_genres[_aliases[key] ?? key] case (final hue, final tone)) {
+      return _oklch(tone.lightness, tone.chroma, hue + 25);
     }
   }
   return null;
@@ -19,10 +21,35 @@ Color? genreColor(String genre) {
 final _separators = RegExp(r'[;,/|]');
 final _punctuation = RegExp(r"[\s\-_.&'’+]");
 
-const _bright = .46, _deep = .33;
+typedef _Tone = ({double lightness, double chroma});
+const _Tone _bright = (lightness: .58, chroma: .105);
+const _Tone _deep = (lightness: .43, chroma: .075);
 
-/// Hue and lightness, different for every genre.
-const _genres = <String, (double, double)>{
+/// Converts from OKLCH, where equal lightness looks equal in every hue. In HSL,
+/// greens and yellows look much brighter than blues.
+Color _oklch(double lightness, double chroma, double hue) {
+  final a = chroma * math.cos(hue * math.pi / 180);
+  final b = chroma * math.sin(hue * math.pi / 180);
+  final l = math.pow(lightness + .3963377774 * a + .2158037573 * b, 3);
+  final m = math.pow(lightness - .1055613458 * a - .0638541728 * b, 3);
+  final s = math.pow(lightness - .0894841775 * a - 1.2914855480 * b, 3);
+  double encode(double linear) {
+    final value = linear.clamp(0.0, 1.0);
+    return value <= .0031308
+        ? value * 12.92
+        : 1.055 * math.pow(value, 1 / 2.4) - .055;
+  }
+
+  return Color.from(
+    alpha: 1,
+    red: encode(4.0767416621 * l - 3.3077115913 * m + .2309699292 * s),
+    green: encode(-1.2684380046 * l + 2.6097574011 * m - .3413193965 * s),
+    blue: encode(-.0041960863 * l - .7034186147 * m + 1.7076147010 * s),
+  );
+}
+
+/// Hue and tone, different for every genre.
+const _genres = <String, (double, _Tone)>{
   'rock': (0, _bright),
   'hardrock': (0, _deep),
   'salsa': (12, _bright),

@@ -6,7 +6,6 @@ import 'package:flutter/painting.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 
-import '../app/app_brightness.dart';
 import '../app/artwork_provider.dart';
 import '../app/storage_availability_provider.dart';
 import '../app/theme.dart';
@@ -27,13 +26,15 @@ class ResolvedCover {
   const ResolvedCover._(this.design, this.color, [this.image]);
 
   /// Without [cover], resolves the one of [track], whose album may have a
-  /// chosen cover. [genre] stands in for a missing track.
+  /// chosen cover. [genre] stands in for a missing track. [brightness] is the
+  /// one behind a default cover.
   factory ResolvedCover.of(
     ProviderReader read, {
     Track? track,
     Cover? cover,
     String? genre,
     required double physicalSize,
+    required Brightness brightness,
   }) {
     final chosen =
         cover ??
@@ -52,7 +53,7 @@ class ResolvedCover {
       color == null || track == null
           ? CoverDesign.disc
           : CoverDesign.values[track.art % CoverDesign.values.length],
-      color ?? defaultCoverColor(read(appBrightnessProvider)),
+      color ?? defaultCoverColor(brightness),
       chosen is ImageCover
           ? _chosenImage(read, chosen.imageId, pixelSize)
           : _fileImage(read, track, pixelSize),
@@ -94,13 +95,13 @@ class ResolvedCover {
     );
   }
 
-  /// Draws the cover outside the widget tree, as a square PNG.
+  /// Draws the cover for the system controls, as a square PNG.
   Future<Uint8List> toPng(int size) async {
     final loaded = image == null ? null : await _load(image!);
     final recorder = ui.PictureRecorder();
     final canvas = ui.Canvas(recorder);
     final area = Offset.zero & Size.square(size.toDouble());
-    paintDesignedCover(canvas, area.size, design, color);
+    paintDesignedCover(canvas, area.size, design, color, isBehindText: true);
     if (loaded != null) {
       paintImage(
         canvas: canvas,

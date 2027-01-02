@@ -330,6 +330,9 @@ Each story describes a user outcome and the scenarios that verify it. All storie
   - **Given** the Listener opens the tuning of a band,
     **when** its frequency, Q, or gain changes, or the first or last band becomes a shelf,
     **then** the curve shows the combined result at the rate of the open file and the audio follows it (`BR-12`).
+  - **Given** the equalizer curve is visible,
+    **when** the Listener drags the point of a band,
+    **then** its gain follows the finger in 0.5 dB steps; while tuning, in 0.1 dB steps and its frequency follows too.
   - **Given** the Listener adjusts the equalizer and closes the app,
     **when** the app is reopened,
     **then** the equalizer preserves its enabled/disabled state and band settings (`BR-10`).

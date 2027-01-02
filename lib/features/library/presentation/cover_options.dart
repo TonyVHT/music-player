@@ -2,9 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/error_reporting.dart';
+import '../../../app/theme.dart';
 import '../../../core/music/cover.dart';
 import '../../../shared/localization.dart';
 import '../../../shared/widgets/common.dart';
+import '../../../shared/widgets/cover_art.dart';
 import '../../../shared/widgets/designed_cover.dart';
 import '../../../shared/widgets/input_sheet.dart';
 import '../application/cover_chooser.dart';
@@ -68,6 +70,34 @@ Future<void> changeCover(
     case _CoverOption.remove:
       onChanged(null);
   }
+}
+
+/// The cover heading a page, which opens the ways to change it.
+class EditableCover extends StatelessWidget {
+  const EditableCover({super.key, required this.cover, required this.onTap});
+  final CoverArt cover;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: context.l10n.changeCover,
+    child: Stack(
+      children: [
+        cover,
+        Positioned.fill(
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              key: const ValueKey('tap-cover'),
+              borderRadius: BorderRadius.circular(surfaceRadius),
+              onTap: onTap,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 class _DesignSheet extends StatefulWidget {
