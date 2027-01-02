@@ -109,10 +109,10 @@ void main() {
 
   test('emptying the queue leaves no position behind', () {
     playback.clear();
-    playback.enqueue(sampleTracks.first);
-
-    expect(container.read(playbackPositionProvider), 0);
     expect(state().restoredPosition, isNull);
+
+    playback.enqueue(sampleTracks.first);
+    expect(container.read(playbackPositionProvider), 0);
   });
 
   test('restoring an empty session leaves the player empty', () {

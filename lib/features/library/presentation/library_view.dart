@@ -6,6 +6,7 @@ import '../../../core/music/music_models.dart';
 import '../../../shared/localization.dart';
 import '../../../shared/widgets/common.dart';
 import '../../../shared/widgets/cover_art.dart';
+import '../../../shared/widgets/cover_tile.dart';
 import '../../../shared/widgets/filter_chips.dart';
 import '../../../shared/widgets/input_sheet.dart';
 import '../../../shared/widgets/search_field.dart';
@@ -30,7 +31,8 @@ class _LibraryViewState extends ConsumerState<LibraryView> {
   LibrarySort _sort = LibrarySort.title;
   final _query = TextEditingController();
   final _search = TrackSearch();
-  ({List<Track> tracks, GroupKind kind, LibrarySort sort})? _groupedBy;
+  ({List<Track> tracks, GroupKind kind, LibrarySort sort, bool isGrid})?
+  _groupedBy;
   Widget? _groupsSliver;
 
   @override
@@ -140,7 +142,7 @@ class _LibraryViewState extends ConsumerState<LibraryView> {
             else if (group != null)
               SliverPadding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
-                sliver: _groups(tracks, group),
+                sliver: _groups(tracks, group, layout == LibraryLayout.grid),
               )
             else if (layout == LibraryLayout.list)
               SliverPadding(
@@ -161,31 +163,14 @@ class _LibraryViewState extends ConsumerState<LibraryView> {
             else
               SliverPadding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
-                sliver: SliverLayoutBuilder(
-                  builder: (context, constraints) {
-                    final scale =
-                        MediaQuery.textScalerOf(context).scale(16) / 16;
-                    final minTile = 140 * scale;
-                    final columns =
-                        ((constraints.crossAxisExtent + 12) / (minTile + 12))
-                            .floor()
-                            .clamp(1, 5);
-                    return SliverGrid.builder(
-                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: columns,
-                        mainAxisSpacing: 12,
-                        crossAxisSpacing: 12,
-                      ),
-                      itemCount: tracks.length,
-                      itemBuilder: (context, index) => TrackGridTile(
-                        track: tracks[index],
-                        onPlay: () =>
-                            playTrack(context, ref, tracks, tracks[index]),
-                        onMore: () =>
-                            showTrackActions(context, ref, tracks[index]),
-                      ),
-                    );
-                  },
+                sliver: SliverCoverGrid(
+                  itemCount: tracks.length,
+                  itemBuilder: (context, index) => TrackGridTile(
+                    track: tracks[index],
+                    onPlay: () =>
+                        playTrack(context, ref, tracks, tracks[index]),
+                    onMore: () => showTrackActions(context, ref, tracks[index]),
+                  ),
                 ),
               ),
             const SliverToBoxAdapter(child: SizedBox(height: 32)),
@@ -196,22 +181,38 @@ class _LibraryViewState extends ConsumerState<LibraryView> {
   }
 
   /// Grouping walks every match, so it is redone only when its inputs change.
-  Widget _groups(List<Track> tracks, GroupKind kind) {
-    final inputs = (tracks: tracks, kind: kind, sort: _sort);
+  Widget _groups(List<Track> tracks, GroupKind kind, bool isGrid) {
+    final inputs = (tracks: tracks, kind: kind, sort: _sort, isGrid: isGrid);
     final cached = _groupsSliver;
     if (cached != null && inputs == _groupedBy) return cached;
     _groupedBy = inputs;
     return _groupsSliver = switch (kind) {
-      GroupKind.album => _albums(tracks),
-      GroupKind.artist => _namedGroups(tracks, kind, (track) => track.artist),
-      GroupKind.genre => _namedGroups(tracks, kind, (track) => track.genre),
+      GroupKind.album => _albums(tracks, isGrid),
+      GroupKind.artist => _namedGroups(
+        tracks,
+        kind,
+        (track) => track.artist,
+        isGrid,
+      ),
+      GroupKind.genre => _namedGroups(
+        tracks,
+        kind,
+        (track) => track.genre,
+        isGrid,
+      ),
     };
   }
 
-  Widget _albums(List<Track> tracks) {
-    final albums = groupAlbums(tracks).values.toList();
-    if (_sort == LibrarySort.title) {
-      albums.sort((a, b) => searchable(a.name).compareTo(searchable(b.name)));
+  Widget _albums(List<Track> tracks, bool isGrid) {
+    final groups = groupAlbums(tracks).values;
+    final albums = _sort == LibrarySort.title
+        ? sortedByName(groups, (album) => album.name)
+        : groups.toList();
+    if (isGrid) {
+      return SliverCoverGrid(
+        itemCount: albums.length,
+        itemBuilder: (context, index) => AlbumGridTile(album: albums[index]),
+      );
     }
     return SliverList.builder(
       itemCount: albums.length,
@@ -223,6 +224,7 @@ class _LibraryViewState extends ConsumerState<LibraryView> {
     List<Track> tracks,
     GroupKind kind,
     String Function(Track) nameOf,
+    bool isGrid,
   ) {
     final groups = <String, ({Track first, int count})>{};
     for (final track in tracks) {
@@ -232,25 +234,40 @@ class _LibraryViewState extends ConsumerState<LibraryView> {
         ifAbsent: () => (first: track, count: 1),
       );
     }
-    final names = groups.keys.toList();
-    if (_sort == LibrarySort.title) {
-      names.sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+    final names = _sort == LibrarySort.title
+        ? sortedByName(groups.keys, (name) => name)
+        : groups.keys.toList();
+    Widget cover(String name, double size) => kind == GroupKind.genre
+        ? CoverArt.genre(name, size: size)
+        : CoverArt.artist(track: groups[name]!.first, size: size);
+    void open(String name) =>
+        openScreen(context, GroupDetailScreen(name: name, kind: kind));
+    if (isGrid) {
+      return SliverCoverGrid(
+        itemCount: names.length,
+        itemBuilder: (context, index) {
+          final name = names[index];
+          return CoverTile(
+            cover: (size) => cover(name, size),
+            title: kind.label(context.l10n, name),
+            subtitle: context.l10n.songCount(groups[name]!.count),
+            isCentered: kind == GroupKind.artist,
+            onTap: () => open(name),
+          );
+        },
+      );
     }
     return SliverList.builder(
       itemCount: names.length,
       itemBuilder: (context, index) {
         final name = names[index];
-        final group = groups[name]!;
         return ListTile(
           contentPadding: const EdgeInsets.symmetric(vertical: 4),
-          leading: kind == GroupKind.genre
-              ? CoverArt.genre(name, size: 48)
-              : CoverArt(track: group.first, size: 48),
+          leading: cover(name, 48),
           title: Text(kind.label(context.l10n, name)),
-          subtitle: Text(context.l10n.songCount(group.count)),
+          subtitle: Text(context.l10n.songCount(groups[name]!.count)),
           trailing: const Icon(Icons.chevron_right_rounded),
-          onTap: () =>
-              openScreen(context, GroupDetailScreen(name: name, kind: kind)),
+          onTap: () => open(name),
         );
       },
     );

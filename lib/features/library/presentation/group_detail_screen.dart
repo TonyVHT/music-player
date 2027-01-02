@@ -8,6 +8,7 @@ import '../../../l10n/generated/app_localizations.dart';
 import '../../../shared/localization.dart';
 import '../../../shared/widgets/common.dart';
 import '../../../shared/widgets/cover_art.dart';
+import '../../../shared/widgets/cover_tile.dart';
 import '../../playback/presentation/playback_widgets.dart';
 import '../../playback/presentation/track_actions.dart';
 import '../application/library_controller.dart';
@@ -87,7 +88,10 @@ class GroupDetailScreen extends ConsumerWidget {
                   cover: CoverArt(track: tracks.first, size: 180),
                   onTap: () => changeAlbumCover(context, ref, albumId!),
                 ),
-                GroupKind.artist => CoverArt(track: tracks.first, size: 180),
+                GroupKind.artist => CoverArt.artist(
+                  track: tracks.first,
+                  size: 180,
+                ),
                 GroupKind.genre => CoverArt.genre(name, size: 180),
               },
             ),
@@ -139,14 +143,27 @@ class AlbumTile extends ConsumerWidget {
       ),
       trailing: const Icon(Icons.chevron_right_rounded),
       onLongPress: () => showAlbumActions(context, ref, album),
-      onTap: () => openScreen(
-        context,
-        GroupDetailScreen(
-          name: album.name,
-          kind: GroupKind.album,
-          albumId: album.id,
-        ),
-      ),
+      onTap: () => _openAlbum(context, album),
     );
   }
 }
+
+class AlbumGridTile extends ConsumerWidget {
+  const AlbumGridTile({super.key, required this.album});
+  final Album album;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => CoverTile(
+    key: ValueKey(album.id),
+    cover: (size) => CoverArt(track: album.tracks.first, size: size),
+    title: context.l10n.albumLabel(album.name),
+    subtitle: context.l10n.artistLabel(album.artist),
+    onTap: () => _openAlbum(context, album),
+    onMore: () => showAlbumActions(context, ref, album),
+  );
+}
+
+void _openAlbum(BuildContext context, Album album) => openScreen(
+  context,
+  GroupDetailScreen(name: album.name, kind: GroupKind.album, albumId: album.id),
+);

@@ -50,6 +50,14 @@ class NoticeObserver extends NavigatorObserver {
     _showResult();
   }
 
+  /// Shows a problem over the current screen, in place of any other notice.
+  void showProblem(String message) {
+    final context = navigator!.context;
+    ScaffoldMessenger.of(context)
+      ..removeCurrentSnackBar()
+      ..showSnackBar(_noticeBar(context, message));
+  }
+
   void _showResult() {
     final message = _result;
     final context = navigator?.context;

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/persistence_notice.dart';
 import '../../../core/music/music_models.dart';
 import '../../../shared/localization.dart';
 import '../../../shared/widgets/common.dart';
@@ -39,7 +40,7 @@ Future<void> showTrackActions(
       await choosePlaylist(context, ref, track);
       return;
   }
-  if (context.mounted) notice(context, l.operationComplete);
+  if (context.mounted) noticeComplete(context, ref);
 }
 
 Future<void> choosePlaylist(
@@ -69,8 +70,9 @@ Future<void> choosePlaylist(
     id = ref.read(libraryProvider.notifier).createPlaylist(name);
   }
   final added = ref.read(libraryProvider.notifier).addTracks(id, [track.id]);
-  notice(
-    context,
-    added ? l.operationComplete : l.playlistLimit(maxPlaylistTracks),
-  );
+  if (added) {
+    noticeComplete(context, ref);
+  } else {
+    notice(context, l.playlistLimit(maxPlaylistTracks));
+  }
 }

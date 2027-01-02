@@ -8,18 +8,12 @@ import 'package:musixflow/app/bootstrap.dart';
 import 'package:musixflow/app/persistence.dart';
 import 'package:musixflow/app/preferences.dart';
 import 'package:musixflow/core/database/app_database.dart';
+import 'package:musixflow/features/collections/presentation/playlist_detail_screen.dart';
 import 'package:musixflow/features/home/presentation/home_screen.dart';
 
 import '../support/database_fixture.dart';
 import '../support/interface_harness.dart';
 import '../support/library_fixture.dart';
-
-class _FixedStatus extends PersistenceController {
-  _FixedStatus(this.status);
-  final PersistenceStatus status;
-  @override
-  PersistenceStatus build() => status;
-}
 
 void main() {
   testWidgets('a playlist made in one run is there in the next', (
@@ -72,6 +66,77 @@ void main() {
     await tester.runAsync(database.close);
   });
 
+  testWidgets('a playlist that cannot be saved says so on its own page', (
+    tester,
+  ) async {
+    final database = AppDatabase(NativeDatabase.memory());
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          repositoriesProvider.overrideWithValue(driftRepositories(database)),
+        ],
+        child: const App(),
+      ),
+    );
+    await tester.runAsync(pumpEventQueue);
+    await tester.pumpAndSettle();
+    await tester.runAsync(() => refuseWrites(database));
+    await tapVisible(tester, find.byKey(const ValueKey('nav-1')));
+    await tapVisible(tester, find.byKey(const ValueKey('create-playlist')));
+    await tester.enterText(find.byKey(const ValueKey('name-input')), 'Viaje');
+    await tapVisible(tester, find.byKey(const ValueKey('save-name')));
+    await tester.runAsync(pumpEventQueue);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNotNull);
+
+    expect(find.byType(PlaylistDetailScreen), findsOneWidget);
+    final message = find.textContaining('could not be saved');
+    expect(message.hitTestable(), findsOneWidget);
+
+    await tester.runAsync(() => acceptWrites(database));
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle(const Duration(seconds: 4));
+    await tapVisible(tester, find.text('Try again'));
+    await tester.runAsync(pumpEventQueue);
+    await tester.pumpAndSettle();
+    expect(message, findsNothing);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.runAsync(database.close);
+  });
+
+  testWidgets('a change is not called complete while nothing is stored', (
+    tester,
+  ) async {
+    final status = FixedPersistence(PersistenceStatus.saveFailed);
+    await mountInterface(
+      tester,
+      overrides: [persistenceProvider.overrideWith(() => status)],
+    );
+    final complete = find.descendant(
+      of: find.byType(SnackBar),
+      matching: find.textContaining('Listo.'),
+    );
+    final failed = find.descendant(
+      of: find.byType(SnackBar),
+      matching: find.textContaining('No se pudieron guardar'),
+    );
+    Future<void> addToQueue() async {
+      await tapVisible(tester, find.byTooltip('Más acciones').first);
+      await tapVisible(tester, find.text('Añadir a la cola'));
+    }
+
+    await addToQueue();
+    expect(failed, findsOneWidget);
+    expect(complete, findsNothing);
+
+    status.status = PersistenceStatus.ready;
+    await tester.pumpAndSettle();
+    expect(failed, findsNothing);
+    await addToQueue();
+    expect(complete, findsOneWidget);
+  });
+
   testWidgets('loading hides the empty library until data is ready', (
     tester,
   ) async {
@@ -79,7 +144,7 @@ void main() {
       ProviderScope(
         overrides: [
           persistenceProvider.overrideWith(
-            () => _FixedStatus(PersistenceStatus.loading),
+            () => FixedPersistence(PersistenceStatus.loading),
           ),
         ],
         child: const App(),
@@ -107,7 +172,7 @@ void main() {
         await tester.pumpWidget(
           ProviderScope(
             overrides: [
-              persistenceProvider.overrideWith(() => _FixedStatus(status)),
+              persistenceProvider.overrideWith(() => FixedPersistence(status)),
               savedPreferencesProvider.overrideWithValue(
                 const Preferences(language: 'es'),
               ),

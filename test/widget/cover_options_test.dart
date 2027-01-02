@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musixflow/app/artwork_provider.dart';
+import 'package:musixflow/app/persistence.dart';
 import 'package:musixflow/app/theme.dart';
 import 'package:musixflow/core/music/music_models.dart';
 import 'package:musixflow/features/library/application/cover_chooser.dart';
@@ -165,6 +166,26 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('images are not offered when the library could not be opened', (
+    tester,
+  ) async {
+    final images = FakeCoverImages();
+    await mountInterface(
+      tester,
+      overrides: [
+        coverImagesProvider.overrideWithValue(images),
+        coverPickerProvider.overrideWithValue(images),
+        persistenceProvider.overrideWith(
+          () => FixedPersistence(PersistenceStatus.loadFailed),
+        ),
+      ],
+    );
+    await openAlbum(tester);
+    await tapVisible(tester, key('change-cover'));
+    expect(find.text(_l.chooseCoverDesign), findsOneWidget);
+    expect(find.text(_l.chooseCoverImage), findsNothing);
+  });
+
   testWidgets('a playlist takes an image of the Listener', (tester) async {
     final images = FakeCoverImages()
       ..picked = await tester.runAsync(() => encodedImage(Colors.red));
@@ -210,6 +231,15 @@ void main() {
     await chooseImage();
     expect(tester.takeException(), isA<CoverImageFailure>());
     expect(find.text(_l.coverImageFailed), findsOneWidget);
+    expect(playlist().cover, const ImageCover(1));
+
+    images
+      ..hasFailed = false
+      ..isFull = true
+      ..picked = images.stored.single;
+    await chooseImage();
+    expect(tester.takeException(), isNotNull);
+    expect(find.text(_l.storageSaveFailed), findsOneWidget);
     expect(playlist().cover, const ImageCover(1));
   });
 

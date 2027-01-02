@@ -55,7 +55,7 @@ Cards, secondary buttons, and search fields have a subtle outline in both themes
   Empty-state actions have a 48 px minimum touch target, 14 px text, and flexible
   height. Library exposes its extra toolbar add action only when tracks exist.
 - Empty playlists show one compact create action. Populated playlists share a
-  count/create header and use a grid when at least two columns fit. A single
+  count and use a grid when at least two columns fit. A single
   column uses compact rows with visible names and counts instead of square
   placeholder artwork. Text height stays flexible; automatic album, artist and
   genre collections remain accessible.
@@ -87,6 +87,9 @@ Cards, secondary buttons, and search fields have a subtle outline in both themes
   span the same margins as the artwork's column.
   Shuffle and repeat show a dot while active. The equalizer and the queue have
   buttons of less weight than the transport.
+- The grid applies to songs, albums, artists, and genres. Its tiles show the cover
+  without text over it, one line of title, and one of details, so every row has
+  the same height. Artists are round and show a silhouette without a cover.
 - What is shown can be changed where it is shown: the cover of an album or a
   playlist opens the cover options, and the name of a playlist its rename sheet.
   Holding an album, a playlist, or a saved equalizer preset in a list opens its

@@ -56,11 +56,23 @@ class _AppState extends ConsumerState<App> {
     );
   }
 
+  /// The home screen keeps its own notice, which the other ones lack.
+  void _showSaveFailure(PersistenceStatus? before, PersistenceStatus status) {
+    final navigator = _observer.navigator!;
+    if (before == PersistenceStatus.saveFailed) {
+      // Everything is stored now, so a notice would no longer be true.
+      ScaffoldMessenger.of(navigator.context).removeCurrentSnackBar();
+    }
+    if (status != PersistenceStatus.saveFailed || !navigator.canPop()) return;
+    _observer.showProblem(navigator.context.l10n.storageSaveFailed);
+  }
+
   @override
   Widget build(BuildContext context) {
     ref
       ..watch(nowPlayingProvider)
-      ..listen(libraryScanProvider, _showScanResult);
+      ..listen(libraryScanProvider, _showScanResult)
+      ..listen(persistenceProvider, _showSaveFailure);
     final preferences = ref.watch(preferencesProvider);
     return MaterialApp(
       onGenerateTitle: (context) => context.l10n.appTitle,

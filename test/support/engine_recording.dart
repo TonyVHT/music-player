@@ -21,7 +21,7 @@ class RecordedEngine {
 
   static Future<RecordedEngine> start() async {
     mpv.MpvAudioKit.ensureInitialized();
-    final player = mpv.Player();
+    final player = mpv.Player(configuration: MpvAudioEngine.configuration);
     return RecordedEngine._(
       player,
       Directory.systemTemp.createTempSync('musixflow_engine'),
@@ -29,18 +29,20 @@ class RecordedEngine {
   }
 
   /// Both channels of what the engine sends to the device, as fast as it can
-  /// process [samples], followed by the rate it chose. Disposes the engine.
+  /// process [samples], the same in all [channels] of the file, followed by the rate it chose. Disposes the engine.
   Future<(Float32List, int)> record(
     List<double> samples, {
     required int sampleRate,
     EqualizerSettings? settings,
+    int channels = 2,
   }) async {
     final output = File('${_directory.path}/output.pcm');
     await player.setAudioDriver('pcm');
     await player.setRawProperty('ao-pcm-file', output.path);
     await player.setRawProperty('ao-pcm-waveheader', 'no');
+    await player.setRawProperty('audio-channels', 'stereo');
     await engine.setEqualizer(settings);
-    await engine.open(_write(samples, sampleRate));
+    await engine.open(_write(samples, sampleRate, channels));
     final rate = player.stream.audioOutParams.firstWhere(
       (params) => params.sampleRate != null,
     );
@@ -58,7 +60,7 @@ class RecordedEngine {
   /// Plays [samples] in real time and in silence.
   Future<void> play(List<double> samples, {required int sampleRate}) async {
     await player.setAudioDriver('null');
-    await engine.open(_write(samples, sampleRate));
+    await engine.open(_write(samples, sampleRate, 2));
     await engine.play();
   }
 
@@ -67,9 +69,9 @@ class RecordedEngine {
     _directory.deleteSync(recursive: true);
   }
 
-  /// A stereo WAV file of 32-bit floating-point samples.
-  Uri _write(List<double> samples, int sampleRate) {
-    const channels = 2, bytesPerFrame = 4 * channels;
+  /// A WAV file of 32-bit floating-point samples.
+  Uri _write(List<double> samples, int sampleRate, int channels) {
+    final bytesPerFrame = 4 * channels;
     final size = samples.length * bytesPerFrame;
     final bytes = ByteData(44 + size);
     void text(int offset, String value) {
@@ -93,9 +95,9 @@ class RecordedEngine {
     bytes.setUint32(40, size, Endian.little);
     for (final (index, sample) in samples.indexed) {
       final offset = 44 + index * bytesPerFrame;
-      bytes
-        ..setFloat32(offset, sample, Endian.little)
-        ..setFloat32(offset + 4, sample, Endian.little);
+      for (var channel = 0; channel < channels; channel++) {
+        bytes.setFloat32(offset + 4 * channel, sample, Endian.little);
+      }
     }
     final file = File('${_directory.path}/input.wav')
       ..writeAsBytesSync(bytes.buffer.asUint8List());

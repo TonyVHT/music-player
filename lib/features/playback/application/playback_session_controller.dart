@@ -155,6 +155,8 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
     if (state.current!.seconds < 10 && _listened > Duration.zero) {
       _library.recordHistory(state.current!.id);
     }
+    // Playing the last song again is a new occurrence (BR-06).
+    _listened = Duration.zero;
     skip(1, natural: true);
   }
 
@@ -219,7 +221,11 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
     }
     if (previous == null) return;
     if (_seekTarget case final target?) {
-      if ((next.position - target).abs() <= const Duration(seconds: 1)) {
+      // Some files only seek near the target, which a jump also reveals. Jumps
+      // are never counted below; shorter seeks wait to pass the target.
+      final change = next.position - previous.position;
+      if (change.abs() > const Duration(seconds: 2) ||
+          next.position >= target) {
         _seekTarget = null;
       }
       return;
@@ -280,7 +286,7 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
         return;
       }
       _activeEntryId = entry!.id;
-      state = state.copyWith(opened: (entryId: entry.id, source: source));
+      state = state.copyWith(opened: () => (entryId: entry.id, source: source));
       _library.remember(track!.id);
       if (position != null && position > Duration.zero) {
         _seekTarget = position;
@@ -485,6 +491,7 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
       shuffle: false,
       failure: () => null,
       restoredPosition: () => null,
+      opened: () => null,
     );
     if (_bound) unawaited(_command(_transport.pause));
   }
@@ -661,21 +668,31 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
 
   void enqueue(Track track, {bool next = false}) {
     _shufflePlanner.discard();
-    if (state.entries.isEmpty) _listened = Duration.zero;
-    state = state.withEntry(
+    final wasEmpty = state.entries.isEmpty;
+    if (wasEmpty) _listened = Duration.zero;
+    final added = state.withEntry(
       PlaybackEntry('entry${++_sequence}', track.id),
       next: next,
     );
+    // The first song opens on the next play, which a seek must not precede.
+    state = wasEmpty
+        ? added.copyWith(restoredPosition: () => Duration.zero)
+        : added;
   }
 
   void removeQueue(int index) {
     if (index < 0 || index >= state.entries.length) return;
     final isCurrent = index == state.cursor;
+    final wasRequested = state.restoredPosition == null;
     final removedIds = {state.entries[index].id};
     state = state.withoutEntries(removedIds);
     _releaseEntries(removedIds, stopsCurrent: isCurrent);
-    if (isCurrent && state.entries.isNotEmpty) {
+    if (!isCurrent || state.entries.isEmpty) return;
+    if (wasRequested) {
       unawaited(_openSelected(play: false));
+    } else {
+      // Nothing has played yet, so the engine stays asleep.
+      state = state.copyWith(restoredPosition: () => Duration.zero);
     }
   }
 
@@ -704,6 +721,7 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
       state = remaining.copyWith(
         cursor: available < 0 ? null : available,
         restoredPosition: () => Duration.zero,
+        opened: () => null,
       );
     } else {
       state = remaining;

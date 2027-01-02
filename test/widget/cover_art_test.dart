@@ -221,25 +221,16 @@ void main() {
     expect(await colorAt(tester, .5, .1), const Color(0xFFFF0000));
   });
 
-  testWidgets('grid text stays readable over a white cover', (tester) async {
-    artwork.colors[red.source!] = 0xFFFFFF;
+  testWidgets('the text of a tile is below its cover', (tester) async {
     await show(
       tester,
-      SizedBox.square(
-        dimension: 160,
+      SizedBox(
+        width: 160,
         child: TrackGridTile(track: red, onPlay: () {}, onMore: () {}),
       ),
     );
-    await settle(tester);
-
-    final title = tester.getRect(find.text(red.title));
-    final tile = tester.getRect(find.byType(TrackGridTile));
-    // Beside the first letter, level with the top of the title.
-    final background = await colorAt(
-      tester,
-      (title.left - tile.left - 4) / tile.width,
-      (title.top - tile.top + 1) / tile.height,
-    );
-    expect(1.05 / (background.computeLuminance() + .05), greaterThan(4.5));
+    final cover = tester.getRect(find.byType(CoverArt));
+    expect(cover.size, const Size.square(160));
+    expect(tester.getRect(find.text(red.title)).top, greaterThan(cover.bottom));
   });
 }

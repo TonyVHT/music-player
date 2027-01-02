@@ -52,8 +52,10 @@ class EqualizerBand {
 const equalizerRates = [
   44100,
   48000,
+  64000,
   88200,
   96000,
+  128000,
   176400,
   192000,
   352800,

@@ -417,7 +417,7 @@ class _EqualizerStorage implements EqualizerRepository {
   @override
   Future<EqualizerState?> load() async => null;
   @override
-  Future<void> save(EqualizerState state) async {}
+  Future<void> save(EqualizerState next, {EqualizerState? previous}) async {}
 }
 
 class _PreferencesStorage implements PreferencesRepository {

@@ -1,4 +1,5 @@
 import '../../../core/music/music_models.dart';
+import '../../../core/text/text_normalization.dart';
 
 enum GroupKind { album, artist, genre }
 
@@ -14,19 +15,41 @@ enum LibraryCategory {
 
 enum LibrarySort { title, artist, recentlyAdded }
 
-/// Ties keep library order, so repeated sorts are stable.
 List<Track> sortedLibraryTracks(List<Track> tracks, LibrarySort sort) {
-  final names = switch (sort) {
-    LibrarySort.recentlyAdded => null,
-    LibrarySort.title => [for (final t in tracks) t.title.toLowerCase()],
-    LibrarySort.artist => [for (final t in tracks) t.artist.toLowerCase()],
+  final sorted = switch (sort) {
+    LibrarySort.title => sortedByName(tracks, (track) => track.title),
+    LibrarySort.artist => sortedByName(tracks, (track) => track.artist),
+    LibrarySort.recentlyAdded => _sortedBy(
+      tracks,
+      (track) => track.addedOrder,
+      (a, b) => b.compareTo(a),
+    ),
   };
-  final order = List.generate(tracks.length, (index) => index)
-    ..sort((a, b) {
-      final result = names == null
-          ? tracks[b].addedOrder.compareTo(tracks[a].addedOrder)
-          : names[a].compareTo(names[b]);
-      return result != 0 ? result : a.compareTo(b);
-    });
-  return List.unmodifiable([for (final index in order) tracks[index]]);
+  return List.unmodifiable(sorted);
+}
+
+/// In the order of the alphabet: an accent does not send a name to the end.
+List<T> sortedByName<T>(Iterable<T> items, String Function(T) nameOf) {
+  final prepared = <String, String>{};
+  return _sortedBy(items, (item) {
+    final name = nameOf(item);
+    return prepared[name] ??= searchable(name);
+  }, (a, b) => a.compareTo(b));
+}
+
+/// Reads each key once. Ties keep library order, so repeated sorts are stable.
+List<T> _sortedBy<T, K>(
+  Iterable<T> items,
+  K Function(T) keyOf,
+  int Function(K, K) compare,
+) {
+  final keyed =
+      [
+        for (final (index, item) in items.indexed)
+          (key: keyOf(item), index: index, item: item),
+      ]..sort((a, b) {
+        final result = compare(a.key, b.key);
+        return result != 0 ? result : a.index.compareTo(b.index);
+      });
+  return [for (final entry in keyed) entry.item];
 }

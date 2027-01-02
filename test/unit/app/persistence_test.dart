@@ -163,6 +163,39 @@ void main() {
     expect((await repositories.preferences.load()).language, 'system');
   });
 
+  test('saved data loads although nothing can be written', () async {
+    final ids = await storeTracks(database, sampleTracks);
+    final first = await launch();
+    first.read(libraryProvider.notifier).createPlaylist('Viaje');
+    final tracks = first.read(libraryProvider).tracks;
+    first.read(playbackProvider.notifier).open(tracks.take(3), tracks[1]);
+    await pumpEventQueue();
+    first.dispose();
+    // Work that loading finds pending: an unused image and a gap in the queue.
+    await repositories.coverImages.add(Uint8List(1));
+    await removeTrack(database, ids.first);
+    final errors = _captureErrors();
+    await refuseWrites(database);
+
+    final second = await launch();
+    expect(second.read(persistenceProvider), PersistenceStatus.ready);
+    expect(second.read(libraryProvider).playlists.single.name, 'Viaje');
+    expect(second.read(playbackProvider).current?.id, ids[1]);
+    expect(errors, hasLength(1));
+
+    second.read(libraryProvider.notifier).createPlaylist('Otra');
+    await pumpEventQueue();
+    expect(second.read(persistenceProvider), PersistenceStatus.saveFailed);
+
+    await acceptWrites(database);
+    second.read(persistenceProvider.notifier).retry();
+    await pumpEventQueue();
+    expect(second.read(persistenceProvider), PersistenceStatus.ready);
+    second.dispose();
+    final third = await launch();
+    expect(third.read(libraryProvider).playlists, hasLength(2));
+  });
+
   test('a failed save is reported and included in a later one', () async {
     final library = _FakeLibrary();
     final errors = _captureErrors();

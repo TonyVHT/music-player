@@ -97,7 +97,7 @@ void main() {
           .toList();
       expect(sizes.length, greaterThanOrEqualTo(2));
       for (final size in sizes) {
-        expect(size.width, closeTo(size.height, .01));
+        expect(size.height, greaterThan(size.width));
         expect(size, sizes.first);
       }
       await tester.longPress(find.byKey(const ValueKey('grid-track-t1')));

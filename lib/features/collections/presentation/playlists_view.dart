@@ -5,6 +5,7 @@ import '../../../core/music/music_models.dart';
 import '../../../shared/localization.dart';
 import '../../../shared/widgets/common.dart';
 import '../../../shared/widgets/cover_art.dart';
+import '../../../shared/widgets/cover_tile.dart';
 import '../../../shared/widgets/input_sheet.dart';
 import '../../library/application/library_controller.dart';
 import '../../library/presentation/group_detail_screen.dart';
@@ -13,19 +14,19 @@ import 'playlist_detail_screen.dart';
 
 typedef _Section = ({String title, int count, Widget Function(int index) item});
 
+Future<void> createPlaylist(BuildContext context, WidgetRef ref) async {
+  final name = await askName(
+    context,
+    title: context.l10n.createPlaylist,
+    existingNames: ref.read(libraryProvider).playlists.map((p) => p.name),
+  );
+  if (!context.mounted || name == null) return;
+  final id = ref.read(libraryProvider.notifier).createPlaylist(name);
+  openScreen(context, PlaylistDetailScreen(id: id));
+}
+
 class PlaylistsView extends ConsumerWidget {
   const PlaylistsView({super.key});
-  Future<void> _create(BuildContext context, WidgetRef ref) async {
-    final name = await askName(
-      context,
-      title: context.l10n.createPlaylist,
-      existingNames: ref.read(libraryProvider).playlists.map((p) => p.name),
-    );
-    if (!context.mounted || name == null) return;
-    final id = ref.read(libraryProvider.notifier).createPlaylist(name);
-    openScreen(context, PlaylistDetailScreen(id: id));
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(
@@ -38,7 +39,7 @@ class PlaylistsView extends ConsumerWidget {
     final l = context.l10n;
     final createButton = FilledButton.icon(
       key: const ValueKey('create-playlist'),
-      onPressed: () => _create(context, ref),
+      onPressed: () => createPlaylist(context, ref),
       icon: const Icon(Icons.add_rounded),
       label: Text(l.createPlaylist),
     );
@@ -79,28 +80,7 @@ class PlaylistsView extends ConsumerWidget {
         if (state.playlists.isNotEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 12),
-            child: Row(
-              children: [
-                Expanded(
-                  child: _GroupLabel(l.playlistCount(state.playlists.length)),
-                ),
-                const SizedBox(width: 12),
-                IconButton.filled(
-                  key: const ValueKey('create-playlist'),
-                  tooltip: l.createPlaylist,
-                  style: IconButton.styleFrom(
-                    foregroundColor: Theme.of(context).colorScheme.onPrimary,
-                    backgroundColor: Theme.of(context).colorScheme.primary,
-                  ),
-                  constraints: const BoxConstraints(
-                    minWidth: 48,
-                    minHeight: 48,
-                  ),
-                  onPressed: () => _create(context, ref),
-                  icon: const Icon(Icons.add_rounded),
-                ),
-              ],
-            ),
+            child: _GroupLabel(l.playlistCount(state.playlists.length)),
           ),
         if (state.playlists.isEmpty)
           EmptyState(
@@ -112,15 +92,12 @@ class PlaylistsView extends ConsumerWidget {
         else ...[
           LayoutBuilder(
             builder: (context, constraints) {
-              final scaled = MediaQuery.textScalerOf(context).scale(14) / 14;
-              final columns = (constraints.maxWidth / (160 * scaled))
-                  .floor()
-                  .clamp(1, 4);
+              final columns = coverColumns(context, constraints.maxWidth);
               if (columns == 1) {
                 return Column(
                   children: [
                     for (final playlist in state.playlists)
-                      _PlaylistCard(
+                      _PlaylistTile(
                         playlist: playlist,
                         firstTrack: firstTrack(playlist),
                         compact: true,
@@ -132,12 +109,11 @@ class PlaylistsView extends ConsumerWidget {
                   (constraints.maxWidth - (columns - 1) * 16) / columns;
               return Wrap(
                 spacing: 16,
-                runSpacing: 20,
                 children: [
                   for (final playlist in state.playlists)
                     SizedBox(
                       width: width,
-                      child: _PlaylistCard(
+                      child: _PlaylistTile(
                         playlist: playlist,
                         firstTrack: firstTrack(playlist),
                       ),
@@ -212,8 +188,8 @@ class _GroupLabel extends StatelessWidget {
   }
 }
 
-class _PlaylistCard extends ConsumerWidget {
-  const _PlaylistCard({
+class _PlaylistTile extends ConsumerWidget {
+  const _PlaylistTile({
     required this.playlist,
     required this.firstTrack,
     this.compact = false,
@@ -224,57 +200,30 @@ class _PlaylistCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final title = Text(playlist.name, style: theme.textTheme.titleMedium);
-    final count = Text(
-      context.l10n.songCount(playlist.trackIds.length),
-      style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
-    );
+    final count = context.l10n.songCount(playlist.trackIds.length);
+    final key = ValueKey('playlist-${playlist.id}');
+    CoverArt cover(double size) =>
+        CoverArt(track: firstTrack, cover: playlist.cover, size: size);
     void open() => openScreen(context, PlaylistDetailScreen(id: playlist.id));
     void showActions() => showPlaylistActions(context, ref, playlist);
-    return Card(
-      key: ValueKey('playlist-${playlist.id}'),
-      clipBehavior: Clip.antiAlias,
-      child: compact
-          ? ListTile(
-              contentPadding: const EdgeInsets.all(12),
-              leading: CoverArt(
-                track: firstTrack,
-                cover: playlist.cover,
-                size: 48,
-              ),
-              title: title,
-              subtitle: count,
-              trailing: const Icon(Icons.chevron_right_rounded),
-              onTap: open,
-              onLongPress: showActions,
-            )
-          : InkWell(
-              onTap: open,
-              onLongPress: showActions,
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    AspectRatio(
-                      aspectRatio: 1,
-                      child: LayoutBuilder(
-                        builder: (context, constraints) => CoverArt(
-                          track: firstTrack,
-                          cover: playlist.cover,
-                          size: constraints.maxWidth,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    title,
-                    const SizedBox(height: 4),
-                    count,
-                  ],
-                ),
-              ),
-            ),
-    );
+    return compact
+        ? ListTile(
+            key: key,
+            contentPadding: const EdgeInsets.symmetric(vertical: 4),
+            leading: cover(48),
+            title: Text(playlist.name),
+            subtitle: Text(count),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: open,
+            onLongPress: showActions,
+          )
+        : CoverTile(
+            key: key,
+            cover: cover,
+            title: playlist.name,
+            subtitle: count,
+            onTap: open,
+            onMore: showActions,
+          );
   }
 }

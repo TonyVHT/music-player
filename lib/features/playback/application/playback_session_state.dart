@@ -34,7 +34,8 @@ class PlaybackSessionState {
   /// Where the current entry resumes; null once the engine tracks its position.
   final Duration? restoredPosition;
 
-  /// The occurrence the engine opened last, and the address it used.
+  /// The occurrence the engine opened last, and the address it used. Null once
+  /// it leaves the queue without another one opening in its place.
   final ({String entryId, Uri source})? opened;
 
   /// Whether the current entry plays, or will once it opens.
@@ -71,7 +72,7 @@ class PlaybackSessionState {
     bool? continueAfterAlbum,
     AudioEngineFailure? Function()? failure,
     Duration? Function()? restoredPosition,
-    ({String entryId, Uri source})? opened,
+    ({String entryId, Uri source})? Function()? opened,
   }) => PlaybackSessionState(
     entries: entries == null ? this.entries : List.unmodifiable(entries),
     orderedEntries: orderedEntries == null
@@ -93,7 +94,7 @@ class PlaybackSessionState {
     restoredPosition: restoredPosition == null
         ? this.restoredPosition
         : restoredPosition(),
-    opened: opened ?? this.opened,
+    opened: opened == null ? this.opened : opened(),
   );
 }
 

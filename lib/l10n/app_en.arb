@@ -506,7 +506,7 @@
     "description": "Application brand used for the window title; keep MusicXFlow unchanged."
   },
   "libraryIntegrationPending": "Importing audio files is not available on this device in this development build yet.",
-  "storageLoadFailed": "Your saved library could not be opened. Nothing was deleted, but changes made now will not be kept.",
+  "storageLoadFailed": "Your saved library could not be opened. Nothing was deleted, but changes made now will not be kept. Check that your device has free space and open the app again.",
   "storageSaveFailed": "Your latest changes could not be saved. Check that your device has free space.",
   "@libraryIntegrationPending": {
     "description": "Development notice on platforms where importing audio files has not been implemented yet."

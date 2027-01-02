@@ -45,9 +45,10 @@ class _NowPlayingPublisher {
   Future<void> publish() async {
     final generation = ++_generation;
     bool isCurrent() => _ref.mounted && generation == _generation;
-    if (_ref.read(playbackProvider).opened == null) return;
     try {
-      final track = _ref.read(playbackProvider).current;
+      // Without an open song, play would start the one the engine last had.
+      final playback = _ref.read(playbackProvider);
+      final track = playback.opened == null ? null : playback.current;
       if (track == null) {
         _artwork = null;
         _cover = null;

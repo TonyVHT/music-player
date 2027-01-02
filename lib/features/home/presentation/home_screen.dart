@@ -52,6 +52,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final hasTracks = ref.watch(
       visibleTracksProvider.select((tracks) => tracks.isNotEmpty),
     );
+    final hasPlaylists = ref.watch(
+      visibleLibraryProvider.select((s) => s.playlists.isNotEmpty),
+    );
     final destinations = [
       (
         title: l.appTitle,
@@ -96,6 +99,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               key: const ValueKey('library-add'),
               tooltip: l.importMusic,
               onPressed: () => openImport(context),
+              icon: const Icon(Icons.add_rounded),
+            ),
+          // Without playlists, the page itself offers to create the first.
+          if (_tab == 1 && hasPlaylists)
+            IconButton(
+              key: const ValueKey('create-playlist'),
+              tooltip: l.createPlaylist,
+              onPressed: () => createPlaylist(context, ref),
               icon: const Icon(Icons.add_rounded),
             ),
           IconButton(

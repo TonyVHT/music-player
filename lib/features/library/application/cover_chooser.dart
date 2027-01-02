@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/artwork_provider.dart';
+import '../../../app/persistence.dart';
 import '../../../core/music/cover.dart';
 import '../domain/cover_images.dart';
 
@@ -11,7 +12,13 @@ final coverPickerProvider = Provider<CoverPicker?>((ref) => null);
 final coverChooserProvider = Provider<CoverChooser?>((ref) {
   final picker = ref.watch(coverPickerProvider);
   final images = ref.watch(coverImagesProvider);
-  return picker == null || images == null ? null : CoverChooser(picker, images);
+  // Nothing is written over stored data that could not be read.
+  final isReadable = ref.watch(
+    persistenceProvider.select((s) => s != PersistenceStatus.loadFailed),
+  );
+  return picker == null || images == null || !isReadable
+      ? null
+      : CoverChooser(picker, images);
 });
 
 class CoverChooser {

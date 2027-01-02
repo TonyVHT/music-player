@@ -51,8 +51,9 @@ internal class ArtworkReader(
     }
 
     /**
-     * The system keeps small covers on disk, and also finds images stored next
-     * to the file. They are too small for the player, which prefers the original.
+     * The system keeps covers of about half the screen on disk, enough for the
+     * grid, and also finds images stored next to the file. They are too small for
+     * the player, which prefers the original.
      */
     private fun load(track: Uri, size: Int): Bitmap? =
         if (size <= LARGEST_THUMBNAIL) {
@@ -98,6 +99,6 @@ internal class ArtworkReader(
     }
 
     private companion object {
-        const val LARGEST_THUMBNAIL = 320
+        const val LARGEST_THUMBNAIL = 640
     }
 }

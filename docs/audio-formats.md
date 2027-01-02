@@ -37,6 +37,7 @@ Record codec, container, source sample rate, source bit depth when meaningful, a
 Lossless decoding preserves the encoded PCM content; device output is a separate step. Do not re-encode imports or convert a FLAC/ALAC/WAV file into MP3 for playback.
 
 - **EQ enabled:** The app's EQ chain runs on 64-bit floating-point PCM at the rate of the file, as defined in [architecture.md](architecture.md#equalizer-dsp-specification). A 24-bit/192 kHz source is equalized at 192 kHz. Only files below 44.1 kHz are resampled.
+- **Surround files:** The engine mixes them down to the channels of the output and lowers the level so that the sum cannot clip.
 - **EQ disabled:** Bypass the app's preamp, bands, and limiter. Do not force a sample rate or a 16-bit format from application settings; 32-bit floating-point output keeps 24-bit samples on Android. Let the engine negotiate output with the OS and device. The OS, audio route, or hardware may still resample or convert the signal.
 - **Output claims:** File decoding support does not guarantee 192 kHz hardware output, exclusive output, Bluetooth losslessness, or bit-perfect playback. Dedicated output modes and those guarantees are outside this release scope.
 

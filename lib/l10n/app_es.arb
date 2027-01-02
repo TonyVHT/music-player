@@ -120,7 +120,7 @@
   "reorderItem": "Reordenar {title}",
   "appTitle": "MusicXFlow",
   "libraryIntegrationPending": "La importación de archivos de audio aún no está disponible en este dispositivo en esta versión de desarrollo.",
-  "storageLoadFailed": "No se pudo abrir tu biblioteca guardada. No se ha borrado nada, pero los cambios de ahora no se conservarán.",
+  "storageLoadFailed": "No se pudo abrir tu biblioteca guardada. No se ha borrado nada, pero los cambios de ahora no se conservarán. Comprueba que el dispositivo tenga espacio libre y vuelve a abrir la app.",
   "storageSaveFailed": "No se pudieron guardar tus últimos cambios. Comprueba que el dispositivo tenga espacio libre.",
   "rockPreset": "Rock",
   "popPreset": "Pop",

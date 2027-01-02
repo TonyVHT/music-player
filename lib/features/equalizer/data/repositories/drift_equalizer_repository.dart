@@ -38,37 +38,39 @@ class DriftEqualizerRepository implements EqualizerRepository {
   });
 
   @override
-  Future<void> save(EqualizerState state) => _database.transaction(() async {
-    await _database
-        .into(_database.equalizer)
-        .insertOnConflictUpdate(
-          EqualizerRow(
-            id: 1,
-            enabled: state.eqEnabled,
-            gains: _encodeGains(state.bands),
-            tuning: _encodeTuning(state.bands),
-            automaticPreamp: state.automaticPreamp,
-            manualPreamp: state.manualPreamp,
-            preset: state.preset,
-          ),
+  Future<void> save(EqualizerState next, {EqualizerState? previous}) =>
+      _database.transaction(() async {
+        await _database
+            .into(_database.equalizer)
+            .insertOnConflictUpdate(
+              EqualizerRow(
+                id: 1,
+                enabled: next.eqEnabled,
+                gains: _encodeGains(next.bands),
+                tuning: _encodeTuning(next.bands),
+                automaticPreamp: next.automaticPreamp,
+                manualPreamp: next.manualPreamp,
+                preset: next.preset,
+              ),
+            );
+        if (identical(next.presets, previous?.presets)) return;
+        await _database.delete(_database.equalizerPresets).go();
+        await _database.batch(
+          (batch) => batch.insertAll(_database.equalizerPresets, [
+            for (final (position, preset) in next.presets.indexed)
+              EqualizerPresetRow(
+                id: preset.id,
+                position: position,
+                name: preset.name,
+                nameKey: identityKey(preset.name),
+                gains: _encodeGains(preset.bands),
+                tuning: _encodeTuning(preset.bands),
+                automaticPreamp: preset.automatic,
+                manualPreamp: preset.preamp,
+              ),
+          ]),
         );
-    await _database.delete(_database.equalizerPresets).go();
-    await _database.batch(
-      (batch) => batch.insertAll(_database.equalizerPresets, [
-        for (final (position, preset) in state.presets.indexed)
-          EqualizerPresetRow(
-            id: preset.id,
-            position: position,
-            name: preset.name,
-            nameKey: identityKey(preset.name),
-            gains: _encodeGains(preset.bands),
-            tuning: _encodeTuning(preset.bands),
-            automaticPreamp: preset.automatic,
-            manualPreamp: preset.preamp,
-          ),
-      ]),
-    );
-  });
+      });
 
   static String _encodeGains(List<EqualizerBand> bands) =>
       jsonEncode([for (final band in bands) band.gain]);
